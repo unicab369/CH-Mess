@@ -1,4 +1,4 @@
-const columns = [
+let columns = [
   '#', 'Part No.', 'Freq', 'Flash', 'SRAM', 'VDD MIN', 'VDD MAX', 'GPIO',
   'SPI', 'IIC', 'UART', 'RTC', 'IIS', 'CAN', 'USB2.0', 'Features', 'Package'
 ];
@@ -17,7 +17,8 @@ const datasets = {
   CH32V: '#embedded-ch32v-csv',
   CH32X: '#embedded-ch32x-csv',
   CH32L: '#embedded-ch32l-csv',
-  CH5xx: '#embedded-ch5xx-csv'
+  CH5xx: '#embedded-ch5xx-csv',
+  Price: '#embedded-price-csv'
 };
 
 let chips = [];
@@ -139,10 +140,14 @@ function buildColumnPicker() {
 }
 
 function applyColumnVisibility() {
-  const visibleWidth = columns.reduce((total, _, index) => total + (visibleColumns.has(index) ? columnWidths[index] : 0), 0);
+  const widths = activeDataset === 'Price'
+    ? [38, 125, 112, 90, 70, 70]
+    : columnWidths;
+  const visibleWidth = columns.reduce((total, _, index) => total + (visibleColumns.has(index) ? widths[index] : 0), 0);
   table.style.width = `${visibleWidth}px`;
   document.querySelectorAll('thead th').forEach((cell, index) => {
     cell.hidden = !visibleColumns.has(index);
+    cell.style.width = `${widths[index]}px`;
   });
   body.querySelectorAll('tr').forEach((row) => {
     row.querySelectorAll('td').forEach((cell, index) => {
@@ -218,11 +223,20 @@ function showError(message) {
 
 async function loadChips(datasetName = activeDataset) {
   try {
+    const isPrice = datasetName === 'Price';
+    columns = isPrice
+      ? ['#', 'Part No.', 'Price', 'Freq', 'Flash', 'SRAM']
+      : ['#', 'Part No.', 'Freq', 'Flash', 'SRAM', 'VDD MIN', 'VDD MAX', 'GPIO', 'SPI', 'IIC', 'UART', 'RTC', 'IIS', 'CAN', 'USB2.0', 'Features', 'Package'];
+    visibleColumns.clear();
+    (isPrice ? columns.map((_, index) => index) : defaultVisibleColumns).forEach((index) => visibleColumns.add(index));
+    packageFilter.closest('.filter-wrap').hidden = isPrice;
+    columnPicker.hidden = isPrice;
+    document.querySelector('.catalog').setAttribute('aria-label', isPrice ? 'Chip prices' : 'CH32 chip table');
     const csvText = document.querySelector(datasets[datasetName])?.textContent;
     if (!csvText?.trim()) throw new Error(`Embedded ${datasetName} data is missing.`);
     const records = parseCSV(csvText);
     const header = records.shift();
-    if (!header || header.length !== columns.length) throw new Error(`The ${datasetName} CSV should contain ${columns.length} columns.`);
+    if (!header || header.length !== columns.length) throw new Error(`The ${datasetName} data should contain ${columns.length} columns.`);
     chips = records.filter((record) => record.length === columns.length)
       .map((record) => ['', ...record.slice(1)]);
     if (!chips.length) throw new Error(`The ${datasetName} CSV does not contain any chip rows.`);
