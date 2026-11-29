@@ -89,6 +89,7 @@ code { color: #b8c9be; font-family: var(--mono); }
 
 @media (max-width: 700px) {
   .shell { width: min(100% - 28px, 1500px); padding-top: 16px; }
-  .toolbar { flex-direction: column; padding-left: 16px; padding-right: 16px; }
+  .toolbar { flex-direction: column; gap: 8px; padding: 12px 16px; }
+  .search-wrap, .filter-wrap, .column-picker summary { height: 38px; }
   .filter-wrap select { width: 100%; }
 }
