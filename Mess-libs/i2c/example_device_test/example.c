@@ -27,10 +27,7 @@ uint8_t SSD1306_CMD(uint8_t cmd) {
 
 /* send OLED data packet (up to 32 bytes) */
 uint8_t SSD1306_DATA(uint8_t *data, int sz) {
-	uint8_t pkt[33];
-	pkt[0] = 0x40;
-	memcpy(&pkt[1], data, sz);
-	return i2c_write_raw(&dev_ssd1306, pkt, sz+1);
+	return i2c_write_raw(&dev_ssd1306, data, (size_t)sz);
 }
 
 

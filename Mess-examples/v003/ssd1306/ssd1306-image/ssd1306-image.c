@@ -25,11 +25,7 @@ uint8_t SSD1306_CMD(uint8_t command) {
 }
 
 uint8_t SSD1306_DATA(uint8_t *data, int length) {
-	uint8_t packet[33];
-	if (length < 0 || length > 32) return I2C_ERR_OVR;
-	packet[0] = 0x40;
-	memcpy(packet + 1, data, (size_t)length);
-	return i2c_write_raw(&display, packet, (size_t)length + 1);
+	return i2c_write_raw(&display, data, (size_t)length);
 }
 
 static uint32_t time_render_image(void) {

@@ -246,7 +246,11 @@ void ssd1306_displayArea(
 		for (uint16_t chunk = col_start; chunk < col_end; chunk += CHUNK_SIZE) {
 			uint16_t chunk_end = chunk + CHUNK_SIZE;
 			if (chunk_end > col_end) chunk_end = col_end;
-			SSD1306_DATA(&frame_buffer[page][chunk], chunk_end - chunk);
+			uint8_t packet[CHUNK_SIZE + 1u];
+			uint16_t length = chunk_end - chunk;
+			packet[0] = 0x40u;
+			memcpy(packet + 1u, &frame_buffer[page][chunk], length);
+			SSD1306_DATA(packet, length + 1u);
 		}
 	}
 }
