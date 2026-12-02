@@ -48,8 +48,8 @@ uint32_t i2c_sht3x_reading(uint16_t *temperature, uint16_t *humidity) {
 	// Soft Reset
 	ret = i2c_write_raw(&dev_sensor, (uint8_t[]){0x30, 0xA2}, 2);
 	Delay_Ms(1);	//! REQUIRED
-	
-	//# SINGLE_SHOT = MSB: 0x24 
+
+	//# SINGLE_SHOT = MSB: 0x24
 	// LSB: 0x00 (High Repeatability) | 0x0B (Med Rep) | 0x16 (Low Rep)
 	//# SINGLE_SHOT_CLOCK_STRETCH = MSB: 0x2C
 	// LSB: 0x06 (High Repeatability) | 0x0D (Med Rep) | 0x10 (Low Rep)
@@ -89,7 +89,7 @@ void i2c_ina219_setup() {
 
 	// 32V = 0x2000, 16V = 0x0000
 	uint16_t BUS_VOLTAGE_RANGE = 0x2000;
-	
+
 	// Gain/1 40mV 		= 0x0000
 	// Gain/2 80mV	 	= 0x0800
 	// Gain/4 160mV		= 0x1000
@@ -97,15 +97,15 @@ void i2c_ina219_setup() {
 	uint16_t GAIN_AMPLIFIER_RANGE = 0x1800;
 
 	// 9bits				= 0x0000	84us
-	// 10bits 				= 0x0080	148us 
-	// 11bits 				= 0x0100	276us 
-	// 12bits 				= 0x0180	532us 
+	// 10bits 				= 0x0080	148us
+	// 11bits 				= 0x0100	276us
+	// 12bits 				= 0x0180	532us
 	// 12bits 2 samples 	= 0x0480	1.06ms
 	// 12bits 4 samples 	= 0x0500	2.13ms
-	// 12bits 8 samples 	= 0x0580	4.26ms	
-	// 12bits 16 samples 	= 0x0600	8.51ms	
-	// 12bits 32 samples 	= 0x0680	17.02ms	
-	// 12bits 64 samples 	= 0x0700	34.05ms	 
+	// 12bits 8 samples 	= 0x0580	4.26ms
+	// 12bits 16 samples 	= 0x0600	8.51ms
+	// 12bits 32 samples 	= 0x0680	17.02ms
+	// 12bits 64 samples 	= 0x0700	34.05ms
 	// 12bits 128 samples 	= 0x0780	68.10ms
 	uint16_t BUS_RESOLUTION_AVERAGE = 0x0180;
 
@@ -188,7 +188,7 @@ void i2c_ina219_reading(
 	int16_t raw_value;
 
 	//# Read shunt voltage in uV
-	ret = i2c_read_reg(&dev_sensor, 0x01, buff, 2);		
+	ret = i2c_read_reg(&dev_sensor, 0x01, buff, 2);
 	raw_value = (buff[0] << 8) | buff[1];
 	*shunt_uV = raw_value * 10;
 
@@ -198,7 +198,7 @@ void i2c_ina219_reading(
 	*bus_mV = (raw_value >> 3) * 4;
 
 	//# Read power in uW
-	ret = i2c_read_reg(&dev_sensor, 0x03, buff, 2);		
+	ret = i2c_read_reg(&dev_sensor, 0x03, buff, 2);
 	raw_value = (buff[0] << 8) | buff[1];
 	*power_mW = raw_value * ina219_power_multiplier_uW / 1000;
 

@@ -8,7 +8,7 @@
 #define SSD1306_SHARED_FRAME_BUFFER
 
 i2c_device_t display = {
-	.clkr = I2C_CLK_100KHZ,
+	.clkr = I2C_CLK_600KHZ,
 	.type = I2C_ADDR_7BIT,
 	.addr = 0x3C,
 	.regb = 1,
@@ -39,7 +39,6 @@ uint8_t SSD1306_DATA(uint8_t *data, int length) {
 #define PLOT_WIDTH (PLOT_X_MAX - PLOT_X_ORIGIN)
 
 static uint32_t sample_count;
-static uint8_t sample_value = 30;
 static int8_t sample_step = 5;
 static uint8_t sample_y[PLOT_WIDTH];
 static uint8_t visible_samples = 1;
@@ -55,37 +54,19 @@ static T_SSD1306_Plot plot = {
 	.y_tick_interval = 10,
 };
 
-// Clear only the plot interior, leaving the axes and tick marks in place.
-static void clear_plot_area(void) {
-	uint8_t left = (uint8_t)(plot.origin_x + 1u);
-	uint8_t right = plot.x_max;
-	for (uint8_t page = (uint8_t)(plot.origin_y >> 3);
-		page <= (plot.y_max >> 3); ++page) {
-		uint8_t mask = 0xFFu;
-		if (page == (plot.origin_y >> 3))
-			mask &= (uint8_t)(0xFFu << (plot.origin_y & 7u));
-		if (page == (plot.y_max >> 3))
-			mask &= (uint8_t)((1u << (plot.y_max & 7u)) - 1u);
-		if (!mask) continue;
-
-		if (mask == 0xFFu)
-			memset(&frame_buffer[page][left], 0, (size_t)(right - left + 1u));
-		else
-			for (uint8_t x = left; x <= right; ++x)
-				frame_buffer[page][x] &= (uint8_t)~mask;
-	}
-}
-
-static void advance_sample(void) {
+static uint8_t advance_sample(uint8_t sample_value) {
 	if ((sample_step > 0 && sample_value >= 55u)
-		|| (sample_step < 0 && sample_value <= 5u))
-		sample_step = -sample_step;
+		|| (sample_step < 0 && sample_value <= 5u)
+	) sample_step = -sample_step;
+
 	sample_value = (uint8_t)(sample_value + sample_step);
 	++sample_count;
+	return sample_value;
 }
 
 int main(void) {
 	SystemInit();
+	uint8_t sample_value = 30;
 	if (i2c_init(&display) != I2C_OK || i2c_ping(display.addr) != I2C_OK) {
 		printf("SSD1306 not responding\n");
 		return 1;
@@ -112,7 +93,7 @@ int main(void) {
 		// Wait until the next sample is due.
 		if ((int32_t)(funSysTick32() - next_sample) >= 0) {
 			// Generate the next value and schedule the following sample.
-			advance_sample();
+			sample_value = advance_sample(sample_value);
 			next_sample += SAMPLE_PERIOD_MS * DELAY_MS_TIME;
 
 			// Append the new value; shift stored values left once the plot is full.
@@ -123,13 +104,15 @@ int main(void) {
 				memmove(sample_y, sample_y + 1u, PLOT_WIDTH - 1u);
 			sample_y[visible_samples - 1u] = sample_value;
 
-			// Clear old points and redraw the visible samples inside the fixed axes.
-			clear_plot_area();
-			for (uint8_t i = 0; i < visible_samples; ++i)
+			// Rebuild the layout and visible points in a cleared framebuffer.
+			memset(frame_buffer, 0, sizeof(frame_buffer));
+			ssd1306_render_plot_layout(&plot);
+			for (uint8_t i = 0; i < visible_samples; ++i) {
 				ssd1306_render_point((uint8_t)(plot.origin_x + 1u + i),
-					(uint8_t)(plot.y_max - sample_y[i]));
-			uint32_t render_ticks = (uint32_t)(funSysTick32() - render_start);
+									(uint8_t)(plot.y_max - sample_y[i]));
+			}
 
+			uint32_t render_ticks = (uint32_t)(funSysTick32() - render_start);
 			// Send the framebuffer and measure the I2C transfer separately.
 			uint32_t display_start = funSysTick32();
 			ssd1306_displayPages(0, SSD1306_MAX_PAGE_IDX);
