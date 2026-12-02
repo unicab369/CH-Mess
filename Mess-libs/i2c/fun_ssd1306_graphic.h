@@ -28,7 +28,8 @@
 typedef struct {
 	const char *x_label;
 	const char *y_label;
-	T_Point origin;
+	uint8_t origin_x;
+	uint8_t origin_y;
 	uint8_t x_max;
 	uint8_t y_max;
 	uint8_t x_tick_interval;
@@ -276,19 +277,19 @@ void ssd1306_render_marker3x3(uint8_t x, uint8_t y) {
 uint8_t ssd1306_plot_to_screen(
 	const T_SSD1306_Plot *plot, uint8_t x, uint8_t y, uint8_t *screen_x, uint8_t *screen_y
 ) {
-	if (!plot || !screen_x || !screen_y || plot->x_max <= plot->origin.x
-		|| plot->y_max <= plot->origin.y
+	if (!plot || !screen_x || !screen_y || plot->x_max <= plot->origin_x
+		|| plot->y_max <= plot->origin_y
 		|| plot->x_max >= SSD1306_W || plot->y_max >= SSD1306_H
 		|| (plot->swap_axes
-			? (y > plot->x_max - plot->origin.x || x > plot->y_max - plot->origin.y)
-			: (x > plot->x_max - plot->origin.x || y > plot->y_max - plot->origin.y))
+			? (y > plot->x_max - plot->origin_x || x > plot->y_max - plot->origin_y)
+			: (x > plot->x_max - plot->origin_x || y > plot->y_max - plot->origin_y))
 	) return 0;
 
 	if (plot->swap_axes) {
-		*screen_x = plot->origin.x + y;
+		*screen_x = plot->origin_x + y;
 		*screen_y = plot->y_max - x;
 	} else {
-		*screen_x = plot->origin.x + x;
+		*screen_x = plot->origin_x + x;
 		*screen_y = plot->y_max - y;
 	}
 	return 1;
@@ -341,11 +342,11 @@ void ssd1306_render_graph_bars(
 			if (!ssd1306_plot_to_screen(plot, points[i].x, points[i].y, &screen_x, &screen_y))
 				continue;
 
-			uint16_t width = screen_x - plot->origin.x + 1u;
+			uint16_t width = screen_x - plot->origin_x + 1u;
 			uint16_t height = bar_width;
 			uint16_t plot_height = (uint16_t)plot->y_max - screen_y + 1u;
 			if (height > plot_height) height = plot_height;
-			T_Point bar_origin = { plot->origin.x, screen_y };
+			T_Point bar_origin = { plot->origin_x, screen_y };
 			ssd1306_render_rect(bar_origin, (uint8_t)(width - 1u), (uint8_t)(height - 1u), 1);
 		}
 	} else {
@@ -386,7 +387,7 @@ void ssd1306_render_graph_fill(
 
 // Render plot axes and tick marks. x_max and y_max are inclusive endpoint coordinates.
 uint8_t ssd1306_render_plot_layout(T_SSD1306_Plot *plot) {
-	if (!plot || plot->x_max <= plot->origin.x || plot->y_max <= plot->origin.y) return 0;
+	if (!plot || plot->x_max <= plot->origin_x || plot->y_max <= plot->origin_y) return 0;
 	const char *h_label = plot->swap_axes ? plot->y_label : plot->x_label;
 	const char *v_label = plot->swap_axes ? plot->x_label : plot->y_label;
 
@@ -410,8 +411,8 @@ uint8_t ssd1306_render_plot_layout(T_SSD1306_Plot *plot) {
 		for (const char *c = v_label; *c; ++c)
 			label_height += font_7x5.width + 1u;
 		if (label_height) label_height--;
-		uint16_t label_x = (uint16_t)plot->origin.x + 2u;
-		uint16_t label_y = plot->origin.y;
+		uint16_t label_x = (uint16_t)plot->origin_x + 2u;
+		uint16_t label_y = plot->origin_y;
 
 		if (label_height && label_x + font_7x5.height <= SSD1306_W
 			&& label_y + label_height <= SSD1306_H) {
@@ -419,21 +420,21 @@ uint8_t ssd1306_render_plot_layout(T_SSD1306_Plot *plot) {
 								&font_7x5, 1, TEXT_ORIENTATION_90);
 		}
 	}
-	ssd1306_render_horLine(bottom, plot->origin.x, right, 1);
-	ssd1306_render_verLine(plot->origin.x, plot->origin.y, bottom, 1);
+	ssd1306_render_horLine(bottom, plot->origin_x, right, 1);
+	ssd1306_render_verLine(plot->origin_x, plot->origin_y, bottom, 1);
 
 	uint8_t h_tick = plot->swap_axes ? plot->y_tick_interval : plot->x_tick_interval;
 	uint8_t v_tick = plot->swap_axes ? plot->x_tick_interval : plot->y_tick_interval;
 	if (h_tick)
-		for (uint16_t x = (uint16_t)plot->origin.x + h_tick;
+		for (uint16_t x = (uint16_t)plot->origin_x + h_tick;
 			x < right; x += h_tick) {
 			ssd1306_render_point((uint8_t)x, (uint8_t)(bottom + 1u));
 			ssd1306_render_point((uint8_t)x, (uint8_t)(bottom + 2u));
 		}
 	if (v_tick) {
-		for (uint16_t y = plot->origin.y; y <= bottom; y += v_tick) {
-			ssd1306_render_point((uint8_t)(plot->origin.x - 1u), (uint8_t)y);
-			ssd1306_render_point((uint8_t)(plot->origin.x - 2u), (uint8_t)y);
+		for (uint16_t y = plot->origin_y; y <= bottom; y += v_tick) {
+			ssd1306_render_point((uint8_t)(plot->origin_x - 1u), (uint8_t)y);
+			ssd1306_render_point((uint8_t)(plot->origin_x - 2u), (uint8_t)y);
 		}
 	}
 	return 1;

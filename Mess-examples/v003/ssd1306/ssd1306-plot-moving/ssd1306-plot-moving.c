@@ -36,46 +36,43 @@ uint8_t SSD1306_DATA(uint8_t *data, int length) {
 #define PLOT_Y_ORIGIN 5u
 #define PLOT_X_MAX 124u
 #define PLOT_Y_MAX 60u
+#define PLOT_WIDTH (PLOT_X_MAX - PLOT_X_ORIGIN)
 
 static uint32_t sample_count;
 static uint8_t sample_value = 30;
 static int8_t sample_step = 5;
-static uint8_t point_x;
+static uint8_t sample_y[PLOT_WIDTH];
+static uint8_t visible_samples = 1;
 
 static T_SSD1306_Plot plot = {
 	.x_label = 0,
 	.y_label = 0,
-	.origin = { PLOT_X_ORIGIN, PLOT_Y_ORIGIN },
+	.origin_x = PLOT_X_ORIGIN,
+	.origin_y = PLOT_Y_ORIGIN,
 	.x_max = PLOT_X_MAX,
 	.y_max = PLOT_Y_MAX,
 	.x_tick_interval = 20,
 	.y_tick_interval = 10,
 };
 
-// Scroll plot pixels left by one column while preserving the fixed axes.
-static void shift_plot_left(void) {
-	uint8_t left = (uint8_t)(plot.origin.x + 1u);
+// Clear only the plot interior, leaving the axes and tick marks in place.
+static void clear_plot_area(void) {
+	uint8_t left = (uint8_t)(plot.origin_x + 1u);
 	uint8_t right = plot.x_max;
-	for (uint8_t page = (uint8_t)(plot.origin.y >> 3);
+	for (uint8_t page = (uint8_t)(plot.origin_y >> 3);
 		page <= (plot.y_max >> 3); ++page) {
 		uint8_t mask = 0xFFu;
-		if (page == (plot.origin.y >> 3))
-			mask &= (uint8_t)(0xFFu << (plot.origin.y & 7u));
+		if (page == (plot.origin_y >> 3))
+			mask &= (uint8_t)(0xFFu << (plot.origin_y & 7u));
 		if (page == (plot.y_max >> 3))
 			mask &= (uint8_t)((1u << (plot.y_max & 7u)) - 1u);
 		if (!mask) continue;
 
-		if (mask == 0xFFu) {
-			memmove(&frame_buffer[page][left], &frame_buffer[page][left + 1u],
-				(size_t)(right - left));
-			frame_buffer[page][right] = 0;
-		} else {
-			for (uint8_t x = left; x < right; ++x)
-				frame_buffer[page][x] = (uint8_t)(
-					(frame_buffer[page][x] & (uint8_t)~mask)
-					| (frame_buffer[page][x + 1u] & mask));
-			frame_buffer[page][right] &= (uint8_t)~mask;
-		}
+		if (mask == 0xFFu)
+			memset(&frame_buffer[page][left], 0, (size_t)(right - left + 1u));
+		else
+			for (uint8_t x = left; x <= right; ++x)
+				frame_buffer[page][x] &= (uint8_t)~mask;
 	}
 }
 
@@ -103,8 +100,8 @@ int main(void) {
 		printf("Invalid SSD1306 plot layout\n");
 		return 1;
 	}
-	point_x = (uint8_t)(plot.origin.x + 1u);
-	ssd1306_render_point(point_x, (uint8_t)(plot.y_max - sample_value));
+	sample_y[0] = sample_value;
+	ssd1306_render_point((uint8_t)(plot.origin_x + 1u),(uint8_t)(plot.y_max - sample_y[0]));
 	ssd1306_displayPages(0, SSD1306_MAX_PAGE_IDX);
 	uint32_t next_sample = funSysTick32() + SAMPLE_PERIOD_MS * DELAY_MS_TIME;
 	uint32_t render_ticks_total = 0;
@@ -118,14 +115,19 @@ int main(void) {
 			advance_sample();
 			next_sample += SAMPLE_PERIOD_MS * DELAY_MS_TIME;
 
-			// Fill the plot from left to right, then scroll its points left.
+			// Append the new value; shift stored values left once the plot is full.
 			uint32_t render_start = funSysTick32();
-			if (point_x < plot.x_max)
-				++point_x;
+			if (visible_samples < PLOT_WIDTH)
+				++visible_samples;
 			else
-				shift_plot_left();
-			// Draw the new sample and measure the framebuffer update.
-			ssd1306_render_point(point_x, (uint8_t)(plot.y_max - sample_value));
+				memmove(sample_y, sample_y + 1u, PLOT_WIDTH - 1u);
+			sample_y[visible_samples - 1u] = sample_value;
+
+			// Clear old points and redraw the visible samples inside the fixed axes.
+			clear_plot_area();
+			for (uint8_t i = 0; i < visible_samples; ++i)
+				ssd1306_render_point((uint8_t)(plot.origin_x + 1u + i),
+					(uint8_t)(plot.y_max - sample_y[i]));
 			uint32_t render_ticks = (uint32_t)(funSysTick32() - render_start);
 
 			// Send the framebuffer and measure the I2C transfer separately.
