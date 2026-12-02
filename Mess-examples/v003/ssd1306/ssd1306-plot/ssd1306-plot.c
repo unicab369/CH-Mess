@@ -50,17 +50,20 @@ static T_SSD1306_Plot plot = {
 
 int main(void) {
 	SystemInit();
-	while (i2c_init(&display) != I2C_OK || i2c_ping(display.addr) != I2C_OK) {
-		printf("SSD1306 not responding; retrying\n");
+	if (i2c_init(&display) != I2C_OK || i2c_ping(display.addr) != I2C_OK) {
+		printf("SSD1306 not responding\n");
+		return 1;
 	}
-
-	while (ssd1306_setup(0x8F) != 0) {
-		printf("SSD1306 setup failed; retrying\n");
-		while (i2c_ping(display.addr) != I2C_OK) { }
+	if (ssd1306_setup(0x8F) != 0) {
+		printf("SSD1306 setup failed\n");
+		return 1;
 	}
 	memset(frame_buffer, 0, sizeof(frame_buffer));
 	uint32_t layout_start = funSysTick32();
-	if (!ssd1306_render_plot_layout(&plot)) while (1) { }
+	if (!ssd1306_render_plot_layout(&plot)) {
+		printf("Invalid SSD1306 plot layout\n");
+		return 1;
+	}
 
 	uint32_t layout_ticks = (uint32_t)(funSysTick32() - layout_start);
 	printf("ssd1306_render_plot_layout: %lu SysTick ticks\n", (unsigned long)layout_ticks);

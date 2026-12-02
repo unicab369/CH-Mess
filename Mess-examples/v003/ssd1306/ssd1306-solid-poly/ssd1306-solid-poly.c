@@ -48,12 +48,12 @@ int main(void) {
 	uint8_t i2c_status = i2c_init(&display);
 	if (i2c_status != I2C_OK) {
 		printf("I2C init failed\n");
-		while (1) { }
+		return 1;
 	}
 	i2c_status = i2c_ping(display.addr);
 	if (i2c_status != I2C_OK) {
 		printf("SSD1306 not found at 0x%02X\n", display.addr);
-		while (1) { }
+		return 1;
 	}
 
 	ssd1306_setup(0x8F);

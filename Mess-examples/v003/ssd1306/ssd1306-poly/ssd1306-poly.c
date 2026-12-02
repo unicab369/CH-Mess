@@ -133,7 +133,7 @@ int main(void) {
 	SystemInit();
 	if (i2c_init(&display) != I2C_OK || i2c_ping(display.addr) != I2C_OK) {
 		printf("SSD1306 not found at 0x%02X\n", display.addr);
-		while (1) { }
+		return 1;
 	}
 
 	ssd1306_setup(0x8F);
