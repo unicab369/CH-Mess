@@ -99,8 +99,12 @@
 #endif
 
 
-uint8_t SSD1306_CMD(uint8_t cmd);
 uint8_t SSD1306_DATA(uint8_t *data, int sz);
+
+static inline uint8_t SSD1306_CMD(uint8_t cmd) {
+	uint8_t packet[] = { 0x00u, cmd };
+	return SSD1306_DATA(packet, sizeof(packet));
+}
 
 #define SSD1306_SETCONTRAST 0x81
 #define SSD1306_SEGREMAP 0xA0

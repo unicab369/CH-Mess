@@ -17,11 +17,6 @@ i2c_device_t display = {
 
 #include "../../../../Mess-libs/i2c/fun_ssd1306_graphic.h"
 
-uint8_t SSD1306_CMD(uint8_t command) {
-	uint8_t packet[] = { 0x00, command };
-	return i2c_write_raw(&display, packet, sizeof(packet));
-}
-
 uint8_t SSD1306_DATA(uint8_t *data, int length) {
 	return i2c_write_raw(&display, data, (size_t)length);
 }
