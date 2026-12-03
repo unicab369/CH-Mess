@@ -71,9 +71,9 @@ int main(void) {
 	printf("SSD1306 rectangle benchmark\n");
 	printf("%u rectangles/round, %u rounds, %ux%u\n", (unsigned)BENCH_RUNS, (unsigned)BENCH_ROUNDS,
 													(unsigned)RECT_WIDTH, (unsigned)RECT_HEIGHT);
-	printf("outline ssd1306_render_rect:      %lu SysTick ticks/rectangle\n",
+	printf("ssd1306_render_rect:      %lu SysTick ticks/rectangle\n",
 		(unsigned long)(render_ticks / (BENCH_RUNS * BENCH_ROUNDS)));
-	printf("filled ssd1306_render_rect:       %lu SysTick ticks/rectangle\n",
+	printf("ssd1306_render_rect_fill: %lu SysTick ticks/rectangle\n",
 		(unsigned long)(render_filled_ticks / (BENCH_RUNS * BENCH_ROUNDS)));
 
 	// Show an XOR rectangle cutting across the filled rectangle's lower-right corner.

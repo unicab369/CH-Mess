@@ -6,8 +6,8 @@
 #include "ch32fun.h"
 #include "../../../../Mess-libs/i2c/lib_i2c.h"
 
-#define BENCH_RUNS 100
-#define BENCH_ROUNDS 5u
+#define BENCH_RUNS 50u
+#define BENCH_ROUNDS 20u
 #define THICK_LINE_WIDTH 3u
 #define SPAN_LENGTH 96u
 #define SSD1306_SHARED_FRAME_BUFFER

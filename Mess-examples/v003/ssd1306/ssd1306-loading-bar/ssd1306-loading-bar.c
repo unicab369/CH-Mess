@@ -6,6 +6,7 @@
 #include "../../../../Mess-libs/i2c/lib_i2c.h"
 
 #define SSD1306_SHARED_FRAME_BUFFER
+#define BENCH_ROUNDS 5u
 
 i2c_device_t display = {
 	.clkr = I2C_CLK_100KHZ,
@@ -33,22 +34,34 @@ int main(void) {
 	}
 
 	ssd1306_setup(0x8F);
-	const uint8_t x = 12, y = 8, height = 8, width = 104;
-	const uint8_t y_bar_x = 60, y_bar_y = 24, y_bar_height = 32, y_bar_width = 8;
+	const uint8_t x = 12, y = 6, height = 13, width = 104;
+	const uint8_t y_bar_x = 52, y_bar_y = 0, y_bar_height = SSD1306_H, y_bar_width = 24;
 	uint8_t x_progress = 0, y_progress = 0;
 
 	for (;;) {
-		ssd1306_reset_progress(x, y, width, height, 1, &x_progress);
-		ssd1306_reset_progress(y_bar_x, y_bar_y, y_bar_width, y_bar_height, 0, &y_progress);
-		uint32_t start_ticks = funSysTick32();
-
-		for (uint8_t percent = 0; percent <= 100u; ++percent) {
-			ssd1306_show_percent(x, y, height, width, percent, 1, &x_progress);
-			ssd1306_show_percent(y_bar_x, y_bar_y, y_bar_height, y_bar_width, percent, 0, &y_progress);
-			// Delay_Ms(10);
+		uint32_t horizontal_ticks = 0;
+		for (uint8_t round = 0; round < BENCH_ROUNDS; ++round) {
+			ssd1306_reset_progress(x, y, width, height, 1, &x_progress);
+			uint32_t start_ticks = funSysTick32();
+			for (uint8_t percent = 0; percent <= 100u; ++percent)
+				ssd1306_show_percent(x, y, height, width, percent, 1, &x_progress);
+			horizontal_ticks += (uint32_t)(funSysTick32() - start_ticks);
 		}
-		uint32_t elapsed_ticks = (uint32_t)(funSysTick32() - start_ticks);
-		printf("Loading bar 0-100%%: %lu SysTick ticks\n",
-			(unsigned long)elapsed_ticks);
+		printf("Landscape loading bar: %lu SysTick ticks\n",
+			(unsigned long)(horizontal_ticks / BENCH_ROUNDS));
+		ssd1306_reset_progress(x, y, width, height, 1, &x_progress);
+
+		uint32_t vertical_ticks = 0;
+		for (uint8_t round = 0; round < BENCH_ROUNDS; ++round) {
+			ssd1306_reset_progress(y_bar_x, y_bar_y, y_bar_width, y_bar_height, 0, &y_progress);
+			uint32_t start_ticks = funSysTick32();
+			for (uint8_t percent = 0; percent <= 100u; ++percent)
+				ssd1306_show_percent(y_bar_x, y_bar_y, y_bar_height, y_bar_width,
+					percent, 0, &y_progress);
+			vertical_ticks += (uint32_t)(funSysTick32() - start_ticks);
+		}
+		printf("Portrait loading bar:   %lu SysTick ticks\n",
+			(unsigned long)(vertical_ticks / BENCH_ROUNDS));
+		ssd1306_reset_progress(y_bar_x, y_bar_y, y_bar_width, y_bar_height, 0, &y_progress);
 	}
 }
