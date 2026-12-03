@@ -9,13 +9,13 @@
 //# INTERFACES
 //###########################################
 
-void TFT_CS_HIGH();
 void TFT_CS_LOW();
+void TFT_CS_HIGH();
 
+void TFT_SEND_PIXEL(uint16_t color);
 void TFT_SET_WINDOW(uint16_t x0, uint16_t y0, uint16_t x1, uint16_t y1);
 void TFT_SEND_BUFF8(const uint8_t* buffer, uint16_t len);
 void TFT_SEND_BUFF16(const uint16_t* buffer, uint16_t len);
-void TFT_SEND_PIXEL(uint16_t color);
 
 
 //###########################################
@@ -34,6 +34,8 @@ void tft_print(const char* str, const font_t *font, uint8_t x, uint8_t y, uint16
 	if (!str || !font || !font->width || !font->height) return;
 	uint8_t width = font->width;
     uint8_t height = font->height;
+	uint8_t width_last = width - 1u;
+	uint8_t height_last = height - 1u;
 	uint8_t row_major = font->row_major;
 	uint8_t glyph_bytes = row_major ? height : width;
     uint16_t current_x = x, current_y = y;
@@ -57,7 +59,7 @@ void tft_print(const char* str, const font_t *font, uint8_t x, uint8_t y, uint16
             }
         }
 
-        TFT_SET_WINDOW(current_x, current_y, current_x + width - 1, current_y + height - 1);
+        TFT_SET_WINDOW(current_x, current_y, current_x + width_last, current_y + height_last);
         TFT_SEND_BUFF16(_tft_frame, len);
 		current_x += width + font->spacing;
     }

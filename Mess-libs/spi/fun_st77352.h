@@ -151,6 +151,14 @@ void st7735_init(uint8_t width, uint8_t height, uint32_t cs_pin) {
     uint8_t MADCTL_MH = 0b00000100;     // bit2: Horizontal refresh order (0 = left to right, 1 = right to left)
     uint8_t MADCTL_RGB = 0b00001000;    // bit3: Color order (0 = RGB, 1 = BGR)
 
+    // Input pixel order:
+    // P1 P2 P3 P4 P5 P6
+
+    // For a 3-column by 2-row window, MV swaps the axes and MY reverses the vertical direction. The pixels map like this:
+    // P3 P6
+    // P2 P5
+    // P1 P4
+
     SPI_CMD_8(ST7735_MADCTL);
     uint8_t ctrValue = MADCTL_MY | MADCTL_MV;
     SPI_CMD_DATA_8(ctrValue);
