@@ -152,7 +152,7 @@ void st7735_init(uint8_t width, uint8_t height, uint32_t cs_pin) {
     uint8_t MADCTL_RGB = 0b00001000;    // bit3: Color order (0 = RGB, 1 = BGR)
 
     SPI_CMD_8(ST7735_MADCTL);
-    uint8_t ctrValue = MADCTL_MV;
+    uint8_t ctrValue = MADCTL_MY | MADCTL_MV;
     SPI_CMD_DATA_8(ctrValue);
 
     //# Gamma+ Adjustments Control (magic numbers)

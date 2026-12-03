@@ -33,14 +33,16 @@ void tft_set_background(uint16_t color) {
 void tft_print(const char* str, const font_t *font, uint8_t x, uint8_t y, uint16_t color) {
 	if (!str || !font || !font->width || !font->height) return;
 	uint8_t font_width = font->width, font_height = font->height;
+	uint8_t glyph_stride = font->row_major ? font_height : font_width;
     uint16_t current_x = x, current_y = y;
 
     TFT_CS_LOW();
 
     while (*str) {
-        char c = *str++;
+        uint8_t c = (uint8_t)*str++;
+        if (c < 32u || c > 126u) c = ' ';
         uint16_t len = 0;
-		const unsigned char* glyph = font->data + (c - 32) * font_width * font_height;
+		const unsigned char* glyph = font->data + (uint16_t)(c - 32u) * glyph_stride;
 
 		for (uint8_t glyph_y = 0; glyph_y < font_height; ++glyph_y) {
 			uint8_t row = font->row_major ? glyph[glyph_y] : 0;

@@ -33,6 +33,8 @@ int main(void) {
 	printf("text: \t\t\t\t%lu SysTick ticks\n",
 			(unsigned long)(funSysTick32() - start_ticks));
 
+	for(;;) {}
+
 	static uint8_t color_idx = 0;
 	uint16_t color = st7735_colors[color_idx++ % (sizeof(st7735_colors) / sizeof(uint16_t))];
 
