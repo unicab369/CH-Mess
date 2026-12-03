@@ -222,16 +222,16 @@ void tft_render_rect_thick(
     if (!width || !height || !thickness) return;
 
     // Cap the border so it cannot exceed half the rectangle's smaller side.
-    thickness = MIN(thickness, (MIN(width, height) + 1u) / 2u);
+    thickness = MIN(thickness, (MIN(width, height) + 1) / 2);
 
     // The border covers the whole rectangle when either inner dimension is gone.
-    if (2u * thickness >= width || 2u * thickness >= height) {
+    if (2 * thickness >= width || 2 * thickness >= height) {
         tft_render_area(x, y, width, height, color);
         return;
     }
 
     // The side borders cover only the rows between the top and bottom bands.
-    uint16_t middle_height = height - 2u * thickness;
+    uint16_t middle_height = height - 2 * thickness;
 
     // Draw the top and bottom border band.
     tft_render_area(x, y, width, thickness, color);

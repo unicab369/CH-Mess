@@ -193,29 +193,47 @@ typedef struct {
     uint8_t percent;
 } TFT_ProgressBar;
 
+typedef struct {
+    uint16_t stroke_width;
+    uint16_t inner_width;
+    uint16_t inner_height;
+    uint16_t progress_width;
+} TFT_ProgressBarLayout;
+
+// Validate the bar and calculate its capped stroke and interior dimensions.
+static inline int8_t _get_progress_layout(
+    const TFT_ProgressBar *bar, TFT_ProgressBarLayout *layout, uint8_t percent
+) {
+    if (!bar || !layout || !bar->width || !bar->height) return -1;
+    percent = MIN(percent, 100);
+
+    // Cap the stroke at half the shorter side, leaving an inner pixel; 144x18 allows 8.
+    uint16_t max_stroke_width = (MIN(bar->width, bar->height) - 1) / 2;
+    layout->stroke_width = MIN(bar->stroke_width, max_stroke_width);
+    layout->inner_width = bar->width - 2 * layout->stroke_width;
+    layout->inner_height = bar->height - 2 * layout->stroke_width;
+    layout->progress_width = (uint32_t)layout->inner_width * percent / 100;
+    return percent;
+}
+
 // Draw the complete bar, including its border, background, and current fill.
 void tft_draw_progress_bar(const TFT_ProgressBar *bar) {
-    if (!bar || !bar->width || !bar->height) return;
-    uint8_t percent = MIN(bar->percent, 100);
-    uint16_t max_stroke_width = (MIN(bar->width, bar->height) - 1u) / 2u;
-    uint16_t stroke_width = MIN(bar->stroke_width, max_stroke_width);
-    uint16_t inner_width = bar->width - 2u * stroke_width;
-    uint16_t inner_height = bar->height - 2u * stroke_width;
-    uint16_t progress_width = (uint32_t)inner_width * percent / 100u;
+    TFT_ProgressBarLayout layout;
+    if (_get_progress_layout(bar, &layout, bar ? bar->percent : 0) < 0) return;
 
     TFT_CS_LOW();
     // Draw the outline
-    if (stroke_width) {
+    if (layout.stroke_width) {
         tft_render_rect_thick(bar->x, bar->y, bar->width, bar->height,
-                            bar->stroke_color, stroke_width);
+                            bar->stroke_color, layout.stroke_width);
     }
     // Draw background
-    tft_render_area(bar->x + stroke_width, bar->y + stroke_width,
-                    inner_width, inner_height, bar->bg_color);
+    tft_render_area(bar->x + layout.stroke_width, bar->y + layout.stroke_width,
+                    layout.inner_width, layout.inner_height, bar->bg_color);
     // Draw progress
-    if (progress_width > 0u) {
-        tft_render_area(bar->x + stroke_width, bar->y + stroke_width,
-                        progress_width, inner_height, bar->progress_color);
+    if (layout.progress_width > 0) {
+        tft_render_area(bar->x + layout.stroke_width, bar->y + layout.stroke_width,
+                        layout.progress_width, layout.inner_height, bar->progress_color);
     }
 
     TFT_CS_HIGH();
@@ -223,28 +241,24 @@ void tft_draw_progress_bar(const TFT_ProgressBar *bar) {
 
 // Update an already drawn progress bar by rendering only the changed columns.
 void tft_update_progress_bar(TFT_ProgressBar *bar, uint8_t percent) {
-    if (!bar || !bar->width || !bar->height) return;
-    percent = MIN(percent, 100);
+    TFT_ProgressBarLayout layout;
+    int8_t new_percent = _get_progress_layout(bar, &layout, percent);
+    if (new_percent < 0) return;
 
-    uint16_t max_stroke_width = (MIN(bar->width, bar->height) - 1u) / 2u;
-    uint16_t stroke_width = MIN(bar->stroke_width, max_stroke_width);
-    uint16_t inner_width = bar->width - 2u * stroke_width;
-    uint16_t inner_height = bar->height - 2u * stroke_width;
     uint8_t previous_percent = MIN(bar->percent, 100);
-    uint16_t previous_width = (uint32_t)inner_width * previous_percent / 100u;
-    uint16_t updated_width = (uint32_t)inner_width * percent / 100u;
+    uint16_t previous_width = (uint32_t)layout.inner_width * previous_percent / 100;
+    uint16_t updated_width = layout.progress_width;
 
     if (updated_width != previous_width) {
-        uint16_t changed_x = bar->x + stroke_width + MIN(previous_width, updated_width);
-        uint16_t changed_width = DIFF(previous_width, updated_width);
-        uint16_t color = updated_width > previous_width
-            ? bar->progress_color : bar->bg_color;
-
+        uint16_t dx = bar->x + layout.stroke_width + MIN(previous_width, updated_width);
+        uint16_t color = (updated_width > previous_width) ? bar->progress_color
+                                                        : bar->bg_color;
         TFT_CS_LOW();
-        tft_render_area(changed_x, bar->y + stroke_width,
-            changed_width, inner_height, color);
+        tft_render_area(dx, bar->y + layout.stroke_width,
+                        DIFF(previous_width, updated_width),
+                        layout.inner_height, color);
         TFT_CS_HIGH();
     }
 
-    bar->percent = percent;
+    bar->percent = new_percent;
 }
