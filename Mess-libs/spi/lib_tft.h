@@ -99,7 +99,7 @@ void tft_print(const char* str, const font_t *font, uint8_t x, uint8_t y, uint16
     TFT_CS_HIGH();
 }
 
-//# draw filled_rect
+//! draw filled_rect
 void tft_draw_rect_fill(
     uint16_t x, uint16_t y,
     uint16_t width, uint16_t height, uint16_t color
@@ -111,36 +111,29 @@ void tft_draw_rect_fill(
     TFT_CS_HIGH();
 }
 
-// render vertical line
-void tft_render_vLine(
-    int16_t x, int16_t y, int16_t len, uint16_t color
-) {
-    if (len <= 0) return;
+//! render vertical line
+void tft_render_vLine(int16_t x, int16_t y, int16_t len, uint16_t color) {
     tft_render_area(x, y, 1, len, color);
 }
 
 void tft_draw_vLine(int16_t x, int16_t y, int16_t len, uint16_t color) {
-	if (len <= 0) return;
 	TFT_CS_LOW();
 	tft_render_vLine(x, y, len, color);
 	TFT_CS_HIGH();
 }
 
-// render horizontal line
-static void tft_render_hLine(
-    int16_t x, int16_t y, int16_t len, uint16_t color
-) {
-    if (len <= 0) return;
+//! render horizontal line
+static void tft_render_hLine(int16_t x, int16_t y, int16_t len, uint16_t color) {
     tft_render_area(x, y, len, 1, color);
 }
 
 void tft_draw_hLine(int16_t x, int16_t y, int16_t len, uint16_t color) {
-	if (len <= 0) return;
 	TFT_CS_LOW();
 	tft_render_hLine(x, y, len, color);
 	TFT_CS_HIGH();
 }
 
+//! render pixel
 static inline void tft_render_pixel(uint16_t x, uint16_t y, uint16_t color) {
     TFT_SET_WINDOW(x, y, x, y);
     TFT_SEND_PIXEL(color);
@@ -156,7 +149,7 @@ void tft_draw_pixel(uint16_t x, uint16_t y, uint16_t color) {
 //# OTHER METHODS
 //###########################################
 
-// draw line diagonal (use bresenham algorithm) - draw with CS controls
+//! render line (use bresenham algorithm)
 void tft_render_line(
     int16_t x0, int16_t y0,
     int16_t x1, int16_t y1, uint16_t color, uint8_t thickness
@@ -310,7 +303,7 @@ static void tft_draw_poly_fill(
 }
 
 
-//# draw circle
+//! render circle
 // The algorithm finds one point, then reflects it into the other seven octants.
 // Here’s the symmetry around the center C (with y drawn upward):
 //         y+
@@ -326,14 +319,13 @@ static void tft_draw_poly_fill(
 // P3 = (+x, −y)    P4 = (−x, −y)
 // P5 = (+y, +x)    P6 = (−y, +x)
 // P7 = (+y, −x)    P8 = (−y, −x)
-static void tft_draw_circle(
+static void tft_render_circle(
     Point16_t center, int16_t radius, uint16_t color
 ) {
     int16_t x = 0;
     int16_t y = radius;
     int16_t err = 1 - radius; // Initial error term
 
-    TFT_CS_LOW();
     while (x <= y) {
         int16_t xx = center.x + x;
         int16_t x_x = center.x - x;
@@ -363,6 +355,14 @@ static void tft_draw_circle(
         x++;
     }
 
+}
+
+static void tft_draw_circle(
+    Point16_t center, int16_t radius, uint16_t color
+) {
+    if (radius < 0) return;
+    TFT_CS_LOW();
+    tft_render_circle(center, radius, color);
     TFT_CS_HIGH();
 }
 
@@ -428,10 +428,14 @@ static void tft_draw_circle_fill(
     TFT_CS_HIGH();
 }
 
-//# draw ring
 static void tft_draw_ring(
     Point16_t center, int16_t radius, uint16_t color, uint8_t thickness
 ) {
-    tft_draw_circle_fill(center, radius, color); // Draw outer circle
-    // tft_draw_circle_fill(center, radius - thickness, PURPLE); // Draw inner circle
+    if (radius <= 0 || thickness == 0) return;
+    uint16_t ring_count = MIN((uint16_t)radius, thickness);
+
+    TFT_CS_LOW();
+    for (uint16_t i = 0; i < ring_count; i++)
+        tft_render_circle(center, radius - i, color);
+    TFT_CS_HIGH();
 }

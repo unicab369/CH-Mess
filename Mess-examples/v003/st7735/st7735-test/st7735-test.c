@@ -172,9 +172,19 @@ int main(void) {
 			printf("circle fill: \t%luK ticks\n", ((unsigned long)circle_fill_ticks + 500UL) / 1000UL);
 			break;
 		}
+		case 11: {
+			uint32_t ring_ticks = 0;
+			Point16_t center = { ST7735_WIDTH >> 1, ST7735_HEIGHT >> 1 };
+			for (int16_t radius = 3; radius <= (ST7735_HEIGHT >> 1) - 4; radius += 6) {
+				start_ticks = funSysTick32();
+				tft_draw_ring(center, radius, 0x07E0, 2);
+				ring_ticks += (uint32_t)(funSysTick32() - start_ticks);
+				Delay_Ms(4);
+			}
+			printf("ring: \t\t%luK ticks\n", ((unsigned long)ring_ticks + 500UL) / 1000UL);
+			break;
+		}
 		default:
-			tft_draw_ring((Point16_t){100, 50}, 20, 0x07E0, 5);
-			printf("ring: \t\t%luK ticks\n", ((unsigned long)(funSysTick32() - start_ticks) + 500UL) / 1000UL);
 			break;
 		}
 
