@@ -92,7 +92,7 @@ int main(void) {
 		memset(frame_buffer, 0, sizeof(frame_buffer));
 		uint32_t start = funSysTick32();
 		for (uint32_t i = 0; i < STR_BENCH_RUNS; ++i)
-			ssd1306_render_str(text_line, 0, 0, &font_7x5, 1, TEXT_ORIENTATION_0);
+			ssd1306_render_str(text_line, &font_7x5, 0, 0, 1, TEXT_ORIENTATION_0);
 		render_ticks += (uint32_t)(funSysTick32() - start);
 	}
 	printf("render_str 7x5:\t\t\t%lu ticks/string\n", (unsigned long)(render_ticks / (STR_BENCH_RUNS * BENCH_ROUNDS)));
@@ -103,7 +103,7 @@ int main(void) {
 		memset(frame_buffer, 0, sizeof(frame_buffer));
 		uint32_t start = funSysTick32();
 		for (uint32_t i = 0; i < STR_BENCH_RUNS; ++i)
-			ssd1306_render_str(text_line, 0, 0, &font_8x8, 0, TEXT_ORIENTATION_0);
+			ssd1306_render_str(text_line, &font_8x8, 0, 0, 0, TEXT_ORIENTATION_0);
 		render_ticks += (uint32_t)(funSysTick32() - start);
 	}
 	printf("render_str 8x8:\t\t\t%lu ticks/string\n", (unsigned long)(render_ticks / (STR_BENCH_RUNS * BENCH_ROUNDS)));
@@ -114,7 +114,7 @@ int main(void) {
 		memset(frame_buffer, 0, sizeof(frame_buffer));
 		uint32_t start = funSysTick32();
 		for (uint32_t i = 0; i < STR_BENCH_RUNS; ++i)
-			ssd1306_render_str_scaled(scaled_text, 0, 0, &font_7x5, 2, font_7x5.spacing);
+			ssd1306_render_str_scaled(scaled_text, &font_7x5, 0, 0, 2, font_7x5.spacing);
 		render_ticks += (uint32_t)(funSysTick32() - start);
 	}
 	printf("render_str_scaled:\t\t%lu ticks/string\n", (unsigned long)(render_ticks / (STR_BENCH_RUNS * BENCH_ROUNDS)));
@@ -299,10 +299,10 @@ int main(void) {
 	while (1) {
 		// Switch to string samples.
 		memset(frame_buffer, 0, sizeof(frame_buffer));
-		ssd1306_render_str(text_line, 0, 0, &font_7x5, 1, TEXT_ORIENTATION_0);
-		ssd1306_render_str(text_line, 0, 16, &font_8x8, 0, TEXT_ORIENTATION_0);
-		ssd1306_render_str_scaled(scaled_text, 0, 32, &font_7x5, 2, 1);
-		ssd1306_render_str_scaled(scaled_text, 0, 48, &font_8x8, 2, 0);
+		ssd1306_render_str(text_line, &font_7x5, 0, 0, 1, TEXT_ORIENTATION_0);
+		ssd1306_render_str(text_line, &font_8x8, 0, 16, 0, TEXT_ORIENTATION_0);
+		ssd1306_render_str_scaled(scaled_text, &font_7x5, 0, 32, 2, 1);
+		ssd1306_render_str_scaled(scaled_text, &font_8x8, 0, 48, 2, 0);
 		ssd1306_displayPages(0, SSD1306_MAX_PAGE_IDX);
 		Delay_Ms(500);
 
