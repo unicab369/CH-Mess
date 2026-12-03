@@ -606,6 +606,7 @@ void ssd1306_render_rect(uint8_t x, uint8_t y, uint8_t width, uint8_t height) {
 
 //! (Bresenham's algorithm)
 void ssd1306_render_line(T_Point p0, T_Point p1, uint8_t thickness) {
+	uint8_t radius = thickness >> 1;
     // Bresenham's line algorithm
     int16_t dx = abs(p1.x - p0.x);
     int16_t dy = -abs(p1.y - p0.y);
@@ -613,8 +614,6 @@ void ssd1306_render_line(T_Point p0, T_Point p1, uint8_t thickness) {
     int16_t sy = p0.y < p1.y ? 1 : -1;
     int16_t err = dx + dy;
     int16_t e2;
-
-	uint8_t radius = thickness >> 1; 		// thickness/2 via bit shift
 
 	if (thickness == 1) {
 		while (1) {
