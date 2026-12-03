@@ -17,6 +17,11 @@ static const uint8_t plot_values[] = {
 	0
 };
 
+static const point16_t plot_points[] = {
+	{0, 12}, {4, 24}, {8, 20}, {12, 43},
+	{16, 38}, {20, 68}, {24, 57}, {28, 86}, {32, 76}
+};
+
 int main(void) {
 	SystemInit();
 	funGpioInitAll();
@@ -38,8 +43,9 @@ int main(void) {
 		.max_y_value = 100,
 		.x_interval = 5,
 		.y_interval = 15,
+		.config = TFT_PLOT_LINES | TFT_PLOT_POINTS,
 		.x_label = "Time",
-		.y_label = "Price"
+		.y_label = "Price",
 	};
 
 	uint32_t start_ticks = funSysTick32();
@@ -49,24 +55,18 @@ int main(void) {
 	}
 
 	uint32_t ticks = funSysTick32() - start_ticks;
-	printf("plot setup: %luK ticks\n", (unsigned long)((ticks + 500) / 1000));
-
-	int16_t previous_x = plot.x;
-	uint16_t pixel_width = TFT_WIDTH - 1 - plot.x;
-	uint16_t origin_y = TFT_HEIGHT - 1 - plot.y;
-	uint16_t pixel_height = origin_y;
-	int16_t previous_y = origin_y - pixel_height * plot_values[0] / plot.max_y_value;
+	printf("plot setup: %lu ticks\n", (unsigned long)ticks);
 
 	start_ticks = funSysTick32();
-	for (uint8_t i = 1; i < sample_count; ++i) {
-		int16_t x = plot.x + pixel_width * i / plot.max_x_value;
-		int16_t y = origin_y - pixel_height * plot_values[i] / plot.max_y_value;
-		tft_draw_line(previous_x, previous_y, x, y, ST_GREEN, 1);
-		previous_x = x;
-		previous_y = y;
-	}
+	tft_plot_value(&plot, plot_values, sample_count, ST_GREEN);
 	ticks = funSysTick32() - start_ticks;
-	printf("plot curve: %luK ticks\n", (unsigned long)((ticks + 500) / 1000));
+	printf("plot curve: %lu ticks\n", (unsigned long)ticks);
+
+	start_ticks = funSysTick32();
+	tft_plot_points(&plot, plot_points,
+			 sizeof(plot_points) / sizeof(plot_points[0]), ST_YELLOW);
+	ticks = funSysTick32() - start_ticks;
+	printf("plot points: %lu ticks\n", (unsigned long)ticks);
 
 	for (;;) {
 		Delay_Ms(1000);

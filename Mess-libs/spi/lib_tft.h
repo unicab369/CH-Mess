@@ -22,7 +22,7 @@
 typedef struct {
 	int16_t x;
 	int16_t y;
-} Point16_t;
+} point16_t;
 
 //###########################################
 //# INTERFACES
@@ -312,21 +312,21 @@ void tft_draw_rect_thick(
 
 //# draw polygon
 void tft_draw_poly(
-    const Point16_t* vertices, uint16_t num_vertices,
+    const point16_t* vertices, uint16_t num_vertices,
     uint16_t color, uint8_t thickness
 ) {
     if (num_vertices < 3) return; // A polygon must have at least 3 vertices
 
     for (uint16_t i = 0; i < num_vertices; i++) {
-        Point16_t p0 = vertices[i];
-        Point16_t p1 = vertices[(i + 1) % num_vertices]; // Wrap around to connect last vertex to first
+        point16_t p0 = vertices[i];
+        point16_t p1 = vertices[(i + 1) % num_vertices]; // Wrap around to connect last vertex to first
         tft_draw_line(p0.x, p0.y, p1.x, p1.y, color, thickness);
     }
 }
 
 //# fill polygon
 static void tft_draw_poly_fill(
-    const Point16_t* vertices, uint16_t num_vertices,
+    const point16_t* vertices, uint16_t num_vertices,
     uint16_t fill_color
 ) {
     if (num_vertices < 3) return;  // A polygon must have at least 3 vertices
@@ -349,8 +349,8 @@ static void tft_draw_poly_fill(
         uint8_t num_intersections = 0;
 
         for (uint16_t i = 0; i < num_vertices; i++) {
-            Point16_t p0 = vertices[i];
-            Point16_t p1 = vertices[(i + 1) % num_vertices];
+            point16_t p0 = vertices[i];
+            point16_t p1 = vertices[(i + 1) % num_vertices];
 
             // Skip horizontal edges
             if (p0.y == p1.y) continue;
@@ -407,7 +407,7 @@ static void tft_draw_poly_fill(
 // P5 = (+y, +x)    P6 = (−y, +x)
 // P7 = (+y, −x)    P8 = (−y, −x)
 static void tft_render_circle(
-    Point16_t center, int16_t radius, uint16_t color
+    point16_t center, int16_t radius, uint16_t color
 ) {
     int16_t x = 0;
     int16_t y = radius;
@@ -445,7 +445,7 @@ static void tft_render_circle(
 }
 
 static void tft_draw_circle(
-    Point16_t center, int16_t radius, uint16_t color
+    point16_t center, int16_t radius, uint16_t color
 ) {
     if (radius < 0) return;
     TFT_CS_LOW();
@@ -456,7 +456,7 @@ static void tft_draw_circle(
 
 // fill circle
 static void tft_draw_circle_fill(
-    Point16_t p0, int16_t radius, uint16_t color
+    point16_t p0, int16_t radius, uint16_t color
 ) {
     if (radius < 0) return;
 
@@ -517,7 +517,7 @@ static void tft_draw_circle_fill(
 }
 
 static void tft_draw_ring(
-    Point16_t center, int16_t radius, uint16_t color, uint8_t thickness
+    point16_t center, int16_t radius, uint16_t color, uint8_t thickness
 ) {
     if (radius <= 0 || thickness == 0) return;
     uint16_t ring_count = MIN((uint16_t)radius, thickness);

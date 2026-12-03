@@ -23,8 +23,8 @@ int main(void) {
 	st7735_init(160, 80, TFT_CS);
 	tft_set_background(ST_PURPLE);
 
-	Point16_t triangle[] = {{30, 30}, {40, 60}, {80, 70}};
-	Point16_t hexagon[6];
+	point16_t triangle[] = {{30, 30}, {40, 60}, {80, 70}};
+	point16_t hexagon[6];
 	uint8_t drawing = 1, index = 0, color_index = 0;
 
 	for (;;) {
@@ -118,9 +118,9 @@ int main(void) {
 			int16_t center_x = TFT_WIDTH / 2;
 			int16_t center_y = TFT_HEIGHT / 2;
 			for (int16_t size = 1; size <= TFT_HEIGHT / 2 - 3; ++size) {
-				triangle[0] = (Point16_t){ center_x, center_y - size };
-				triangle[1] = (Point16_t){ center_x - size, center_y + size };
-				triangle[2] = (Point16_t){ center_x + size, center_y + size };
+				triangle[0] = (point16_t){ center_x, center_y - size };
+				triangle[1] = (point16_t){ center_x - size, center_y + size };
+				triangle[2] = (point16_t){ center_x + size, center_y + size };
 				start_ticks = funSysTick32();
 				tft_draw_poly(triangle, 3, ST_YELLOW, 1);
 				poly_ticks += (uint32_t)(funSysTick32() - start_ticks);
@@ -134,12 +134,12 @@ int main(void) {
 			int16_t center_x = TFT_WIDTH / 2;
 			int16_t center_y = TFT_HEIGHT / 2;
 			for (int16_t size = 1; size <= TFT_HEIGHT / 2 - 3; ++size) {
-				hexagon[0] = (Point16_t){ center_x - size, center_y };
-				hexagon[1] = (Point16_t){ center_x - size / 2, center_y - size };
-				hexagon[2] = (Point16_t){ center_x + size / 2, center_y - size };
-				hexagon[3] = (Point16_t){ center_x + size, center_y };
-				hexagon[4] = (Point16_t){ center_x + size / 2, center_y + size };
-				hexagon[5] = (Point16_t){ center_x - size / 2, center_y + size };
+				hexagon[0] = (point16_t){ center_x - size, center_y };
+				hexagon[1] = (point16_t){ center_x - size / 2, center_y - size };
+				hexagon[2] = (point16_t){ center_x + size / 2, center_y - size };
+				hexagon[3] = (point16_t){ center_x + size, center_y };
+				hexagon[4] = (point16_t){ center_x + size / 2, center_y + size };
+				hexagon[5] = (point16_t){ center_x - size / 2, center_y + size };
 				start_ticks = funSysTick32();
 				tft_draw_poly_fill(hexagon, 6, ST_RED);
 				poly_fill_ticks += (uint32_t)(funSysTick32() - start_ticks);
@@ -150,7 +150,7 @@ int main(void) {
 		}
 		case 9: {
 			uint32_t circle_ticks = 0;
-			Point16_t center = { TFT_WIDTH / 2, TFT_HEIGHT / 2 };
+			point16_t center = { TFT_WIDTH / 2, TFT_HEIGHT / 2 };
 			for (uint8_t radius = 1; radius <= TFT_HEIGHT / 2 - 4; ++radius) {
 				start_ticks = funSysTick32();
 				tft_draw_circle(center, radius, 0x07E0);
@@ -162,7 +162,7 @@ int main(void) {
 		}
 		case 10: {
 			uint32_t circle_fill_ticks = 0;
-			Point16_t center = { TFT_WIDTH / 2, TFT_HEIGHT / 2 };
+			point16_t center = { TFT_WIDTH / 2, TFT_HEIGHT / 2 };
 			for (uint8_t radius = 1; radius <= TFT_HEIGHT / 2 - 4; ++radius) {
 				start_ticks = funSysTick32();
 				tft_draw_circle_fill(center, radius, 0x07E0);
@@ -174,7 +174,7 @@ int main(void) {
 		}
 		case 11: {
 			uint32_t ring_ticks = 0;
-			Point16_t center = { TFT_WIDTH >> 1, TFT_HEIGHT >> 1 };
+			point16_t center = { TFT_WIDTH >> 1, TFT_HEIGHT >> 1 };
 			for (int16_t radius = 3; radius <= (TFT_HEIGHT >> 1) - 4; radius += 6) {
 				start_ticks = funSysTick32();
 				tft_draw_ring(center, radius, 0x07E0, 2);

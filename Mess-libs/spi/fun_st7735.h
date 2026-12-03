@@ -270,6 +270,9 @@ void tft_update_progress_bar(TFT_ProgressBar *bar, uint8_t percent) {
 //# PLOT
 //###########################################
 
+#define TFT_PLOT_LINES  0b00000001
+#define TFT_PLOT_POINTS 0b00000010
+
 typedef struct {
     uint16_t x;
     uint16_t y; // Origin height measured upward from the bottom of the display.
@@ -277,6 +280,7 @@ typedef struct {
     uint16_t max_y_value;
     uint16_t x_interval;
     uint16_t y_interval;
+    uint8_t config;
     const char *x_label;
     const char *y_label;
 } PlotLayout;
@@ -328,5 +332,81 @@ uint8_t tft_plot_setup(PlotLayout *plot) {
             ? plot->x - font_8x8.height - 2 : plot->x + 2;
         tft_print(plot->y_label, &font_8x8, label_x, 0, ST_WHITE, ROTATE_90);
     }
+    return 1;
+}
+
+// Draw a uint8_t value series using the line and point flags in plot->config.
+uint8_t tft_plot_value(
+    const PlotLayout *plot, const uint8_t *values, uint16_t count, uint16_t color
+) {
+    if (!plot || !values || !count || !plot->max_y_value || !TFT_WIDTH ||
+        plot->x >= TFT_WIDTH - 1 || plot->y >= TFT_HEIGHT
+    ) return 0;
+
+    uint16_t pixel_width = TFT_WIDTH - 1 - plot->x;
+    uint16_t origin_y = TFT_HEIGHT - 1 - plot->y;
+    uint16_t last_index = count - 1;
+    uint8_t draw_lines = plot->config & TFT_PLOT_LINES;
+    uint8_t draw_points = plot->config & TFT_PLOT_POINTS;
+    if (!draw_lines && !draw_points) draw_points = 1;
+
+    uint16_t previous_x = plot->x;
+    uint16_t previous_y = origin_y -
+        (uint32_t)origin_y * MIN(values[0], plot->max_y_value) / plot->max_y_value;
+
+    TFT_CS_LOW();
+
+    for (uint16_t i = 0; i < count; ++i) {
+        uint16_t x = (count > 1) ? (plot->x + (uint32_t)pixel_width * i / last_index)
+                                : plot->x;
+        uint16_t y = origin_y -
+            (uint32_t)origin_y * MIN(values[i], plot->max_y_value) / plot->max_y_value;
+
+        if (i && draw_lines)
+            tft_render_line(previous_x, previous_y, x, y, color, 1);
+        if (draw_points)
+            tft_render_pixel(x, y, color);
+        previous_x = x;
+        previous_y = y;
+    }
+
+    TFT_CS_HIGH();
+    return 1;
+}
+
+// Overlay explicit x/y data points using the plot's configured style.
+uint8_t tft_plot_points(
+    const PlotLayout *plot, const point16_t *points, uint16_t count, uint16_t color
+) {
+    if (!plot || !points || !count || !plot->max_x_value || !plot->max_y_value ||
+        !TFT_WIDTH || plot->x >= TFT_WIDTH - 1 || plot->y >= TFT_HEIGHT
+    ) return 0;
+
+    uint16_t pixel_width = TFT_WIDTH - 1 - plot->x;
+    uint16_t origin_y = TFT_HEIGHT - 1 - plot->y;
+    uint8_t draw_lines = plot->config & TFT_PLOT_LINES;
+    uint8_t draw_points = plot->config & TFT_PLOT_POINTS;
+    uint16_t previous_x = 0;
+    uint16_t previous_y = 0;
+    if (!draw_lines && !draw_points) draw_points = 1;
+
+    TFT_CS_LOW();
+    for (uint16_t i = 0; i < count; ++i) {
+        uint16_t x_value = MAX(points[i].x, 0);
+        uint16_t y_value = MAX(points[i].y, 0);
+        x_value = MIN(x_value, plot->max_x_value);
+        y_value = MIN(y_value, plot->max_y_value);
+
+        uint16_t x = plot->x + (uint32_t)pixel_width * x_value / plot->max_x_value;
+        uint16_t y = origin_y - (uint32_t)origin_y * y_value / plot->max_y_value;
+
+        if (i && draw_lines)
+            tft_render_line(previous_x, previous_y, x, y, color, 1);
+        if (draw_points)
+            tft_render_pixel(x, y, color);
+        previous_x = x;
+        previous_y = y;
+    }
+    TFT_CS_HIGH();
     return 1;
 }
