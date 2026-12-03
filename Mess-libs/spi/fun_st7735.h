@@ -251,12 +251,12 @@ void tft_update_progress_bar(TFT_ProgressBar *bar, uint8_t percent) {
 
     if (updated_width != previous_width) {
         uint16_t dx = bar->x + layout.stroke_width + MIN(previous_width, updated_width);
+        uint16_t dy = bar->y + layout.stroke_width;
         uint16_t color = (updated_width > previous_width) ? bar->progress_color
                                                         : bar->bg_color;
         TFT_CS_LOW();
-        tft_render_area(dx, bar->y + layout.stroke_width,
-                        DIFF(previous_width, updated_width),
-                        layout.inner_height, color);
+        tft_render_area(dx, dy, DIFF(previous_width, updated_width),
+                                layout.inner_height, color);
         TFT_CS_HIGH();
     }
 

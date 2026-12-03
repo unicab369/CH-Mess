@@ -55,6 +55,12 @@ void tft_set_background(uint16_t color) {
 	_tft_background_color = color;
 }
 
+typedef enum {
+    ALIGN_LEFT,
+    ALIGN_CENTER,
+    ALIGN_RIGHT
+} align_t;
+
 //# draw text
 void tft_print(const char* str, const font_t *font, uint8_t x, uint8_t y, uint16_t color) {
 	if (!str || !font || !font->width || !font->height) return;
@@ -90,6 +96,33 @@ void tft_print(const char* str, const font_t *font, uint8_t x, uint8_t y, uint16
     }
 
     TFT_CS_HIGH();
+}
+
+void tft_print_aligned(
+    const char *str, const font_t *font,
+    uint16_t x, uint16_t y, uint16_t area_width,
+    uint16_t color, align_t align
+) {
+    if (!str || !font || !font->width || !font->height) return;
+
+    // Measure the text in pixels, including spacing between characters.
+    uint32_t text_width = 0;
+    for (const char *c = str; *c; ++c)
+        text_width += font->width + font->spacing;
+    if (text_width) text_width -= font->spacing;
+    // Skip text that cannot fit inside the alignment area.
+    if (text_width > area_width) return;
+
+    // Offset x to center or right-align the text within the area.
+    uint16_t remaining_width = area_width - text_width;
+    if (align == ALIGN_CENTER)
+        x += remaining_width >> 1; // divide 2
+    else if (align == ALIGN_RIGHT)
+        x += remaining_width;
+
+    // tft_print takes 8-bit coordinates.
+    if (x > 255 || y > 255) return;
+    tft_print(str, font, x, y, color);
 }
 
 //! draw filled_rect

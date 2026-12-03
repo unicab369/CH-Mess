@@ -45,7 +45,7 @@ int main(void) {
 
 			uint32_t now = funSysTick32();
 			if ((uint32_t)(now - report_start) >= FUNCONF_SYSTEM_CORE_CLOCK) {
-				printf("Horizontal loading bar: %luK ticks\n",
+				printf("loading bar: %luK ticks\n",
 					(unsigned long)((ticks_total + 500UL) / 1000UL));
 				ticks_total = 0;
 				report_start = now;
