@@ -149,7 +149,6 @@ void tft_render_line(
         SWAP_16(x0, y0);
         SWAP_16(x1, y1);
     }
-
     if (x0 > x1) {
         SWAP_16(x0, x1);
         SWAP_16(y0, y1);

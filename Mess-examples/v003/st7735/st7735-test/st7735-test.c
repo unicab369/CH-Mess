@@ -21,19 +21,10 @@ int main(void) {
 	SPI_CONFIGURE_PINS(TFT_RESET, TFT_DC);
 	SPI_RESET(TFT_RESET, 1);
 	st7735_init(160, 80, TFT_CS);
-
-	int16_t triangle_x[] = {10, 40, 80};
-	int16_t triangle_y[] = {20, 60, 70};
-	int16_t square_x[] = {10, 60, 60, 10};
-	int16_t square_y[] = {10, 10, 60, 60};
-	Point16_t triangle[] = {{30, 30}, {40, 60}, {80, 70}};
-	Point16_t square[] = {{10, 10}, {60, 10}, {60, 60}, {10, 60}};
-	uint8_t drawing = 1, index = 0, color_index = 0;
-
 	tft_set_background(ST_PURPLE);
-	uint32_t start_ticks = funSysTick32();
-	st7735_fill(ST_PURPLE);
-	printf("fill: \t\t\t%lu SysTick ticks\n", funSysTick32() - start_ticks);
+
+	Point16_t triangle[] = {{30, 30}, {40, 60}, {80, 70}};
+	uint8_t drawing = 1, index = 0, color_index = 0;
 
 	for (;;) {
 		st7735_fill(ST_PURPLE);
@@ -53,8 +44,7 @@ int main(void) {
 			tft_print("Line six", &font_8x8, 0, 40, ST_WHITE);
 			tft_print("Line seven", &font_8x8, 0, 48, ST_WHITE);
 			tft_print("Line eight", &font_8x8, 0, 56, ST_WHITE);
-			printf("\ntext (8 lines): \t%lu SysTick ticks\n",
-					funSysTick32() - start_ticks);
+			printf("\ntext (8 lines): \t%lu SysTick ticks\n", funSysTick32() - start_ticks);
 			break;
 		case 2: {
 			uint32_t line_ticks = 0;
@@ -62,7 +52,7 @@ int main(void) {
 				start_ticks = funSysTick32();
 				tft_draw_vLine(x_pos, 0, ST7735_HEIGHT, color);
 				line_ticks += (uint32_t)(funSysTick32() - start_ticks);
-				Delay_Ms(5);
+				Delay_Ms(2);
 			}
 			printf("vertical line sweep: \t%lu SysTick ticks\n", line_ticks);
 			break;
@@ -73,7 +63,7 @@ int main(void) {
 				start_ticks = funSysTick32();
 				tft_draw_hLine(0, y_pos, ST7735_WIDTH, color);
 				line_ticks += (uint32_t)(funSysTick32() - start_ticks);
-				Delay_Ms(5);
+				Delay_Ms(2);
 			}
 			printf("horizontal line sweep: \t%lu SysTick ticks\n", line_ticks);
 			break;
@@ -89,7 +79,6 @@ int main(void) {
 				start_ticks = funSysTick32();
 				tft_draw_line(x0, y0, x1, y1, color, 1);
 				line_ticks += (uint32_t)(funSysTick32() - start_ticks);
-				Delay_Ms(5);
 			}
 			printf("diagonal line sweep: \t%lu SysTick ticks\n", line_ticks);
 			break;
@@ -99,69 +88,113 @@ int main(void) {
 			for (int16_t width = ST7735_WIDTH - 4; width >= 4; width -= 2) {
 				int16_t height = width * ST7735_HEIGHT / ST7735_WIDTH;
 				if (height > ST7735_HEIGHT - 4) height = ST7735_HEIGHT - 4;
-				uint16_t x0 = (ST7735_WIDTH - width) / 2;
-				uint16_t y0 = (ST7735_HEIGHT - height) / 2;
+				uint16_t x0 = (ST7735_WIDTH - width) >> 1;
+				uint16_t y0 = (ST7735_HEIGHT - height) >> 1;
 				start_ticks = funSysTick32();
 				tft_draw_rect(x0, y0, width, height, color);
 				rectangle_ticks += (uint32_t)(funSysTick32() - start_ticks);
-				Delay_Ms(5);
+				Delay_Ms(1);
 			}
 			printf("rectangle nest: \t%lu SysTick ticks\n", rectangle_ticks);
 			break;
 		}
-		case 6:
-			tft_fill_rect(x + 20, y + 20, 20, 20, color);
-			printf("filled rectangle: \t%lu SysTick ticks\n",
-					funSysTick32() - start_ticks);
+		case 6: {
+			uint32_t fill_ticks = 0;
+			for (int16_t width = 4; width <= ST7735_WIDTH - 4; width += 2) {
+				int16_t height = width * ST7735_HEIGHT / ST7735_WIDTH;
+				if (height > ST7735_HEIGHT - 4) height = ST7735_HEIGHT - 4;
+				uint16_t x0 = (ST7735_WIDTH - width) >> 1;
+				uint16_t y0 = (ST7735_HEIGHT - height) >> 1;
+				start_ticks = funSysTick32();
+				tft_fill_rect(x0, y0, width, height, color);
+				fill_ticks += (uint32_t)(funSysTick32() - start_ticks);
+			}
+			printf("filled rectangle sweep: %lu SysTick ticks\n", fill_ticks);
 			break;
-		case 7:
-			tft_draw_poly(triangle_x, triangle_y, 3, ST_RED, 3);
-			printf("triangle outline: \t%lu SysTick ticks\n",
-					funSysTick32() - start_ticks);
+		}
+		case 7: {
+			uint32_t triangle_ticks = 0;
+			int16_t center_x = ST7735_WIDTH / 2;
+			int16_t center_y = ST7735_HEIGHT / 2;
+			int16_t triangle_x[3], triangle_y[3];
+			for (int16_t size = 1; size <= ST7735_HEIGHT / 2 - 3; ++size) {
+				triangle_x[0] = center_x;
+				triangle_y[0] = center_y - size;
+				triangle_x[1] = center_x - size;
+				triangle_y[1] = center_y + size;
+				triangle_x[2] = center_x + size;
+				triangle_y[2] = center_y + size;
+				start_ticks = funSysTick32();
+				tft_draw_poly(triangle_x, triangle_y, 3, ST_RED, 1);
+				triangle_ticks += (uint32_t)(funSysTick32() - start_ticks);
+				Delay_Ms(3);
+			}
+			printf("growing triangle: \t%lu SysTick ticks\n", triangle_ticks);
 			break;
-		case 8:
-			tft_draw_poly(square_x, square_y, 4, ST_ORANGE, 3);
-			printf("square outline: \t%lu SysTick ticks\n",
-					funSysTick32() - start_ticks);
+		}
+		case 8: {
+			uint32_t poly2_ticks = 0;
+			int16_t center_x = ST7735_WIDTH / 2;
+			int16_t center_y = ST7735_HEIGHT / 2;
+			for (int16_t size = 1; size <= ST7735_HEIGHT / 2 - 3; ++size) {
+				triangle[0] = (Point16_t){ center_x, center_y - size };
+				triangle[1] = (Point16_t){ center_x - size, center_y + size };
+				triangle[2] = (Point16_t){ center_x + size, center_y + size };
+				start_ticks = funSysTick32();
+				tft_draw_poly2(triangle, 3, ST_YELLOW, 1);
+				poly2_ticks += (uint32_t)(funSysTick32() - start_ticks);
+				Delay_Ms(3);
+			}
+			printf("growing poly2 triangle: %lu SysTick ticks\n", poly2_ticks);
 			break;
-		case 9:
-			tft_draw_poly2(triangle, 3, ST_YELLOW, 3);
-			printf("poly2 outline: \t\t%lu SysTick ticks\n",
-					funSysTick32() - start_ticks);
+		}
+		case 9: {
+			uint32_t solid_poly_ticks = 0;
+			int16_t center_x = ST7735_WIDTH / 2;
+			int16_t center_y = ST7735_HEIGHT / 2;
+			for (int16_t size = 1; size <= ST7735_HEIGHT / 2 - 3; ++size) {
+				triangle[0] = (Point16_t){ center_x, center_y - size };
+				triangle[1] = (Point16_t){ center_x - size, center_y + size };
+				triangle[2] = (Point16_t){ center_x + size, center_y + size };
+				start_ticks = funSysTick32();
+				tft_draw_solid_poly2(triangle, 3, ST_RED, ST_WHITE, 1);
+				solid_poly_ticks += (uint32_t)(funSysTick32() - start_ticks);
+				Delay_Ms(2);
+			}
+			printf("growing solid poly2: %lu SysTick ticks\n", solid_poly_ticks);
 			break;
-		case 10:
-			tft_draw_solid_poly2(triangle, 3, ST_RED, ST_WHITE, 2);
-			printf("solid poly2: \t\t%lu SysTick ticks\n",
-					funSysTick32() - start_ticks);
+		}
+		case 10: {
+			uint32_t circle_ticks = 0;
+			Point16_t center = { ST7735_WIDTH / 2, ST7735_HEIGHT / 2 };
+			for (uint8_t radius = 1; radius <= ST7735_HEIGHT / 2 - 4; ++radius) {
+				start_ticks = funSysTick32();
+				tft_draw_circle(center, radius, 0x07E0);
+				circle_ticks += (uint32_t)(funSysTick32() - start_ticks);
+				Delay_Ms(2);
+			}
+			printf("growing circle: %lu SysTick ticks\n", circle_ticks);
 			break;
-		case 11:
-			tft_draw_poly2(square, 4, ST_GREEN, 3);
-			printf("square poly2 outline: \t%lu SysTick ticks\n",
-					funSysTick32() - start_ticks);
+		}
+		case 11: {
+			uint32_t filled_circle_ticks = 0;
+			Point16_t center = { ST7735_WIDTH / 2, ST7735_HEIGHT / 2 };
+			for (uint8_t radius = 1; radius <= ST7735_HEIGHT / 2 - 4; ++radius) {
+				start_ticks = funSysTick32();
+				tft_draw_filled_circle(center, radius, 0x07E0);
+				filled_circle_ticks += (uint32_t)(funSysTick32() - start_ticks);
+				Delay_Ms(2);
+			}
+			printf("growing filled circle: %lu SysTick ticks\n", filled_circle_ticks);
 			break;
-		case 12:
-			tft_draw_circle((Point16_t){80, 50}, 20, 0x07E0);
-			printf("circle radius 20: \t%lu SysTick ticks\n",
-					funSysTick32() - start_ticks);
-			break;
-		case 13:
-			tft_draw_circle((Point16_t){70, 30}, 30, 0x001F);
-			printf("circle radius 30: \t%lu SysTick ticks\n",
-					funSysTick32() - start_ticks);
-			break;
-		case 14:
-			tft_draw_filled_circle((Point16_t){90, 50}, 10, 0x07E0);
-			printf("filled circle: \t\t%lu SysTick ticks\n",
-					funSysTick32() - start_ticks);
-			break;
+		}
 		default:
 			tft_draw_ring((Point16_t){100, 50}, 20, 0x07E0, 5);
-			printf("ring: \t\t\t%lu SysTick ticks\n",
-					funSysTick32() - start_ticks);
+			printf("ring: \t\t\t%lu SysTick ticks\n", funSysTick32() - start_ticks);
 			break;
 		}
 
-		drawing = drawing == 15u ? 1u : drawing + 1u;
+		drawing = drawing == 12u ? 1u : drawing + 1u;
 		Delay_Ms(500);
 	}
 }
