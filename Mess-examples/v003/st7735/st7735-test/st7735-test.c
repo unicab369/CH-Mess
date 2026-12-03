@@ -1,7 +1,7 @@
 #include "ch32fun.h"
 
-#include "../../../Mess-libs/spi/spi_port.h"
-#include "../../../Mess-libs/spi/fun_st77352.h"
+#include "../../../../Mess-libs/spi/spi_port.h"
+#include "../../../../Mess-libs/spi/fun_st77352.h"
 
 #define TFT_CS    PA1
 #define TFT_DC    PD4

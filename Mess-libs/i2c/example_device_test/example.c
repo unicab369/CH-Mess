@@ -2,7 +2,6 @@
 #include <stdio.h>
 
 #include "../lib_i2c.h"
-#define SSD1306_SHARED_FRAME_BUFFER
 #include "../fun_ssd1306.h"
 #include "../../modules/systick_irq.h"
 

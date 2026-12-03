@@ -222,7 +222,7 @@ const uint8_t SIN_LUT[] = {
 #define COS_LUT(angle) SIN_LUT[(angle + 90) % 360]
 
 
-#define CHUNK_SIZE 64  		// Define your desired chunk size
+#define CHUNK_SIZE 128  		// Define your desired chunk size
 #define SSD1306_PAGES       (SSD1306_H / 8) // 8 pages for 64 rows
 #define SSD1306_MAX_PAGE_IDX (SSD1306_PAGES - 1u)
 
