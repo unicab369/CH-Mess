@@ -97,13 +97,6 @@ void tft_draw_rect_fill(
     uint16_t x, uint16_t y,
     uint16_t width, uint16_t height, uint16_t color
 ) {
-    uint16_t screen_width = TFT_WIDTH;
-    if (width == 0 || height == 0 || x >= screen_width || y >= TFT_HEIGHT) return;
-
-    // Clipping
-    width = MIN(width, screen_width - x);
-    height = MIN(height, TFT_HEIGHT - y);
-
     TFT_CS_LOW();
     tft_render_area(x, y, width, height, color);
     TFT_CS_HIGH();

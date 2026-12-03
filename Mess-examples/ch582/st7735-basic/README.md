@@ -1,6 +1,6 @@
 # CH582 ST7735 basic example
 
-This example uses `Mess-libs/spi/fun_st77352.h` and the shared SPI port to
+This example uses `Mess-libs/spi/fun_st7735.h` and the shared SPI port to
 initialize a 160×80 ST7735 display, draw four color bands, and print `CH582`.
 
 ## Wiring

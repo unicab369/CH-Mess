@@ -5,7 +5,7 @@
 #define TFT_RESET PB22
 
 #include "../../../Mess-libs/spi/spi_port.h"
-#include "../../../Mess-libs/spi/fun_st77352.h"
+#include "../../../Mess-libs/spi/fun_st7735.h"
 
 int main(void) {
 	SystemInit();
