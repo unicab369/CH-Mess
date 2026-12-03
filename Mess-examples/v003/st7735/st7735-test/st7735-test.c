@@ -51,7 +51,7 @@ int main(void) {
 			uint32_t line_ticks = 0;
 			for (uint16_t x_pos = 0; x_pos < ST7735_WIDTH; ++x_pos) {
 				start_ticks = funSysTick32();
-				tft_draw_vLine(x_pos, 0, ST7735_HEIGHT, color, 1);
+				tft_draw_vLine(x_pos, 0, ST7735_HEIGHT, color);
 				line_ticks += (uint32_t)(funSysTick32() - start_ticks);
 				Delay_Ms(2);
 			}
@@ -62,7 +62,7 @@ int main(void) {
 			uint32_t line_ticks = 0;
 			for (uint16_t y_pos = 0; y_pos < ST7735_HEIGHT; ++y_pos) {
 				start_ticks = funSysTick32();
-				tft_draw_hLine(0, y_pos, ST7735_WIDTH, color, 1);
+				tft_draw_hLine(0, y_pos, ST7735_WIDTH, color);
 				line_ticks += (uint32_t)(funSysTick32() - start_ticks);
 				Delay_Ms(2);
 			}

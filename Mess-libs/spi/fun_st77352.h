@@ -169,7 +169,7 @@ void st7735_init(uint8_t width, uint8_t height, uint32_t cs_pin) {
         0x17, 0x15, 0x1E, 0x2B, 0x04, 0x05, 0x02, 0x0E
     };
     SPI_CMD_8(ST7735_GAMCTRP);
-    TFT_SEND_BUFF8(gamma_pos, 16);
+    TFT_SEND_BUFF8(gamma_pos, sizeof(gamma_pos));
 
     //# Gamma- Adjustments Control (magic numbers)
     uint8_t gamma_neg[] = {
@@ -177,7 +177,7 @@ void st7735_init(uint8_t width, uint8_t height, uint32_t cs_pin) {
         0x1B, 0x1A, 0x24, 0x2B, 0x06, 0x06, 0x02, 0x0F
     };
     SPI_CMD_8(ST7735_GAMCTRN);
-    TFT_SEND_BUFF8(gamma_neg, 16);
+    TFT_SEND_BUFF8(gamma_neg, sizeof(gamma_neg));
     // Delay_Ms(10);
 
     //# Display On
