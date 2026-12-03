@@ -30,8 +30,9 @@ void tft_set_background(uint16_t color) {
 }
 
 //# draw text
-void tft_print(const char* str, uint8_t x, uint8_t y, uint16_t color) {
-	uint8_t font_width = font_8x8.width, font_height = font_8x8.height;
+void tft_print(const char* str, const font_t *font, uint8_t x, uint8_t y, uint16_t color) {
+	if (!str || !font || !font->width || !font->height) return;
+	uint8_t font_width = font->width, font_height = font->height;
     uint16_t current_x = x, current_y = y;
 
     TFT_CS_LOW();
@@ -39,23 +40,22 @@ void tft_print(const char* str, uint8_t x, uint8_t y, uint16_t color) {
     while (*str) {
         char c = *str++;
         uint16_t len = 0;
-		const unsigned char* glyph = font_8x8.data + (c - 32) * font_width * font_height;
+		const unsigned char* glyph = font->data + (c - 32) * font_width * font_height;
 
 		for (uint8_t glyph_y = 0; glyph_y < font_height; ++glyph_y) {
-			uint8_t row = glyph[glyph_y];
+			uint8_t row = font->row_major ? glyph[glyph_y] : 0;
 
 			for (uint8_t glyph_x = 0; glyph_x < font_width; ++glyph_x) {
-				uint8_t mask = 0x80u >> glyph_x;
+				if (!font->row_major) row = glyph[glyph_x];
+				uint8_t mask = font->row_major ? (uint8_t)(0x80u >> glyph_x) : (uint8_t)(1u << glyph_y);
 				_tft_frame[len++] = (row & mask) ? color : _tft_background_color;
             }
         }
 
-        TFT_SET_WINDOW(
-            current_x, current_y,
-            current_x + font_width - 1, current_y + font_height - 1
-        );
+        TFT_SET_WINDOW(current_x, current_y,
+                        current_x + font_width - 1, current_y + font_height - 1);
         TFT_SEND_BUFF16(_tft_frame, len);
-        current_x += font_width;
+		current_x += font_width + font->spacing;
     }
 
     TFT_CS_HIGH();

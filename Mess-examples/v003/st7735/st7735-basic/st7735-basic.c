@@ -23,7 +23,7 @@ int main(void) {
 	tft_fill_rect(80, 0, 40, 80, ST_BLUE);
 	tft_fill_rect(120, 0, 40, 80, ST_WHITE);
 	tft_set_background(ST_BLACK);
-	tft_print("CH32V003", 4, 34, ST_YELLOW);
+	tft_print("CH32V003", &font_8x8, 4, 34, ST_YELLOW);
 
 	while (1) { }
 }

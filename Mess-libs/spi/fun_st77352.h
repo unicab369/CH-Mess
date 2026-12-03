@@ -76,6 +76,9 @@ void TFT_SEND_PIXEL(uint16_t color) {
 #define ST7735_SLEEPON      0x10    // Sleep ON
 #define ST7735_SLEEPOFF     0x11    // Sleep OFF
 #define ST7735_COLMODE      0x3A    // Color Mode bit/pixel
+#define ST7735_RGB444       0x03  // 12-bit color
+#define ST7735_RGB565       0x05  // 16-bit color
+#define ST7735_RGB666       0x06  // 18-bit color
 
 #define ST7735_INVERTON     0x21    // Invert ON
 #define ST7735_INVERTOFF    0x20    // Invert OFF
@@ -124,13 +127,21 @@ void st7735_init(uint8_t width, uint8_t height, uint32_t cs_pin) {
 
     //# Interface Pixel Format
     SPI_CMD_8(ST7735_COLMODE);
-    SPI_CMD_DATA_8(0x05);               // 0x03: 12-bit, 0x05: 16-bit, 0x06: 18-bit, 0x07: Not used
+    SPI_CMD_DATA_8(ST7735_RGB565);
 
     //# Display inversion
     SPI_CMD_8(ST7735_INVERTON);
-
     //# Normal display on
     SPI_CMD_8(ST7735_NORON);
+
+    // No flags       MX             MY             MX | MY
+    // A B C          C B A          D E F          F E D
+    // D E F          F E D          A B C          C B A
+
+    // MV             MV | MX        MV | MY        MV | MX | MY
+    // A D            D A            C F            F C
+    // B E            E B            B E            E B
+    // C F            F C            A D            D A
 
     //# MADCTL - Memory Access Control
     uint8_t MADCTL_MY = 0b10000000;     // bit7: Row address order
@@ -140,9 +151,8 @@ void st7735_init(uint8_t width, uint8_t height, uint32_t cs_pin) {
     uint8_t MADCTL_MH = 0b00000100;     // bit2: Horizontal refresh order (0 = left to right, 1 = right to left)
     uint8_t MADCTL_RGB = 0b00001000;    // bit3: Color order (0 = RGB, 1 = BGR)
 
-    // & 0xFF to turn ON, & 0x00 to turn OFF
     SPI_CMD_8(ST7735_MADCTL);
-    uint8_t ctrValue = (MADCTL_MY & 0xFF) | (MADCTL_MV & 0xFF);
+    uint8_t ctrValue = MADCTL_MV;
     SPI_CMD_DATA_8(ctrValue);
 
     //# Gamma+ Adjustments Control (magic numbers)

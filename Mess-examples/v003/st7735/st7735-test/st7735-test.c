@@ -13,7 +13,15 @@ static uint16_t st7735_colors[] = {
 	ST_RED, ST_GREEN, ST_BLUE, ST_YELLOW, ST_CYAN, ST_MAGENTA, ST_ORANGE
 };
 
-static void st7735_test(void) {
+int main(void) {
+	SystemInit();
+	funGpioInitAll();
+
+	SPI_INIT();
+	SPI_CONFIGURE_PINS(TFT_RESET, TFT_DC);
+	SPI_RESET(TFT_RESET, 1);
+	st7735_init(160, 80, TFT_CS);
+
 	uint32_t start_ticks = funSysTick32();
 	st7735_fill(ST_PURPLE);
 	printf("fill: \t\t\t\t%lu SysTick ticks\n",
@@ -21,7 +29,7 @@ static void st7735_test(void) {
 
 	start_ticks = funSysTick32();
 	tft_set_background(ST_PURPLE);
-	tft_print("Hello World 222", 0, 0, ST_WHITE);
+	tft_print("Hello World 222", &font_8x8, 0, 0, ST_WHITE);
 	printf("text: \t\t\t\t%lu SysTick ticks\n",
 			(unsigned long)(funSysTick32() - start_ticks));
 
@@ -113,17 +121,6 @@ static void st7735_test(void) {
 	tft_draw_ring((Point16_t){ 100, 50 }, 20, 0x07E0, 5);
 	printf("ring radius 20 width 5: \t%lu SysTick ticks\n",
 			(unsigned long)(funSysTick32() - start_ticks));
-}
-
-int main(void) {
-	SystemInit();
-	funGpioInitAll();
-
-	SPI_INIT();
-	SPI_CONFIGURE_PINS(TFT_RESET, TFT_DC);
-	SPI_RESET(TFT_RESET, 1);
-	st7735_init(160, 80, TFT_CS);
-	st7735_test();
 
 	while (1) {
 
