@@ -55,46 +55,69 @@ void tft_set_background(uint16_t color) {
 	_tft_background_color = color;
 }
 
-typedef enum {
-    ALIGN_LEFT,
-    ALIGN_CENTER,
-    ALIGN_RIGHT
-} align_t;
+//# draw text in the selected orientation
+void tft_print(
+    const char *str, const font_t *font,
+    uint8_t x, uint8_t y, uint16_t color, rotate_t orientation
+) {
+    if (!str || !font || !font->width || !font->height) return;
 
-//# draw text
-void tft_print(const char* str, const font_t *font, uint8_t x, uint8_t y, uint16_t color) {
-	if (!str || !font || !font->width || !font->height) return;
-	uint8_t width = font->width;
-    uint8_t height = font->height;
-	uint8_t width_last = width - 1u;
-	uint8_t height_last = height - 1u;
-	uint8_t row_major = font->row_major;
-	uint8_t glyph_bytes = row_major ? height : width;
-    uint16_t current_x = x, current_y = y;
+    uint8_t glyph_bytes = (font->row_major) ? font->height : font->width;
+    uint8_t rotated = (orientation == ROTATE_90) || (orientation == ROTATE_270);
+    uint8_t output_width = rotated ? font->height : font->width;
+    uint8_t output_height = rotated ? font->width : font->height;
+    uint16_t cursor = 0;
 
     TFT_CS_LOW();
-
     while (*str) {
         uint8_t c = (uint8_t)*str++;
         if (c < 32 || c > 126) c = '.';
-		const unsigned char* glyph = font->data + (uint16_t)(c - 32u) * glyph_bytes;
-		TFT_SET_WINDOW(current_x, current_y, current_x + width_last,
-			            current_y + height_last);
+        const unsigned char *glyph = font->data + (uint16_t)(c - 32) * glyph_bytes;
+        uint16_t char_x = x, char_y = y;
 
-		for (uint8_t glyph_y = 0; glyph_y < height; ++glyph_y) {
-			uint8_t row = row_major ? glyph[glyph_y] : 0;
+        if (rotated) char_y += cursor;
+        else char_x += cursor;
 
-			for (uint8_t glyph_x = 0; glyph_x < width; ++glyph_x) {
-				if (!row_major) row = glyph[glyph_x];
-				uint8_t mask = row_major ? (uint8_t)(0b10000000u >> glyph_x)
-	                                    : (uint8_t)(0b00000001 << glyph_y);
-				TFT_SEND_PIXEL((row & mask) ? color : _tft_background_color);
+        TFT_SET_WINDOW(char_x, char_y, char_x + output_width - 1,
+                                    char_y + output_height - 1);
+
+        for (uint8_t output_y = 0; output_y < output_height; ++output_y) {
+            for (uint8_t output_x = 0; output_x < output_width; ++output_x) {
+                uint8_t glyph_x, glyph_y;
+                uint8_t row, mask;
+
+                switch (orientation) {
+                    case ROTATE_90:
+                        glyph_x = output_y;
+                        glyph_y = font->height - 1 - output_x;
+                        break;
+                    case ROTATE_180:
+                        glyph_x = font->width - 1 - output_x;
+                        glyph_y = font->height - 1 - output_y;
+                        break;
+                    case ROTATE_270:
+                        glyph_x = font->width - 1 - output_y;
+                        glyph_y = output_x;
+                        break;
+                    default:
+                        glyph_x = output_x;
+                        glyph_y = output_y;
+                        break;
+                }
+
+                if (font->row_major) {
+                    row = glyph[glyph_y];
+                    mask = (uint8_t)(0b10000000 >> glyph_x);
+                } else {
+                    row = glyph[glyph_x];
+                    mask = (uint8_t)(1 << glyph_y);
+                }
+                TFT_SEND_PIXEL((row & mask) ? color : _tft_background_color);
             }
         }
 
-		current_x += width + font->spacing;
+        cursor += font->width + font->spacing;
     }
-
     TFT_CS_HIGH();
 }
 
@@ -122,7 +145,7 @@ void tft_print_aligned(
 
     // tft_print takes 8-bit coordinates.
     if (x > 255 || y > 255) return;
-    tft_print(str, font, x, y, color);
+    tft_print(str, font, x, y, color, ROTATE_0);
 }
 
 //! draw filled_rect

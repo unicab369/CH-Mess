@@ -2673,12 +2673,24 @@ typedef struct {
 	unsigned char spacing;
 } font_t;
 
+#ifndef ROTATE_T_DEFINED
+#define ROTATE_T_DEFINED
 typedef enum {
-	TEXT_ORIENTATION_0 = 0,
-	TEXT_ORIENTATION_90 = 1,
-	TEXT_ORIENTATION_180 = 2,
-	TEXT_ORIENTATION_270 = 3,
-} orientation_t;
+	ROTATE_0 = 0,
+	ROTATE_90 = 1,
+	ROTATE_180 = 2,
+	ROTATE_270 = 3,
+} rotate_t;
+#endif
+
+#ifndef ALIGN_T_DEFINED
+#define ALIGN_T_DEFINED
+typedef enum {
+	ALIGN_LEFT,
+	ALIGN_CENTER,
+	ALIGN_RIGHT
+} align_t;
+#endif
 
 const static font_t font_8x8 = {
 	.width = 8,

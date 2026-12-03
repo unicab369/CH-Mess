@@ -20,7 +20,8 @@ int main(void) {
 	tft_draw_rect_fill(40, 0, 40, 80, ST_GREEN);
 	tft_draw_rect_fill(80, 0, 40, 80, ST_BLUE);
 	tft_draw_rect_fill(120, 0, 40, 80, ST_WHITE);
-	tft_print("CH582", 4, 34, ST_YELLOW, ST_BLACK);
+	tft_set_background(ST_BLACK);
+	tft_print("CH582", &font_8x8, 4, 34, ST_YELLOW, ROTATE_0);
 
 	while (1) { }
 }

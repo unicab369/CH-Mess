@@ -37,14 +37,14 @@ int main(void) {
 
 		switch (drawing) {
 		case 1:
-			tft_print("ST7735 text test", &font_8x8, 0, 0, ST_WHITE);
-			tft_print("Line two", &font_8x8, 0, 8, ST_WHITE);
-			tft_print("Line three", &font_8x8, 0, 16, ST_WHITE);
-			tft_print("Line four", &font_8x8, 0, 24, ST_WHITE);
-			tft_print("Line five", &font_8x8, 0, 32, ST_WHITE);
-			tft_print("Line six", &font_8x8, 0, 40, ST_WHITE);
-			tft_print("Line seven", &font_8x8, 0, 48, ST_WHITE);
-			tft_print("Line eight", &font_8x8, 0, 56, ST_WHITE);
+			tft_print("ST7735 text test", &font_8x8, 0, 0, ST_WHITE, ROTATE_0);
+			tft_print("Line two", &font_8x8, 0, 8, ST_WHITE, ROTATE_0);
+			tft_print("Line three", &font_8x8, 0, 16, ST_WHITE, ROTATE_0);
+			tft_print("Line four", &font_8x8, 0, 24, ST_WHITE, ROTATE_0);
+			tft_print("Line five", &font_8x8, 0, 32, ST_WHITE, ROTATE_0);
+			tft_print("Line six", &font_8x8, 0, 40, ST_WHITE, ROTATE_0);
+			tft_print("Line seven", &font_8x8, 0, 48, ST_WHITE, ROTATE_0);
+			tft_print("Line eight", &font_8x8, 0, 56, ST_WHITE, ROTATE_0);
 			printf("\ntext: \t\t%luK ticks\n", ((unsigned long)(funSysTick32() - start_ticks) + 500UL) / 1000UL);
 			break;
 		case 2: {

@@ -28,34 +28,6 @@ typedef struct {
 	const char *y_label;
 } PlotLayout;
 
-// Draw a string rotated 90 degrees clockwise using the supplied font.
-static void plot_print_vertical(
-	const char *str, const font_t *font, uint16_t x, uint16_t y, uint16_t color
-) {
-	if (!str || !font || !font->width || !font->height) return;
-
-	uint8_t glyph_bytes = font->row_major ? font->height : font->width;
-	TFT_CS_LOW();
-	while (*str) {
-		uint8_t c = (uint8_t)*str++;
-		if (c < 32 || c > 126) c = '.';
-		const unsigned char *glyph = font->data + (uint16_t)(c - 32) * glyph_bytes;
-		for (uint8_t glyph_y = 0; glyph_y < font->height; ++glyph_y) {
-			for (uint8_t glyph_x = 0; glyph_x < font->width; ++glyph_x) {
-				uint8_t row = font->row_major ? glyph[glyph_y] : glyph[glyph_x];
-				uint8_t mask = font->row_major
-					? (uint8_t)(0b10000000 >> glyph_x)
-					: (uint8_t)(1 << glyph_y);
-				if (row & mask)
-					tft_render_pixel(x + font->height - 1 - glyph_y,
-						y + glyph_x, color);
-			}
-		}
-		y += font->width + font->spacing;
-	}
-	TFT_CS_HIGH();
-}
-
 // Draw axes and ticks using the origin and data ranges stored in the layout.
 static uint8_t plot_setup(PlotLayout *plot) {
 	if (!plot || !plot->max_x_value || !plot->max_y_value || !TFT_WIDTH ||
@@ -101,7 +73,7 @@ static uint8_t plot_setup(PlotLayout *plot) {
 	if (plot->y_label && *plot->y_label) {
 		uint16_t label_x = plot->x >= font_8x8.height + 1
 			? plot->x - font_8x8.height - 1 : plot->x + 1;
-		plot_print_vertical(plot->y_label, &font_8x8, label_x, 0, ST_WHITE);
+		tft_print(plot->y_label, &font_8x8, label_x, 0, ST_WHITE, ROTATE_90);
 	}
 	return 1;
 }

@@ -322,9 +322,9 @@ void ssd1306_render_str_line(
 // SSD1306 8x8 build flash: ssd1306_render_str 2812 bytes.
 void ssd1306_render_str(
 	const char *str, const font_t *font,
-	uint8_t x, uint8_t y, orientation_t orientation
+	uint8_t x, uint8_t y, rotate_t orientation
 ) {
-	if (!str || !font || orientation > TEXT_ORIENTATION_270) return;
+	if (!str || !font || orientation > ROTATE_270) return;
 	uint8_t spacing = font->spacing;
 	uint8_t glyph_bytes = font->row_major ? font->height : font->width;
 	uint32_t text_width = 0;
@@ -346,15 +346,15 @@ void ssd1306_render_str(
 
 				uint32_t px, py;
 				switch (orientation) {
-					case TEXT_ORIENTATION_90:
+					case ROTATE_90:
 						px = (uint16_t)x + font->height - 1u - row;
 						py = (uint16_t)y + cursor + column;
 						break;
-					case TEXT_ORIENTATION_180:
+					case ROTATE_180:
 						px = (uint16_t)x + cursor + font->width - 1u - column;
 						py = (uint16_t)y + font->height - 1u - row;
 						break;
-					case TEXT_ORIENTATION_270:
+					case ROTATE_270:
 						px = (uint16_t)x + row;
 						py = (uint16_t)y + text_width - 1u - cursor - column;
 						break;
