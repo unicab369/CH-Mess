@@ -326,7 +326,7 @@ void ssd1306_render_str(
 ) {
 	if (!str || !font || orientation > TEXT_ORIENTATION_270) return;
 	uint8_t spacing = font->spacing;
-	uint8_t glyph_stride = font->row_major ? font->height : font->width;
+	uint8_t glyph_bytes = font->row_major ? font->height : font->width;
 	uint32_t text_width = 0;
 	for (const char *c = str; *c; ++c)
 		text_width += font->width + spacing;
@@ -336,7 +336,7 @@ void ssd1306_render_str(
 	while (*str) {
 		uint8_t c = (uint8_t)*str++;
 		if (c < 32 || c > 126) c = ' ';
-		const uint8_t *glyph = font->data + (uint16_t)(c - 32) * glyph_stride;
+		const uint8_t *glyph = font->data + (uint16_t)(c - 32) * glyph_bytes;
 
 		for (uint8_t row = 0; row < font->height; ++row) {
 			for (uint8_t column = 0; column < font->width; ++column) {
