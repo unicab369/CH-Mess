@@ -37,15 +37,6 @@ void TFT_SEND_PIXEL(uint16_t color);
 void TFT_SET_WINDOW(uint16_t x0, uint16_t y0, uint16_t x1, uint16_t y1);
 void TFT_SEND_BUFF16(const uint16_t* buffer, uint16_t len);
 
-static inline void tft_render_buffer_area(
-    int16_t x0, int16_t y0, int16_t x1, int16_t y1,
-    const uint16_t* buffer, uint16_t len
-) {
-    TFT_SET_WINDOW(x0, y0, x1, y1);
-    TFT_SEND_BUFF16(buffer, len);
-}
-
-
 //###########################################
 //# BASE METHODS
 //###########################################
@@ -53,16 +44,14 @@ static inline void tft_render_buffer_area(
 uint16_t _tft_frame[ST7735_W] = {0};
 static uint16_t _tft_background_color = 0x0000u;
 
-static inline void tft_render_area(
-    int16_t x, int16_t y, int16_t width, int16_t height, uint16_t color
+void tft_render_area(
+    int16_t x, int16_t y, uint16_t width, uint16_t height, uint16_t color
 ) {
-    if (width <= 0 || height <= 0) return;
-    if (width > ST7735_W) return;
-
-    for (int16_t i = 0; i < width; i++)
-        _tft_frame[i] = color;
-
     TFT_SET_WINDOW(x, y, x + width - 1, y + height - 1);
+    // fill the buffer
+    for (uint16_t i = 0; i < width; i++)
+        _tft_frame[i] = color;
+    // send the buffer
     while (height-- > 0)
         TFT_SEND_BUFF16(_tft_frame, width);
 }
@@ -101,8 +90,9 @@ void tft_print(const char* str, const font_t *font, uint8_t x, uint8_t y, uint16
             }
         }
 
-		tft_render_buffer_area(current_x, current_y, current_x + width_last,
-			current_y + height_last, _tft_frame, len);
+		TFT_SET_WINDOW(current_x, current_y, current_x + width_last,
+			current_y + height_last);
+		TFT_SEND_BUFF16(_tft_frame, len);
 		current_x += width + font->spacing;
     }
 
@@ -114,11 +104,12 @@ void tft_draw_rect_fill(
     uint16_t x, uint16_t y,
     uint16_t width, uint16_t height, uint16_t color
 ) {
+    if (width == 0 || height == 0) return;
+    if (width > ST7735_W) width = ST7735_W;
     TFT_CS_LOW();
     tft_render_area(x, y, width, height, color);
     TFT_CS_HIGH();
 }
-
 
 // render vertical line
 void tft_render_vLine(
@@ -150,7 +141,6 @@ void tft_draw_hLine(int16_t x, int16_t y, int16_t len, uint16_t color) {
 	TFT_CS_HIGH();
 }
 
-// render pixel
 static inline void tft_render_pixel(uint16_t x, uint16_t y, uint16_t color) {
     TFT_SET_WINDOW(x, y, x, y);
     TFT_SEND_PIXEL(color);
@@ -185,14 +175,16 @@ void tft_render_line(
     int16_t dy   = DIFF(y1, y0);
     int16_t err  = dx >> 1;
     int16_t step = (y0 < y1) ? 1 : -1;
+    int16_t half_thickness = thickness >> 1;
 
     for (; x0 <= x1; x0++) {
-        for (int16_t w = -(thickness / 2); w <= thickness / 2; w++) {
+        for (int16_t w = -half_thickness; w <= half_thickness; w++) {
             if (steep) {
-                tft_render_pixel(y0 + w, x0, color); // Draw perpendicular pixels for thickness
+                TFT_SET_WINDOW(y0 + w, x0, y0 + w, x0);
             } else {
-                tft_render_pixel(x0, y0 + w, color); // Draw perpendicular pixels for thickness
+                TFT_SET_WINDOW(x0, y0 + w, x0, y0 + w);
             }
+            TFT_SEND_PIXEL(color);
         }
         err -= dy;
         if (err < 0) {
@@ -208,12 +200,15 @@ void tft_draw_line(
 ) {
     if (thickness == 0) return;
     TFT_CS_LOW();
+
     if (x0 == x1) {
         if (y0 > y1) SWAP_16(y0, y1);
-        tft_render_area(x0, y0, thickness, y1 - y0 + 1, color);
+        uint16_t line_width = MIN(thickness, ST7735_W);
+        tft_render_area(x0, y0, line_width, y1 - y0 + 1, color);
     } else if (y0 == y1) {
         if (x0 > x1) SWAP_16(x0, x1);
-        tft_render_area(x0, y0, x1 - x0 + 1, thickness, color);
+        uint16_t line_width = MIN(x1 - x0 + 1, ST7735_W);
+        tft_render_area(x0, y0, line_width, thickness, color);
     } else {
         tft_render_line(x0, y0, x1, y1, color, thickness);
     }
@@ -224,14 +219,16 @@ void tft_draw_rect(
     uint16_t x, uint16_t y,
     uint16_t width, uint16_t height, uint16_t color
 ) {
+    if (width == 0 || height == 0) return;
+    if (width > ST7735_W) width = ST7735_W;
+
     TFT_CS_LOW();
-    tft_render_hLine(x, y, width, color);
-    tft_render_hLine(x, y + height - 1, width, color);
-    tft_render_vLine(x, y, height, color);
-    tft_render_vLine(x + width - 1, y, height, color);
+    tft_render_area(x, y, width, 1, color);
+    tft_render_area(x, y + height - 1, width, 1, color);
+    tft_render_area(x, y, 1, height, color);
+    tft_render_area(x + width - 1, y, 1, height, color);
     TFT_CS_HIGH();
 }
-
 
 //# draw polygon
 void tft_draw_poly(
@@ -304,7 +301,8 @@ static void tft_draw_poly_fill(
             int16_t x1 = intersections[i + 1];
 
             // Render each horizontal span without toggling CS per row.
-            tft_render_hLine(x0, y, x1 - x0 + 1, fill_color);
+            uint16_t span_width = MIN(x1 - x0 + 1, ST7735_W);
+            tft_render_area(x0, y, span_width, 1, fill_color);
         }
     }
 
@@ -313,6 +311,21 @@ static void tft_draw_poly_fill(
 
 
 //# draw circle
+// The algorithm finds one point, then reflects it into the other seven octants.
+// Here’s the symmetry around the center C (with y drawn upward):
+//         y+
+//      P6    P5
+//   P2          P1
+// x− ---- C ------ x+
+//   P4          P3
+//      P8    P7
+//         y−
+
+// For a calculated (x, y), the eight points are:
+// P1 = (+x, +y)    P2 = (−x, +y)
+// P3 = (+x, −y)    P4 = (−x, −y)
+// P5 = (+y, +x)    P6 = (−y, +x)
+// P7 = (+y, −x)    P8 = (−y, −x)
 static void tft_draw_circle(
     Point16_t center, int16_t radius, uint16_t color
 ) {
@@ -321,17 +334,25 @@ static void tft_draw_circle(
     int16_t err = 1 - radius; // Initial error term
 
     TFT_CS_LOW();
-
     while (x <= y) {
+        int16_t xx = center.x + x;
+        int16_t x_x = center.x - x;
+        int16_t xy = center.x + y;
+        int16_t x_y = center.x - y;
+        int16_t yy = center.y + y;
+        int16_t y_y = center.y - y;
+        int16_t yx = center.y + x;
+        int16_t y_x = center.y - x;
+
         // Draw symmetric points in all octants
-        tft_render_pixel(center.x + x, center.y + y, color); // Octant 1
-        tft_render_pixel(center.x - x, center.y + y, color); // Octant 2
-        tft_render_pixel(center.x + x, center.y - y, color); // Octant 3
-        tft_render_pixel(center.x - x, center.y - y, color); // Octant 4
-        tft_render_pixel(center.x + y, center.y + x, color); // Octant 5
-        tft_render_pixel(center.x - y, center.y + x, color); // Octant 6
-        tft_render_pixel(center.x + y, center.y - x, color); // Octant 7
-        tft_render_pixel(center.x - y, center.y - x, color); // Octant 8
+        tft_render_pixel(xx, yy, color); // Octant 1
+        tft_render_pixel(x_x, yy, color); // Octant 2
+        tft_render_pixel(xx, y_y, color); // Octant 3
+        tft_render_pixel(x_x, y_y, color); // Octant 4
+        tft_render_pixel(xy, yx, color); // Octant 5
+        tft_render_pixel(x_y, yx, color); // Octant 6
+        tft_render_pixel(xy, y_x, color); // Octant 7
+        tft_render_pixel(x_y, y_x, color); // Octant 8
 
         if (err < 0) {
             err += 2 * x + 3;
@@ -346,33 +367,45 @@ static void tft_draw_circle(
 }
 
 
-//# fill circle
+// fill circle
 static void tft_draw_circle_fill(
     Point16_t p0, int16_t radius, uint16_t color
 ) {
+    if (radius < 0) return;
+
+    // 181/256 is a close approximation of 1/sqrt(2), rounded down so the
+    // center square's corners stay inside the circle.
+    uint16_t square_radius = ((uint32_t)radius * 181u) >> 8;
+    uint16_t square_width = 2u * square_radius + 1u;
+    square_width = MIN(square_width, ST7735_W);
+
     int16_t x = radius;
     int16_t y = 0;
     int16_t err = 0;
+    // Keep the largest y extent for each x so each cap is drawn only once.
+    int16_t cap_x = x;
+    int16_t cap_y = y;
 
     TFT_CS_LOW();
-
-    //# optimize for radius <= 4
-    if (radius <= 4) {
-        tft_render_hLine(p0.x - radius, p0.y, radius + radius + 1, color);
-        for (int16_t i = 1; i <= radius; i++) {
-            int16_t w = (radius - i) + (radius - i) + 1;
-            tft_render_hLine(p0.x - (radius - i), p0.y + i, w, color);
-            tft_render_hLine(p0.x - (radius - i), p0.y - i, w, color);
-        }
-        return;
-    }
+    // Fill the centered square inside the circle.
+    tft_render_area(p0.x - square_radius, p0.y - square_radius,
+                    square_width, square_width, color);
 
     while (x >= y) {
-        // Draw horizontal spans for each octant
-        tft_render_hLine(p0.x - x, p0.y + y, 2 * x + 1, color);  // Bottom span
-        tft_render_hLine(p0.x - x, p0.y - y, 2 * x + 1, color);  // Top span
-        tft_render_hLine(p0.x - y, p0.y + x, 2 * y + 1, color);  // Right span
-        tft_render_hLine(p0.x - y, p0.y - x, 2 * y + 1, color);  // Left span
+        if (x != cap_x) {
+            if (cap_x > square_radius) {
+                uint16_t cap_span = 2 * cap_y + 1;
+                // Fill the four curved regions outside the center square.
+                tft_render_hLine(p0.x - cap_y, p0.y + cap_x, cap_span, color);
+                tft_render_hLine(p0.x - cap_y, p0.y - cap_x, cap_span, color);
+                tft_render_vLine(p0.x + cap_x, p0.y - cap_y, cap_span, color);
+                tft_render_vLine(p0.x - cap_x, p0.y - cap_y, cap_span, color);
+            }
+            cap_x = x;
+            cap_y = y;
+        } else {
+            cap_y = y;
+        }
 
         if (err <= 0) {
             y++;
@@ -382,6 +415,14 @@ static void tft_draw_circle_fill(
             x--;
             err -= 2 * x + 1;
         }
+    }
+
+    if (cap_x > square_radius) {
+        uint16_t cap_span = 2 * cap_y + 1;
+        tft_render_hLine(p0.x - cap_y, p0.y + cap_x, cap_span, color);
+        tft_render_hLine(p0.x - cap_y, p0.y - cap_x, cap_span, color);
+        tft_render_vLine(p0.x + cap_x, p0.y - cap_y, cap_span, color);
+        tft_render_vLine(p0.x - cap_x, p0.y - cap_y, cap_span, color);
     }
 
     TFT_CS_HIGH();
