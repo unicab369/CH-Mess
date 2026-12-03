@@ -46,8 +46,9 @@ int main(void) {
 
 	ssd1306_setup(0xFF);
 	ssd1306_display_menu(&menu);
+
 	for (;;) {
-		Delay_Ms(1000);
+		Delay_Ms(300);
 		int8_t offset = menu.position == menu.total_count - 1u
 			? -(int8_t)menu.position : 1;
 		uint32_t start_ticks = funSysTick32();

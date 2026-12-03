@@ -81,10 +81,8 @@ void ssd1306_display_menu(T_Menu *menu) {
 		menu->visible_count = 0;
 		return;
 	}
-	if (menu->visible_count > SSD1306_PAGES - menu->start_page)
-		menu->visible_count = SSD1306_PAGES - menu->start_page;
-	if (menu->visible_count > menu->total_count)
-		menu->visible_count = menu->total_count;
+	menu->visible_count = MIN(menu->visible_count, SSD1306_PAGES - menu->start_page);
+	menu->visible_count = MIN(menu->visible_count, menu->total_count);
 	if (!menu->visible_count) return;
 
 	// Keep the selected item within the visible menu window.
@@ -105,12 +103,13 @@ void ssd1306_menu_move(T_Menu *menu, int8_t offset) {
 	// A menu with no visible rows has nothing to update.
 	if (!menu || !menu->visible_count) return;
 	uint8_t visible_count = menu->visible_count;
+	uint8_t last_visible_index = visible_count - 1u;
 	uint8_t start_page = menu->start_page;
 
 	// Apply the offset and clamp selection to the first or last item.
 	uint8_t old_position = menu->position;
 	int16_t new_position = (int16_t)old_position + offset;
-	if (new_position < 0) new_position = 0;
+	new_position = MAX(new_position, 0);
 	if (new_position >= menu->total_count)
 		new_position = menu->total_count - 1u;
 	if (new_position == old_position) return;
@@ -133,14 +132,14 @@ void ssd1306_menu_move(T_Menu *menu, int8_t offset) {
 			menu->scroll_page = 0;
 			_render_menu_window(menu, first_item, 0, visible_count);
 			SSD1306_CMD(0x40u);
-			ssd1306_displayPages(start_page, start_page + visible_count - 1u);
+			ssd1306_displayPages(start_page, start_page + last_visible_index);
 			return;
 		}
 
 		// Rotate the menu pages by one and draw the row entering the window.
 		uint8_t moving_down = window_step > 0;
-		uint8_t exposed_row = moving_down ? visible_count - 1u : 0;
-		scroll_page += moving_down ? 1u : visible_count - 1u;
+		uint8_t exposed_row = moving_down ? last_visible_index : 0;
+		scroll_page += moving_down ? 1u : last_visible_index;
 		if (scroll_page >= visible_count) scroll_page -= visible_count;
 		menu->scroll_page = scroll_page;
 		exposed_page = scroll_page + exposed_row;
@@ -207,8 +206,10 @@ void ssd1306_show_progress(
 	uint8_t x, uint8_t y, uint8_t height, uint8_t width, uint8_t progress,
 	uint8_t is_landscape, uint8_t *progress_state
 ) {
-	if (x >= SSD1306_W || y >= SSD1306_H || !height || !width
-		|| !progress_state) return;
+	if (x >= SSD1306_W || y >= SSD1306_H ||
+		!height || !width || !progress_state
+	) return;
+
 	uint16_t max_width = SSD1306_W - x;
 	uint16_t max_height = SSD1306_H - y;
 	if (width > max_width) width = max_width;
@@ -251,8 +252,8 @@ void ssd1306_render_marker2x2(uint8_t x, uint8_t y) {
 	if (x >= SSD1306_W || y >= SSD1306_H) return;
 	uint16_t x_next = (uint16_t)x + 1u;
 	uint16_t y_next = (uint16_t)y + 1u;
-	uint8_t x_end = x_next < SSD1306_W ? (uint8_t)x_next : x;
-	uint8_t y_end = y_next < SSD1306_H ? (uint8_t)y_next : y;
+	uint8_t x_end = (x_next < SSD1306_W) ? (uint8_t)x_next : x;
+	uint8_t y_end = (y_next < SSD1306_H) ? (uint8_t)y_next : y;
 
 	for (uint16_t x_pos = x; x_pos <= x_end; ++x_pos)
 		ssd1306_render_verLine((uint8_t)x_pos, y, y_end, 1);
@@ -262,12 +263,12 @@ void ssd1306_render_marker2x2(uint8_t x, uint8_t y) {
 // Draw the same clipped 3x3 marker using the filled rectangle renderer.
 void ssd1306_render_marker3x3(uint8_t x, uint8_t y) {
 	if (x >= SSD1306_W || y >= SSD1306_H) return;
-	uint8_t x_min = x ? x - 1u : 0;
-	uint8_t y_min = y ? y - 1u : 0;
+	uint8_t x_min = x ? (x - 1u) : 0;
+	uint8_t y_min = y ? (y - 1u) : 0;
 	uint16_t x_next = (uint16_t)x + 1u;
 	uint16_t y_next = (uint16_t)y + 1u;
-	uint8_t x_max = x_next < SSD1306_W ? (uint8_t)x_next : SSD1306_W - 1u;
-	uint8_t y_max = y_next < SSD1306_H ? (uint8_t)y_next : SSD1306_H - 1u;
+	uint8_t x_max = (x_next < SSD1306_W) ? (uint8_t)x_next : SSD1306_W - 1u;
+	uint8_t y_max = (y_next < SSD1306_H) ? (uint8_t)y_next : SSD1306_H - 1u;
 
 	for (uint16_t x = x_min; x <= x_max; ++x)
 		ssd1306_render_verLine((uint8_t)x, y_min, y_max, 1);
@@ -277,18 +278,20 @@ void ssd1306_render_marker3x3(uint8_t x, uint8_t y) {
 uint8_t ssd1306_plot_coordinate_to_screen(
 	const T_SSD1306_Plot *plot, uint8_t x, uint8_t y, uint8_t *screen_x, uint8_t *screen_y
 ) {
-	if (!plot || !screen_x || !screen_y || plot->x_max <= plot->origin_x
-		|| plot->y_max <= plot->origin_y
-		|| plot->x_max >= SSD1306_W || plot->y_max >= SSD1306_H
-		|| (plot->swap_axes
-			? (y > plot->x_max - plot->origin_x || x > plot->y_max - plot->origin_y)
-			: (x > plot->x_max - plot->origin_x || y > plot->y_max - plot->origin_y))
+	if (!plot || !screen_x || !screen_y ||
+		plot->x_max <= plot->origin_x || plot->y_max <= plot->origin_y ||
+		plot->x_max >= SSD1306_W || plot->y_max >= SSD1306_H
 	) return 0;
 
+	uint8_t plot_width = plot->x_max - plot->origin_x;
+	uint8_t plot_height = plot->y_max - plot->origin_y;
+
 	if (plot->swap_axes) {
+		if (x > plot_height || y > plot_width) return 0;
 		*screen_x = plot->origin_x + y;
 		*screen_y = plot->y_max - x;
 	} else {
+		if (x > plot_width || y > plot_height) return 0;
 		*screen_x = plot->origin_x + x;
 		*screen_y = plot->y_max - y;
 	}
@@ -383,8 +386,20 @@ void ssd1306_render_graph_fill(
 // Render plot axes and tick marks. x_max and y_max are inclusive endpoint coordinates.
 uint8_t ssd1306_render_plot_layout(T_SSD1306_Plot *plot) {
 	if (!plot || plot->x_max <= plot->origin_x || plot->y_max <= plot->origin_y) return 0;
-	const char *h_label = plot->swap_axes ? plot->y_label : plot->x_label;
-	const char *v_label = plot->swap_axes ? plot->x_label : plot->y_label;
+	const char *h_label, *v_label;
+	uint8_t h_tick, v_tick;
+
+	if (plot->swap_axes) {
+		h_label = plot->y_label;
+		v_label = plot->x_label;
+		h_tick = plot->y_tick_interval;
+		v_tick = plot->x_tick_interval;
+	} else {
+		h_label = plot->x_label;
+		v_label = plot->y_label;
+		h_tick = plot->x_tick_interval;
+		v_tick = plot->y_tick_interval;
+	}
 
 	uint8_t right = plot->x_max;
 	uint8_t bottom = plot->y_max;
@@ -395,10 +410,10 @@ uint8_t ssd1306_render_plot_layout(T_SSD1306_Plot *plot) {
 			label_width += font_7x5.width + 1u;
 		if (label_width) label_width--;
 
-		uint16_t label_x = right + 1u > label_width ? right + 1u - label_width : 0;
-		uint8_t label_y = bottom > font_7x5.height ? bottom - font_7x5.height - 1u : 0;
-		ssd1306_render_str(h_label, (uint8_t)label_x, label_y, &font_7x5, 1,
-							TEXT_ORIENTATION_0);
+		int16_t label_x = (int16_t)right - (int16_t)label_width;
+		uint8_t label_y = SUB_IF_GREATER(bottom, font_7x5.height + 1u, 0);
+		ssd1306_render_str(h_label, (uint8_t)MAX(label_x + 1, 0),
+							label_y, &font_7x5, 1, TEXT_ORIENTATION_0);
 	}
 
 	if (v_label) {
@@ -406,11 +421,14 @@ uint8_t ssd1306_render_plot_layout(T_SSD1306_Plot *plot) {
 		for (const char *c = v_label; *c; ++c)
 			label_height += font_7x5.width + 1u;
 		if (label_height) label_height--;
+
 		uint16_t label_x = (uint16_t)plot->origin_x + 2u;
 		uint16_t label_y = plot->origin_y;
 
-		if (label_height && label_x + font_7x5.height <= SSD1306_W
-			&& label_y + label_height <= SSD1306_H) {
+		if (label_height &&
+			label_x + font_7x5.height <= SSD1306_W &&
+			label_y + label_height <= SSD1306_H
+		) {
 			ssd1306_render_str(v_label, (uint8_t)label_x, (uint8_t)label_y,
 								&font_7x5, 1, TEXT_ORIENTATION_90);
 		}
@@ -418,14 +436,13 @@ uint8_t ssd1306_render_plot_layout(T_SSD1306_Plot *plot) {
 	ssd1306_render_horLine(bottom, plot->origin_x, right);
 	ssd1306_render_verLine(plot->origin_x, plot->origin_y, bottom, 1);
 
-	uint8_t h_tick = plot->swap_axes ? plot->y_tick_interval : plot->x_tick_interval;
-	uint8_t v_tick = plot->swap_axes ? plot->x_tick_interval : plot->y_tick_interval;
 	if (h_tick) {
 		for (uint16_t x = (uint16_t)plot->origin_x + h_tick; x < right; x += h_tick) {
 			ssd1306_render_pixel((uint8_t)x, (uint8_t)(bottom + 1u));
 			ssd1306_render_pixel((uint8_t)x, (uint8_t)(bottom + 2u));
 		}
 	}
+
 	if (v_tick) {
 		for (uint16_t y = plot->origin_y; y <= bottom; y += v_tick) {
 			ssd1306_render_pixel((uint8_t)(plot->origin_x - 1u), (uint8_t)y);

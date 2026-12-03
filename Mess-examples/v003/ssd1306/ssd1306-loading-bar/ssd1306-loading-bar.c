@@ -6,7 +6,7 @@
 #include "../../../../Mess-libs/i2c/lib_i2c.h"
 
 #define SSD1306_SHARED_FRAME_BUFFER
-#define BENCH_ROUNDS 5u
+#define BENCH_ROUNDS 3u
 
 i2c_device_t display = {
 	.clkr = I2C_CLK_100KHZ,
