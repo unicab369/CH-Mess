@@ -24,6 +24,7 @@ int main(void) {
 	tft_set_background(ST_PURPLE);
 
 	Point16_t triangle[] = {{30, 30}, {40, 60}, {80, 70}};
+	Point16_t hexagon[6];
 	uint8_t drawing = 1, index = 0, color_index = 0;
 
 	for (;;) {
@@ -50,7 +51,7 @@ int main(void) {
 			uint32_t line_ticks = 0;
 			for (uint16_t x_pos = 0; x_pos < ST7735_WIDTH; ++x_pos) {
 				start_ticks = funSysTick32();
-				tft_draw_vLine(x_pos, 0, ST7735_HEIGHT, color);
+				tft_draw_vLine(x_pos, 0, ST7735_HEIGHT, color, 1);
 				line_ticks += (uint32_t)(funSysTick32() - start_ticks);
 				Delay_Ms(2);
 			}
@@ -61,7 +62,7 @@ int main(void) {
 			uint32_t line_ticks = 0;
 			for (uint16_t y_pos = 0; y_pos < ST7735_HEIGHT; ++y_pos) {
 				start_ticks = funSysTick32();
-				tft_draw_hLine(0, y_pos, ST7735_WIDTH, color);
+				tft_draw_hLine(0, y_pos, ST7735_WIDTH, color, 1);
 				line_ticks += (uint32_t)(funSysTick32() - start_ticks);
 				Delay_Ms(2);
 			}
@@ -133,18 +134,40 @@ int main(void) {
 			int16_t center_x = ST7735_WIDTH / 2;
 			int16_t center_y = ST7735_HEIGHT / 2;
 			for (int16_t size = 1; size <= ST7735_HEIGHT / 2 - 3; ++size) {
-				triangle[0] = (Point16_t){ center_x, center_y - size };
-				triangle[1] = (Point16_t){ center_x - size, center_y + size };
-				triangle[2] = (Point16_t){ center_x + size, center_y + size };
+				hexagon[0] = (Point16_t){ center_x - size, center_y };
+				hexagon[1] = (Point16_t){ center_x - size / 2, center_y - size };
+				hexagon[2] = (Point16_t){ center_x + size / 2, center_y - size };
+				hexagon[3] = (Point16_t){ center_x + size, center_y };
+				hexagon[4] = (Point16_t){ center_x + size / 2, center_y + size };
+				hexagon[5] = (Point16_t){ center_x - size / 2, center_y + size };
 				start_ticks = funSysTick32();
-				tft_draw_solid_poly2(triangle, 3, ST_RED, ST_WHITE, 1);
+				tft_draw_solid_poly(hexagon, 6, ST_RED);
+				solid_poly_ticks += (uint32_t)(funSysTick32() - start_ticks);
+				Delay_Ms(2);
+			}
+			printf("growing solid poly: \t%lu SysTick ticks\n", solid_poly_ticks);
+			break;
+		}
+		case 9: {
+			uint32_t solid_poly_ticks = 0;
+			int16_t center_x = ST7735_WIDTH / 2;
+			int16_t center_y = ST7735_HEIGHT / 2;
+			for (int16_t size = 1; size <= ST7735_HEIGHT / 2 - 3; ++size) {
+				hexagon[0] = (Point16_t){ center_x - size, center_y };
+				hexagon[1] = (Point16_t){ center_x - size / 2, center_y - size };
+				hexagon[2] = (Point16_t){ center_x + size / 2, center_y - size };
+				hexagon[3] = (Point16_t){ center_x + size, center_y };
+				hexagon[4] = (Point16_t){ center_x + size / 2, center_y + size };
+				hexagon[5] = (Point16_t){ center_x - size / 2, center_y + size };
+				start_ticks = funSysTick32();
+				tft_draw_solid_poly2(hexagon, 6, ST_RED);
 				solid_poly_ticks += (uint32_t)(funSysTick32() - start_ticks);
 				Delay_Ms(2);
 			}
 			printf("growing solid poly2: \t%lu SysTick ticks\n", solid_poly_ticks);
 			break;
 		}
-		case 9: {
+		case 10: {
 			uint32_t circle_ticks = 0;
 			Point16_t center = { ST7735_WIDTH / 2, ST7735_HEIGHT / 2 };
 			for (uint8_t radius = 1; radius <= ST7735_HEIGHT / 2 - 4; ++radius) {
@@ -156,7 +179,7 @@ int main(void) {
 			printf("growing circle: \t%lu SysTick ticks\n", circle_ticks);
 			break;
 		}
-		case 10: {
+		case 11: {
 			uint32_t filled_circle_ticks = 0;
 			Point16_t center = { ST7735_WIDTH / 2, ST7735_HEIGHT / 2 };
 			for (uint8_t radius = 1; radius <= ST7735_HEIGHT / 2 - 4; ++radius) {
@@ -174,7 +197,7 @@ int main(void) {
 			break;
 		}
 
-		drawing = drawing == 11u ? 1u : drawing + 1u;
+		drawing = drawing == 12u ? 1u : drawing + 1u;
 		Delay_Ms(500);
 	}
 }

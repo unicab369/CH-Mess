@@ -3,6 +3,22 @@
 #include "ch32fun.h"
 #include "../word_font.h"
 
+#ifndef DIFF
+#define DIFF(a, b)      ((a > b) ? (a - b) : (b - a))
+#endif
+
+#ifndef MIN
+#define MIN(a, b)       ((a) < (b) ? (a) : (b))
+#endif
+
+#ifndef MAX
+#define MAX(a, b)       ((a) > (b) ? (a) : (b))
+#endif
+
+#ifndef SWAP_16
+#define SWAP_16(a, b)   { int16_t temp = a; a = b; b = temp; }
+#endif
+
 #define ST7735_W    160
 
 typedef struct {
@@ -93,35 +109,41 @@ void tft_fill_rect(
 
 // render vertical line
 void tft_render_vLine(
-    int16_t x, int16_t y, int16_t len, uint16_t color
+    int16_t x, int16_t y, int16_t len, uint16_t color, uint8_t thickness
 ) {
+    if (len <= 0 || thickness == 0) return;
     for (int16_t i = 0; i < len; i++)
         _tft_frame[i] = color;
-    TFT_SET_WINDOW(x, y, x, y + len - 1);
-    TFT_SEND_BUFF16(_tft_frame, len);
+    for (uint8_t i = 0; i < thickness; i++) {
+        TFT_SET_WINDOW(x + i, y, x + i, y + len - 1);
+        TFT_SEND_BUFF16(_tft_frame, len);
+    }
 }
 
-void tft_draw_vLine(int16_t x, int16_t y, int16_t len, uint16_t color) {
-	if (len <= 0) return;
+void tft_draw_vLine(int16_t x, int16_t y, int16_t len, uint16_t color, uint8_t thickness) {
+	if (len <= 0 || thickness == 0) return;
 	TFT_CS_LOW();
-	tft_render_vLine(x, y, len, color);
+	tft_render_vLine(x, y, len, color, thickness);
 	TFT_CS_HIGH();
 }
 
 // render horizontal line
 static void tft_render_hLine(
-    int16_t x, int16_t y, int16_t len, uint16_t color
+    int16_t x, int16_t y, int16_t len, uint16_t color, uint8_t thickness
 ) {
+    if (len <= 0 || thickness == 0) return;
     for (int16_t i = 0; i < len; i++)
         _tft_frame[i] = color;
-    TFT_SET_WINDOW(x, y, x + len - 1, y);
-    TFT_SEND_BUFF16(_tft_frame, len);
+    for (uint8_t i = 0; i < thickness; i++) {
+        TFT_SET_WINDOW(x, y + i, x + len - 1, y + i);
+        TFT_SEND_BUFF16(_tft_frame, len);
+    }
 }
 
-void tft_draw_hLine(int16_t x, int16_t y, int16_t len, uint16_t color) {
-	if (len <= 0) return;
+void tft_draw_hLine(int16_t x, int16_t y, int16_t len, uint16_t color, uint8_t thickness) {
+	if (len <= 0 || thickness == 0) return;
 	TFT_CS_LOW();
-	tft_render_hLine(x, y, len, color);
+	tft_render_hLine(x, y, len, color, thickness);
 	TFT_CS_HIGH();
 }
 
@@ -140,9 +162,6 @@ void tft_draw_pixel(uint16_t x, uint16_t y, uint16_t color) {
 //###########################################
 //# OTHER METHODS
 //###########################################
-
-#define DIFF(a, b)      ((a > b) ? (a - b) : (b - a))
-#define SWAP_16(a, b)   { int16_t temp = a; a = b; b = temp; }
 
 // draw line diagonal (use bresenham algorithm) - draw with CS controls
 void tft_render_line(
@@ -187,10 +206,10 @@ void tft_draw_line(
     TFT_CS_LOW();
     if (x0 == x1) {
         if (y0 > y1) SWAP_16(y0, y1);
-        tft_render_vLine(x0, y0, y1 - y0 + 1, color);
+        tft_render_vLine(x0, y0, y1 - y0 + 1, color, width);
     } else if (y0 == y1) {
         if (x0 > x1) SWAP_16(x0, x1);
-        tft_render_hLine(x0, y0, x1 - x0 + 1, color);
+        tft_render_hLine(x0, y0, x1 - x0 + 1, color, width);
     } else {
         tft_render_line(x0, y0, x1, y1, color, width);
     }
@@ -202,10 +221,10 @@ void tft_draw_rect(
     uint16_t width, uint16_t height, uint16_t color
 ) {
     TFT_CS_LOW();
-    tft_render_hLine(x, y, width, color);
-    tft_render_hLine(x, y + height - 1, width, color);
-    tft_render_vLine(x, y, height, color);
-    tft_render_vLine(x + width - 1, y, height, color);
+    tft_render_hLine(x, y, width, color, 1);
+    tft_render_hLine(x, y + height - 1, width, color, 1);
+    tft_render_vLine(x, y, height, color, 1);
+    tft_render_vLine(x + width - 1, y, height, color, 1);
     TFT_CS_HIGH();
 }
 
@@ -227,16 +246,17 @@ void tft_draw_poly(
 //# draw solid polygon
 static void tft_draw_solid_poly(
     const Point16_t* vertices, uint16_t num_vertices,
-    uint16_t fill_color, uint16_t edge_color, uint8_t edge_width
+    uint16_t fill_color
 ) {
     if (num_vertices < 3) return;  // A polygon must have at least 3 vertices
 
     // Find the bounding box of the polygon
-    int16_t min_y = vertices[0].y, max_y = vertices[0].y;
+    int16_t min_y = vertices[0].y;
+    int16_t max_y = vertices[0].y;
 
     for (uint16_t i = 1; i < num_vertices; i++) {
-        if (vertices[i].y < min_y) min_y = vertices[i].y;
-        if (vertices[i].y > max_y) max_y = vertices[i].y;
+        min_y = MIN(min_y, vertices[i].y);
+        max_y = MAX(max_y, vertices[i].y);
     }
 
     // Scan through each row of the polygon
@@ -282,17 +302,13 @@ static void tft_draw_solid_poly(
         }
     }
 
-    // Optionally draw the edges
-    if (edge_width > 0) {
-        tft_draw_poly(vertices, num_vertices, edge_color, edge_width); // Draw edges with specified width
-    }
 }
 
 
 //# optimized draw solid polygon
 static void tft_draw_solid_poly2(
     const Point16_t* vertices, uint16_t num_vertices,
-    uint16_t fill_color, uint16_t edge_color, uint8_t edge_width
+    uint16_t fill_color
 ) {
     if (num_vertices < 3) return;  // A polygon must have at least 3 vertices
 
@@ -300,8 +316,8 @@ static void tft_draw_solid_poly2(
     int16_t min_y = vertices[0].y, max_y = vertices[0].y;
 
     for (uint16_t i = 1; i < num_vertices; i++) {
-        if (vertices[i].y < min_y) min_y = vertices[i].y;
-        if (vertices[i].y > max_y) max_y = vertices[i].y;
+        min_y = MIN(min_y, vertices[i].y);
+        max_y = MAX(max_y, vertices[i].y);
     }
 
     // OPTIMIZATION #2: Precompute edge information
@@ -377,10 +393,6 @@ static void tft_draw_solid_poly2(
         }
     }
 
-    // Optionally draw the edges
-    if (edge_width > 0) {
-        tft_draw_poly(vertices, num_vertices, edge_color, edge_width); // Draw edges with specified width
-    }
 }
 
 //# draw circle
@@ -429,21 +441,21 @@ static void tft_draw_filled_circle(
 
     //# optimize for radius <= 4
     if (radius <= 4) {
-        tft_render_hLine(p0.x - radius, p0.y, radius + radius + 1, color);
+        tft_render_hLine(p0.x - radius, p0.y, radius + radius + 1, color, 1);
         for (int16_t i = 1; i <= radius; i++) {
             int16_t w = (radius - i) + (radius - i) + 1;
-            tft_render_hLine(p0.x - (radius - i), p0.y + i, w, color);
-            tft_render_hLine(p0.x - (radius - i), p0.y - i, w, color);
+            tft_render_hLine(p0.x - (radius - i), p0.y + i, w, color, 1);
+            tft_render_hLine(p0.x - (radius - i), p0.y - i, w, color, 1);
         }
         return;
     }
 
     while (x >= y) {
         // Draw horizontal spans for each octant
-        tft_render_hLine(p0.x - x, p0.y + y, 2 * x + 1, color);  // Bottom span
-        tft_render_hLine(p0.x - x, p0.y - y, 2 * x + 1, color);  // Top span
-        tft_render_hLine(p0.x - y, p0.y + x, 2 * y + 1, color);  // Right span
-        tft_render_hLine(p0.x - y, p0.y - x, 2 * y + 1, color);  // Left span
+        tft_render_hLine(p0.x - x, p0.y + y, 2 * x + 1, color, 1);  // Bottom span
+        tft_render_hLine(p0.x - x, p0.y - y, 2 * x + 1, color, 1);  // Top span
+        tft_render_hLine(p0.x - y, p0.y + x, 2 * y + 1, color, 1);  // Right span
+        tft_render_hLine(p0.x - y, p0.y - x, 2 * y + 1, color, 1);  // Left span
 
         if (err <= 0) {
             y++;
