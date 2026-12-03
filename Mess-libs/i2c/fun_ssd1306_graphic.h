@@ -250,28 +250,33 @@ void ssd1306_show_percent(
 // Draw a clipped 2x2 marker with point as its top-left coordinate.
 void ssd1306_render_marker2x2(uint8_t x, uint8_t y) {
 	if (x >= SSD1306_W || y >= SSD1306_H) return;
+	// Use 16-bit next coordinates so edge checks cannot wrap at 255.
 	uint16_t x_next = (uint16_t)x + 1u;
 	uint16_t y_next = (uint16_t)y + 1u;
-	uint8_t x_end = (x_next < SSD1306_W) ? (uint8_t)x_next : x;
-	uint8_t y_end = (y_next < SSD1306_H) ? (uint8_t)y_next : y;
+	ssd1306_render_pixel_fast(x, y);
 
-	for (uint16_t x_pos = x; x_pos <= x_end; ++x_pos)
-		ssd1306_render_verLine((uint8_t)x_pos, y, y_end, 1);
+	// Add the neighboring pixels only when they are on screen.
+	if (x_next < SSD1306_W)
+		ssd1306_render_pixel_fast((uint8_t)x_next, y);
+
+	if (y_next < SSD1306_H) {
+		ssd1306_render_pixel_fast(x, (uint8_t)y_next);
+		if (x_next < SSD1306_W)
+			ssd1306_render_pixel_fast((uint8_t)x_next, (uint8_t)y_next);
+	}
 }
 
 
-// Draw the same clipped 3x3 marker using the filled rectangle renderer.
+// Draw a clipped 3x3 marker centered on the given point using vertical spans.
 void ssd1306_render_marker3x3(uint8_t x, uint8_t y) {
 	if (x >= SSD1306_W || y >= SSD1306_H) return;
 	uint8_t x_min = x ? (x - 1u) : 0;
 	uint8_t y_min = y ? (y - 1u) : 0;
-	uint16_t x_next = (uint16_t)x + 1u;
-	uint16_t y_next = (uint16_t)y + 1u;
-	uint8_t x_max = (x_next < SSD1306_W) ? (uint8_t)x_next : SSD1306_W - 1u;
-	uint8_t y_max = (y_next < SSD1306_H) ? (uint8_t)y_next : SSD1306_H - 1u;
+	uint8_t x_max = (x < SSD1306_W - 1u) ? x + 1u : x;
+	uint8_t y_max = (y < SSD1306_H - 1u) ? y + 1u : y;
 
-	for (uint16_t x = x_min; x <= x_max; ++x)
-		ssd1306_render_verLine((uint8_t)x, y_min, y_max, 1);
+	for (uint16_t x_pos = x_min; x_pos <= x_max; ++x_pos)
+		ssd1306_render_verLine((uint8_t)x_pos, y_min, y_max, 1);
 }
 
 // Convert graph values (x from the y-axis, y above the x-axis) to screen pixels.
@@ -325,8 +330,8 @@ void ssd1306_render_graph_line(
 	for (uint8_t i = 1; i < length; ++i) {
 		uint8_t x0, y0, x1, y1;
 
-		if (ssd1306_plot_coordinate_to_screen(plot, points[i - 1u].x, points[i - 1u].y, &x0, &y0)
-			&& ssd1306_plot_coordinate_to_screen(plot, points[i].x, points[i].y, &x1, &y1)
+		if (ssd1306_plot_coordinate_to_screen(plot, points[i - 1u].x, points[i - 1u].y, &x0, &y0) &&
+			ssd1306_plot_coordinate_to_screen(plot, points[i].x, points[i].y, &x1, &y1)
 		) {
 			ssd1306_render_line((T_Point){ x0, y0 }, (T_Point){ x1, y1 }, thickness);
 		}
@@ -370,8 +375,8 @@ void ssd1306_render_graph_fill(
 	if (!plot || !points || length < 2u) return;
 	for (uint8_t i = 1; i < length; ++i) {
 		uint8_t x0, y0, x1, y1;
-		if (!ssd1306_plot_coordinate_to_screen(plot, points[i - 1u].x, points[i - 1u].y, &x0, &y0)
-			|| !ssd1306_plot_coordinate_to_screen(plot, points[i].x, points[i].y, &x1, &y1)
+		if (!ssd1306_plot_coordinate_to_screen(plot, points[i - 1u].x, points[i - 1u].y, &x0, &y0) ||
+			!ssd1306_plot_coordinate_to_screen(plot, points[i].x, points[i].y, &x1, &y1)
 		) continue;
 
 		T_Point segment[4] = {

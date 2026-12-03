@@ -111,7 +111,7 @@ int main(void) {
 	memset(frame_buffer, 0, sizeof(frame_buffer));
 	if (!ssd1306_render_plot_layout(&plot)) return 1;
 	sample_y[0] = sample_value;
-	ssd1306_render_pixel((uint8_t)(plot.origin_x + 1u), (uint8_t)(plot.y_max - sample_value));
+	ssd1306_render_marker3x3((uint8_t)(plot.origin_x + 1u), (uint8_t)(plot.y_max - sample_value));
 	ssd1306_displayPages(0, SSD1306_MAX_PAGE_IDX);
 	uint32_t next_sample = funSysTick32() + SAMPLE_PERIOD_MS * DELAY_MS_TIME;
 	uint32_t render_ticks_total = 0;
@@ -133,7 +133,7 @@ int main(void) {
 			memset(frame_buffer, 0, sizeof(frame_buffer));
 			ssd1306_render_plot_layout(&plot);
 			for (uint8_t i = 0; i < visible_samples; ++i)
-				ssd1306_render_pixel((uint8_t)(plot.origin_x + 1u + i),
+				ssd1306_render_marker3x3((uint8_t)(plot.origin_x + 1u + i),
 					(uint8_t)(plot.y_max - sample_y[i]));
 			uint32_t render_ticks = (uint32_t)(funSysTick32() - render_start);
 
@@ -143,7 +143,7 @@ int main(void) {
 			render_ticks_total += render_ticks;
 			display_ticks_total += display_ticks;
 			if (++benchmark_updates == BENCH_REPORT_INTERVAL) {
-				printf("Moving plot avg over %u updates (%lu samples): render %lu ticks, display %lu ticks\n",
+				printf("Plot %u upd/%lu samples: render %lu, display %lu ticks\n",
 					(unsigned)benchmark_updates, (unsigned long)sample_count,
 					(unsigned long)(render_ticks_total / benchmark_updates),
 					(unsigned long)(display_ticks_total / benchmark_updates));
