@@ -73,7 +73,6 @@ void ssd1306_display_menu(T_Menu *menu) {
 		if (menu) menu->visible_count = 0;
 		return;
 	}
-
 	if (menu->position >= menu->total_count)
 		menu->position = menu->total_count - 1u;
 
@@ -110,6 +109,7 @@ void ssd1306_menu_move(T_Menu *menu, int8_t offset) {
 	uint8_t old_position = menu->position;
 	int16_t new_position = (int16_t)old_position + offset;
 	new_position = MAX(new_position, 0);
+
 	if (new_position >= menu->total_count)
 		new_position = menu->total_count - 1u;
 	if (new_position == old_position) return;

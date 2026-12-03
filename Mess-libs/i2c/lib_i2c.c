@@ -358,7 +358,7 @@ i2c_err_t i2c_read_reg(const i2c_device_t *dev,     const uint32_t reg,
 {
 	// Wait for the I2C Bus to be Available
 	i2c_err_t i2c_ret = i2c_wait();
-	
+
 	// Start the I2C Bus and send the Write Address byte
 	if(i2c_ret == I2C_OK) { i2c_start(); i2c_ret = i2c_send_addr_write(dev); }
 
