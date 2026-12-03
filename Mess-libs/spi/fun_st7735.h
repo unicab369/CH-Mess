@@ -285,8 +285,27 @@ typedef struct {
     const char *y_label;
 } PlotLayout;
 
-// Draw axes and ticks using the origin and data ranges stored in the layout.
-uint8_t tft_plot_setup(PlotLayout *plot) {
+typedef struct {
+    point16_t *points;
+    uint16_t capacity;
+    uint16_t count;
+    uint16_t next_index;
+} TFT_PlotPointBuffer;
+
+// Append a point, overwriting the oldest point when the buffer is full.
+uint8_t tft_add_point(TFT_PlotPointBuffer *buffer, point16_t point) {
+    if (!buffer || !buffer->points || !buffer->capacity ||
+        buffer->count > buffer->capacity || buffer->next_index >= buffer->capacity
+    ) return 0;
+
+    buffer->points[buffer->next_index] = point;
+    buffer->next_index = (buffer->next_index + 1u) % buffer->capacity;
+    if (buffer->count < buffer->capacity) ++buffer->count;
+    return 1;
+}
+
+// Render axes, ticks, and labels; the caller manages chip select.
+uint8_t tft_render_plot_layout(PlotLayout *plot) {
     if (!plot || !plot->max_x_value || !plot->max_y_value || !TFT_WIDTH ||
         plot->x >= TFT_WIDTH - 1 || plot->y >= TFT_HEIGHT
     ) return 0;
@@ -296,8 +315,8 @@ uint8_t tft_plot_setup(PlotLayout *plot) {
     uint16_t pixel_height = origin_y;
 
     // Draw the axes from the origin to the plot's maximum screen coordinates.
-    tft_draw_vLine(plot->x, 0, pixel_height + 1, ST_WHITE);
-    tft_draw_hLine(plot->x, origin_y, pixel_width + 1, ST_WHITE);
+    tft_render_vLine(plot->x, 0, pixel_height + 1, ST_WHITE);
+    tft_render_hLine(plot->x, origin_y, pixel_width + 1, ST_WHITE);
 
     // Place x ticks.
     if (plot->x_interval) {
@@ -305,7 +324,7 @@ uint8_t tft_plot_setup(PlotLayout *plot) {
              value += plot->x_interval) {
             int16_t tick_x = plot->x + pixel_width * value / plot->max_x_value;
             if (origin_y >= 2)
-                tft_draw_vLine(tick_x, origin_y - 2, 3, ST_WHITE);
+                tft_render_vLine(tick_x, origin_y - 2, 3, ST_WHITE);
         }
     }
 
@@ -314,7 +333,7 @@ uint8_t tft_plot_setup(PlotLayout *plot) {
         for (uint32_t value = plot->y_interval; value < plot->max_y_value;
              value += plot->y_interval) {
             int16_t tick_y = origin_y - pixel_height * value / plot->max_y_value;
-            tft_draw_hLine(plot->x, tick_y, 3, ST_WHITE);
+            tft_render_hLine(plot->x, tick_y, 3, ST_WHITE);
         }
     }
 
@@ -322,7 +341,7 @@ uint8_t tft_plot_setup(PlotLayout *plot) {
     if (plot->x_label && *plot->x_label) {
         uint16_t label_y = (origin_y >= font_8x8.height + 2)
             ? origin_y - font_8x8.height - 2 : 0;
-        tft_print_aligned(plot->x_label, &font_8x8, plot->x, label_y,
+        tft_render_aligned_str(plot->x_label, &font_8x8, plot->x, label_y,
                           pixel_width + 1, ST_WHITE, ALIGN_RIGHT);
     }
 
@@ -330,13 +349,21 @@ uint8_t tft_plot_setup(PlotLayout *plot) {
     if (plot->y_label && *plot->y_label) {
         uint16_t label_x = plot->x >= font_8x8.height + 2
             ? plot->x - font_8x8.height - 2 : plot->x + 2;
-        tft_print(plot->y_label, &font_8x8, label_x, 0, ST_WHITE, ROTATE_90);
+        tft_render_str(plot->y_label, &font_8x8, label_x, 0, ST_WHITE, ROTATE_90);
     }
     return 1;
 }
 
-// Draw a uint8_t value series using the line and point flags in plot->config.
-uint8_t tft_plot_value(
+// Draw the complete plot setup with chip select asserted once.
+uint8_t tft_draw_plot_layout(PlotLayout *plot) {
+    TFT_CS_LOW();
+    uint8_t result = tft_render_plot_layout(plot);
+    TFT_CS_HIGH();
+    return result;
+}
+
+// Render a uint8_t value series; the caller manages chip select.
+uint8_t tft_render_plot_value(
     const PlotLayout *plot, const uint8_t *values, uint16_t count, uint16_t color
 ) {
     if (!plot || !values || !count || !plot->max_y_value || !TFT_WIDTH ||
@@ -354,8 +381,6 @@ uint8_t tft_plot_value(
     uint16_t previous_y = origin_y -
         (uint32_t)origin_y * MIN(values[0], plot->max_y_value) / plot->max_y_value;
 
-    TFT_CS_LOW();
-
     for (uint16_t i = 0; i < count; ++i) {
         uint16_t x = (count > 1) ? (plot->x + (uint32_t)pixel_width * i / last_index)
                                 : plot->x;
@@ -370,18 +395,33 @@ uint8_t tft_plot_value(
         previous_y = y;
     }
 
-    TFT_CS_HIGH();
     return 1;
 }
 
-// Overlay explicit x/y data points using the plot's configured style.
-uint8_t tft_plot_points(
-    const PlotLayout *plot, const point16_t *points, uint16_t count, uint16_t color
+// Draw a uint8_t value series using the line and point flags in plot->config.
+uint8_t tft_draw_plot_value(
+    const PlotLayout *plot, const uint8_t *values, uint16_t count, uint16_t color
 ) {
-    if (!plot || !points || !count || !plot->max_x_value || !plot->max_y_value ||
-        !TFT_WIDTH || plot->x >= TFT_WIDTH - 1 || plot->y >= TFT_HEIGHT
+    TFT_CS_LOW();
+    uint8_t result = tft_render_plot_value(plot, values, count, color);
+    TFT_CS_HIGH();
+    return result;
+}
+
+// Render circular-buffer points from oldest to newest; the caller manages CS.
+uint8_t tft_render_plot_points(
+    const PlotLayout *plot, const TFT_PlotPointBuffer *buffer, uint16_t color
+) {
+    if (!plot || !buffer || !buffer->points || !buffer->count ||
+        !buffer->capacity || buffer->count > buffer->capacity ||
+        buffer->next_index >= buffer->capacity || !plot->max_x_value ||
+        !plot->max_y_value || !TFT_WIDTH || plot->x >= TFT_WIDTH - 1 ||
+        plot->y >= TFT_HEIGHT
     ) return 0;
 
+    uint16_t count = buffer->count;
+    uint16_t capacity = buffer->capacity;
+    uint16_t start_index = count == capacity ? buffer->next_index : 0;
     uint16_t pixel_width = TFT_WIDTH - 1 - plot->x;
     uint16_t origin_y = TFT_HEIGHT - 1 - plot->y;
     uint8_t draw_lines = plot->config & TFT_PLOT_LINES;
@@ -390,10 +430,10 @@ uint8_t tft_plot_points(
     uint16_t previous_y = 0;
     if (!draw_lines && !draw_points) draw_points = 1;
 
-    TFT_CS_LOW();
+    uint16_t index = start_index;
     for (uint16_t i = 0; i < count; ++i) {
-        uint16_t x_value = MAX(points[i].x, 0);
-        uint16_t y_value = MAX(points[i].y, 0);
+        uint16_t x_value = MAX(buffer->points[index].x, 0);
+        uint16_t y_value = MAX(buffer->points[index].y, 0);
         x_value = MIN(x_value, plot->max_x_value);
         y_value = MIN(y_value, plot->max_y_value);
 
@@ -406,7 +446,41 @@ uint8_t tft_plot_points(
             tft_render_pixel(x, y, color);
         previous_x = x;
         previous_y = y;
+
+        if (++index == capacity) index = 0;
     }
+    return 1;
+}
+
+// Draw circular-buffer points from oldest to newest.
+uint8_t tft_draw_plot_points(
+    const PlotLayout *plot, const TFT_PlotPointBuffer *buffer, uint16_t color
+) {
+    TFT_CS_LOW();
+    uint8_t result = tft_render_plot_points(plot, buffer, color);
+    TFT_CS_HIGH();
+    return result;
+}
+
+// Append one point and redraw the plot with its value and point series.
+uint8_t tft_add_plot_point(
+    PlotLayout *plot, TFT_PlotPointBuffer *buffer, point16_t point,
+    uint16_t background_color, uint16_t point_color
+) {
+    if (!plot || !buffer || !buffer->points || !buffer->capacity ||
+        buffer->count > buffer->capacity || buffer->next_index >= buffer->capacity ||
+        !plot->max_x_value || !plot->max_y_value || !TFT_WIDTH ||
+        plot->x >= TFT_WIDTH - 1 || plot->y >= TFT_HEIGHT
+    ) return 0;
+
+    TFT_CS_LOW();
+    tft_render_plot_points(plot, buffer, background_color);
+    if (!tft_add_point(buffer, point)) {
+        TFT_CS_HIGH();
+        return 0;
+    }
+    tft_render_plot_layout(plot);
+    tft_render_plot_points(plot, buffer, point_color);
     TFT_CS_HIGH();
     return 1;
 }

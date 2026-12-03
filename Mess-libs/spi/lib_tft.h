@@ -56,7 +56,7 @@ void tft_set_background(uint16_t color) {
 }
 
 //# draw text in the selected orientation
-void tft_print(
+void tft_render_str(
     const char *str, const font_t *font,
     uint8_t x, uint8_t y, uint16_t color, rotate_t orientation
 ) {
@@ -68,7 +68,6 @@ void tft_print(
     uint8_t output_height = rotated ? font->width : font->height;
     uint16_t cursor = 0;
 
-    TFT_CS_LOW();
     while (*str) {
         uint8_t c = (uint8_t)*str++;
         if (c < 32 || c > 126) c = '.';
@@ -118,10 +117,19 @@ void tft_print(
 
         cursor += font->width + font->spacing;
     }
+}
+
+// Backward-compatible name for string rendering.
+void tft_draw_str(
+    const char *str, const font_t *font,
+    uint8_t x, uint8_t y, uint16_t color, rotate_t orientation
+) {
+    TFT_CS_LOW();
+    tft_render_str(str, font, x, y, color, orientation);
     TFT_CS_HIGH();
 }
 
-void tft_print_aligned(
+void tft_render_aligned_str(
     const char *str, const font_t *font,
     uint16_t x, uint16_t y, uint16_t area_width,
     uint16_t color, align_t align
@@ -143,9 +151,19 @@ void tft_print_aligned(
     else if (align == ALIGN_RIGHT)
         x += remaining_width;
 
-    // tft_print takes 8-bit coordinates.
+    // String rendering takes 8-bit coordinates.
     if (x > 255 || y > 255) return;
-    tft_print(str, font, x, y, color, ROTATE_0);
+    tft_render_str(str, font, x, y, color, ROTATE_0);
+}
+
+void tft_draw_aligned_str(
+    const char *str, const font_t *font,
+    uint16_t x, uint16_t y, uint16_t area_width,
+    uint16_t color, align_t align
+) {
+    TFT_CS_LOW();
+    tft_render_aligned_str(str, font, x, y, area_width, color, align);
+    TFT_CS_HIGH();
 }
 
 //! draw filled_rect
