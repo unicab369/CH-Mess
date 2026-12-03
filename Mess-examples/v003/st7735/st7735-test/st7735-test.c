@@ -33,9 +33,10 @@ int main(void) {
 	tft_set_background(ST_PURPLE);
 	uint32_t start_ticks = funSysTick32();
 	st7735_fill(ST_PURPLE);
-	printf("\nfill: \t\t\t%lu SysTick ticks\n", funSysTick32() - start_ticks);
+	printf("fill: \t\t\t%lu SysTick ticks\n", funSysTick32() - start_ticks);
 
 	for (;;) {
+		st7735_fill(ST_PURPLE);
 		uint16_t color = st7735_colors[color_index++ %
 			(sizeof(st7735_colors) / sizeof(st7735_colors[0]))];
 		uint8_t x = index++ % ST7735_WIDTH;
@@ -44,25 +45,55 @@ int main(void) {
 
 		switch (drawing) {
 		case 1:
-			tft_print("Hello World 222", &font_8x8, 0, 0, ST_WHITE);
-			printf("text: \t\t\t%lu SysTick ticks\n",
+			tft_print("ST7735 text test", &font_8x8, 0, 0, ST_WHITE);
+			tft_print("Line two", &font_8x8, 0, 8, ST_WHITE);
+			tft_print("Line three", &font_8x8, 0, 16, ST_WHITE);
+			tft_print("Line four", &font_8x8, 0, 24, ST_WHITE);
+			tft_print("Line five", &font_8x8, 0, 32, ST_WHITE);
+			tft_print("Line six", &font_8x8, 0, 40, ST_WHITE);
+			tft_print("Line seven", &font_8x8, 0, 48, ST_WHITE);
+			tft_print("Line eight", &font_8x8, 0, 56, ST_WHITE);
+			printf("\ntext (8 lines): \t%lu SysTick ticks\n",
 					funSysTick32() - start_ticks);
 			break;
-		case 2:
-			tft_draw_line(x, 0, x, ST7735_HEIGHT, color, 1);
-			printf("vertical line: \t\t%lu SysTick ticks\n",
-					funSysTick32() - start_ticks);
+		case 2: {
+			uint32_t line_ticks = 0;
+			for (uint16_t x_pos = 0; x_pos < ST7735_WIDTH; ++x_pos) {
+				start_ticks = funSysTick32();
+				tft_draw_line(x_pos, 0, x_pos, ST7735_HEIGHT - 1u, color, 1);
+				line_ticks += (uint32_t)(funSysTick32() - start_ticks);
+				Delay_Ms(10);
+			}
+			printf("vertical line sweep: \t%lu SysTick ticks\n", line_ticks);
 			break;
-		case 3:
-			tft_draw_line(0, y, ST7735_WIDTH, y, color, 1);
-			printf("horizontal line: \t%lu SysTick ticks\n",
-					funSysTick32() - start_ticks);
+		}
+		case 3: {
+			uint32_t line_ticks = 0;
+			for (uint16_t y_pos = 0; y_pos < ST7735_HEIGHT; ++y_pos) {
+				start_ticks = funSysTick32();
+				tft_draw_line(0, y_pos, ST7735_WIDTH - 1u, y_pos, color, 1);
+				line_ticks += (uint32_t)(funSysTick32() - start_ticks);
+				Delay_Ms(10);
+			}
+			printf("horizontal line sweep: \t%lu SysTick ticks\n", line_ticks);
 			break;
-		case 4:
-			tft_draw_line(x, y, x + 30, y + 80, color, 1);
-			printf("diagonal line: \t\t%lu SysTick ticks\n",
-					funSysTick32() - start_ticks);
+		}
+		case 4: {
+			uint32_t line_ticks = 0;
+			for (int16_t offset = -(ST7735_HEIGHT - 1); offset < ST7735_WIDTH; ++offset) {
+				uint16_t x0 = offset > 0 ? offset : 0;
+				uint16_t y0 = offset < 0 ? -offset : 0;
+				uint16_t x1 = offset + ST7735_HEIGHT - 1 < ST7735_WIDTH
+					? offset + ST7735_HEIGHT - 1 : ST7735_WIDTH - 1u;
+				uint16_t y1 = x1 - offset;
+				start_ticks = funSysTick32();
+				tft_draw_line(x0, y0, x1, y1, color, 1);
+				line_ticks += (uint32_t)(funSysTick32() - start_ticks);
+				Delay_Ms(10);
+			}
+			printf("diagonal line sweep: \t%lu SysTick ticks\n", line_ticks);
 			break;
+		}
 		case 5:
 			tft_draw_rect(x, y, 20, 20, color);
 			printf("rectangle: \t\t%lu SysTick ticks\n",
@@ -119,8 +150,8 @@ int main(void) {
 					funSysTick32() - start_ticks);
 			break;
 		}
+
 		drawing = drawing == 15u ? 1u : drawing + 1u;
-		st7735_fill(ST_PURPLE);
 		Delay_Ms(500);
 	}
 }
