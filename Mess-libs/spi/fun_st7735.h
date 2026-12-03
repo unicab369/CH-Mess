@@ -84,7 +84,7 @@ void TFT_SET_WINDOW(uint16_t x0, uint16_t y0, uint16_t x1, uint16_t y1) {
 uint8_t TFT_WIDTH = 160;
 uint8_t TFT_HEIGHT = 80;
 
-void st7735_fill(uint16_t color) {
+static inline void st7735_fill(uint16_t color) {
     tft_draw_rect_fill(0, 0, TFT_WIDTH, TFT_HEIGHT, color);
 }
 
@@ -177,5 +177,43 @@ void st7735_init(uint8_t width, uint8_t height, uint32_t cs_pin) {
     SPI_CMD_8(ST7735_DISPON);
     // Delay_Ms(100);
 
+    TFT_CS_HIGH();
+}
+
+
+typedef struct {
+    uint16_t x;
+    uint16_t y;
+    uint16_t width;
+    uint16_t height;
+    uint8_t border_width;
+    uint16_t outline_color;
+    uint16_t background_color;
+    uint16_t progress_color;
+    uint8_t percent;
+} TFT_ProgressBar;
+
+void tft_draw_progress_bar(const TFT_ProgressBar *bar) {
+    if (!bar || !bar->width || !bar->height) return;
+    uint8_t percent = bar->percent > 100u ? 100u : bar->percent;
+
+    uint16_t max_border_width = (MIN(bar->width, bar->height) - 1u) / 2u;
+    uint16_t border_width = MIN(bar->border_width, max_border_width);
+    uint16_t inner_width = bar->width - 2u * border_width;
+    uint16_t inner_height = bar->height - 2u * border_width;
+    uint16_t progress_width = (uint32_t)inner_width * percent / 100u;
+
+    TFT_CS_LOW();
+    if (border_width) {
+        tft_render_rect_thick(bar->x, bar->y, bar->width, bar->height,
+                                bar->outline_color, border_width);
+    }
+
+    tft_render_area(bar->x + border_width, bar->y + border_width,
+                    inner_width, inner_height, bar->background_color);
+
+    if (progress_width > 0u)
+        tft_render_area(bar->x + border_width, bar->y + border_width,
+                        progress_width, inner_height, bar->progress_color);
     TFT_CS_HIGH();
 }

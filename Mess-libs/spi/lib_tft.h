@@ -213,6 +213,47 @@ void tft_draw_rect(
     TFT_CS_HIGH();
 }
 
+// Render a thick rectangle border without changing the CS state.
+void tft_render_rect_thick(
+    uint16_t x, uint16_t y,
+    uint16_t width, uint16_t height,
+    uint16_t color, uint8_t thickness
+) {
+    if (!width || !height || !thickness) return;
+
+    // Cap the border so it cannot exceed half the rectangle's smaller side.
+    thickness = MIN(thickness, (MIN(width, height) + 1u) / 2u);
+
+    // The border covers the whole rectangle when either inner dimension is gone.
+    if (2u * thickness >= width || 2u * thickness >= height) {
+        tft_render_area(x, y, width, height, color);
+        return;
+    }
+
+    // The side borders cover only the rows between the top and bottom bands.
+    uint16_t middle_height = height - 2u * thickness;
+
+    // Draw the top and bottom border band.
+    tft_render_area(x, y, width, thickness, color);
+    tft_render_area(x, y + height - thickness, width, thickness, color);
+    // Draw the left and right borders between the horizontal bands.
+    tft_render_area(x, y + thickness, thickness, middle_height, color);
+    tft_render_area(x + width - thickness, y + thickness, thickness, middle_height, color);
+}
+
+// Draw a thick rectangle border; x, y, width, and height must stay on-screen.
+void tft_draw_rect_thick(
+    uint16_t x, uint16_t y,
+    uint16_t width, uint16_t height,
+    uint16_t color, uint8_t thickness
+) {
+    if (!width || !height || !thickness) return;
+
+    TFT_CS_LOW();
+    tft_render_rect_thick(x, y, width, height, color, thickness);
+    TFT_CS_HIGH();
+}
+
 //# draw polygon
 void tft_draw_poly(
     const Point16_t* vertices, uint16_t num_vertices,
