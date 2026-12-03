@@ -31,8 +31,10 @@ static void test_polys(void) {
 
     //! rectangles
     for (int8_t i = 0; i<4; i++) {
-		uint8_t should_fill = i > 1 ? 1 : 0;
-		ssd1306_render_rect((T_Point){ 84, y }, 15, 5, should_fill);
+		if (i > 1)
+			ssd1306_render_rect_fill(84, y, 15, 5);
+		else
+			ssd1306_render_rect(84, y, 15, 5);
 		y += 7;
 	}
 

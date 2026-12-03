@@ -192,7 +192,7 @@ void ssd1306_reset_progress(
 	} else {
 		uint16_t y_end = (uint16_t)y + progress - 1u;
 		for (uint16_t y_pos = y; y_pos <= y_end; ++y_pos)
-			ssd1306_render_horLine((uint8_t)y_pos, x, x + width - 1u, 1);
+			ssd1306_render_horLine((uint8_t)y_pos, x, x + width - 1u);
 		last_page = (uint8_t)(y_end >> 3);
 		col_end = x + width;
 	}
@@ -230,7 +230,7 @@ void ssd1306_show_progress(
 		uint16_t y_start = (uint16_t)y + previous;
 		uint16_t y_end = (uint16_t)y + progress;
 		for (uint16_t y_pos = y_start; y_pos < y_end; ++y_pos)
-			ssd1306_render_horLine((uint8_t)y_pos, x, x + width - 1u, 1);
+			ssd1306_render_horLine((uint8_t)y_pos, x, x + width - 1u);
 		ssd1306_displayArea((uint8_t)(y_start >> 3), (uint8_t)((y_end - 1u) >> 3), x, x + width);
 	}
 }
@@ -274,7 +274,7 @@ void ssd1306_render_marker3x3(uint8_t x, uint8_t y) {
 }
 
 // Convert graph values (x from the y-axis, y above the x-axis) to screen pixels.
-uint8_t ssd1306_plot_to_screen(
+uint8_t ssd1306_plot_coordinate_to_screen(
 	const T_SSD1306_Plot *plot, uint8_t x, uint8_t y, uint8_t *screen_x, uint8_t *screen_y
 ) {
 	if (!plot || !screen_x || !screen_y || plot->x_max <= plot->origin_x
@@ -302,7 +302,7 @@ void ssd1306_render_graph_markers(
 	if (!plot || !points) return;
 	for (uint8_t i = 0; i < length; ++i) {
 		uint8_t screen_x, screen_y;
-		if (!ssd1306_plot_to_screen(plot, points[i].x, points[i].y, &screen_x, &screen_y))
+		if (!ssd1306_plot_coordinate_to_screen(plot, points[i].x, points[i].y, &screen_x, &screen_y))
 			continue;
 		if (dot_size <= 1u)
 			ssd1306_render_point(screen_x, screen_y);
@@ -322,8 +322,8 @@ void ssd1306_render_graph_line(
 	for (uint8_t i = 1; i < length; ++i) {
 		uint8_t x0, y0, x1, y1;
 
-		if (ssd1306_plot_to_screen(plot, points[i - 1u].x, points[i - 1u].y, &x0, &y0)
-			&& ssd1306_plot_to_screen(plot, points[i].x, points[i].y, &x1, &y1)
+		if (ssd1306_plot_coordinate_to_screen(plot, points[i - 1u].x, points[i - 1u].y, &x0, &y0)
+			&& ssd1306_plot_coordinate_to_screen(plot, points[i].x, points[i].y, &x1, &y1)
 		) {
 			ssd1306_render_line((T_Point){ x0, y0 }, (T_Point){ x1, y1 }, thickness);
 		}
@@ -339,28 +339,23 @@ void ssd1306_render_graph_bars(
 	if (plot->swap_axes) {
 		for (uint8_t i = 0; i < length; ++i) {
 			uint8_t screen_x, screen_y;
-			if (!ssd1306_plot_to_screen(plot, points[i].x, points[i].y, &screen_x, &screen_y))
+			if (!ssd1306_plot_coordinate_to_screen(plot, points[i].x, points[i].y, &screen_x, &screen_y))
 				continue;
 
-			uint16_t width = screen_x - plot->origin_x + 1u;
-			uint16_t height = bar_width;
-			uint16_t plot_height = (uint16_t)plot->y_max - screen_y + 1u;
-			if (height > plot_height) height = plot_height;
-			T_Point bar_origin = { plot->origin_x, screen_y };
-			ssd1306_render_rect(bar_origin, (uint8_t)(width - 1u), (uint8_t)(height - 1u), 1);
+			uint16_t width = screen_x - plot->origin_x;
+			uint16_t height = MIN((uint16_t)bar_width - 1u, (uint16_t)plot->y_max - screen_y);
+			ssd1306_render_rect_fill(plot->origin_x, screen_y, (uint8_t)width, (uint8_t)height);
 		}
 	} else {
 		for (uint8_t i = 0; i < length; ++i) {
 			uint8_t screen_x, screen_y;
-			if (!ssd1306_plot_to_screen(plot, points[i].x, points[i].y, &screen_x, &screen_y))
+			if (!ssd1306_plot_coordinate_to_screen(plot, points[i].x, points[i].y, &screen_x, &screen_y))
 				continue;
 
-			uint16_t width = bar_width;
-			uint16_t plot_width = (uint16_t)plot->x_max - screen_x + 1u;
-			if (width > plot_width) width = plot_width;
-			uint8_t height = plot->y_max - screen_y + 1u;
-			ssd1306_render_rect((T_Point){ screen_x, screen_y },
-				(uint8_t)(width - 1u), (uint8_t)(height - 1u), 1);
+			uint16_t width = (uint16_t)bar_width - 1u;
+			width = MIN(width, (uint16_t)plot->x_max - screen_x);
+			uint8_t height = plot->y_max - screen_y;
+			ssd1306_render_rect_fill(screen_x, screen_y, (uint8_t)width, height);
 		}
 	}
 }
@@ -372,8 +367,8 @@ void ssd1306_render_graph_fill(
 	if (!plot || !points || length < 2u) return;
 	for (uint8_t i = 1; i < length; ++i) {
 		uint8_t x0, y0, x1, y1;
-		if (!ssd1306_plot_to_screen(plot, points[i - 1u].x, points[i - 1u].y, &x0, &y0)
-			|| !ssd1306_plot_to_screen(plot, points[i].x, points[i].y, &x1, &y1)
+		if (!ssd1306_plot_coordinate_to_screen(plot, points[i - 1u].x, points[i - 1u].y, &x0, &y0)
+			|| !ssd1306_plot_coordinate_to_screen(plot, points[i].x, points[i].y, &x1, &y1)
 		) continue;
 
 		T_Point segment[4] = {
@@ -420,7 +415,7 @@ uint8_t ssd1306_render_plot_layout(T_SSD1306_Plot *plot) {
 								&font_7x5, 1, TEXT_ORIENTATION_90);
 		}
 	}
-	ssd1306_render_horLine(bottom, plot->origin_x, right, 1);
+	ssd1306_render_horLine(bottom, plot->origin_x, right);
 	ssd1306_render_verLine(plot->origin_x, plot->origin_y, bottom, 1);
 
 	uint8_t h_tick = plot->swap_axes ? plot->y_tick_interval : plot->x_tick_interval;

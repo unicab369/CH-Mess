@@ -38,6 +38,14 @@
 
 #include <stdint.h>
 #include <string.h>
+
+#ifndef MIN
+#define MIN(a, b) (((a) < (b)) ? (a) : (b))
+#endif
+#ifndef MAX
+#define MAX(a, b) (((a) > (b)) ? (a) : (b))
+#endif
+
 #include "word_font.h"
 
 // comfortable packet size for this OLED
@@ -206,7 +214,7 @@ const uint8_t SIN_LUT[] = {
 #define COS_LUT(angle) SIN_LUT[(angle + 90) % 360]
 
 
-#define CHUNK_SIZE 32  		// Define your desired chunk size
+#define CHUNK_SIZE 64  		// Define your desired chunk size
 #define SSD1306_PAGES       (SSD1306_H / 8) // 8 pages for 64 rows
 #define SSD1306_MAX_PAGE_IDX (SSD1306_PAGES - 1u)
 
@@ -221,7 +229,10 @@ typedef struct {
 // The SSD1306 frame buffer is divided into pages, each 8 pixels tall.
 // At each x column, one byte stores that page's 8 vertical pixels.
 
-void ssd1306_setwindow(uint8_t start_page, uint8_t end_page, uint8_t start_column, uint8_t end_column) {
+void ssd1306_setwindow(
+	uint8_t start_page, uint8_t end_page,
+	uint8_t start_column, uint8_t end_column
+) {
 	SSD1306_CMD(SSD1306_COLUMNADDR);
 	SSD1306_CMD(start_column);   				// Column start address (0 = reset)
 	SSD1306_CMD(end_column); 	// Column end address (127 = reset)
@@ -236,16 +247,19 @@ void ssd1306_displayArea(
 	uint8_t start_page, uint8_t end_page,
 	uint8_t col_start, uint8_t col_end
 ) {
-	if (start_page >= SSD1306_PAGES || start_page > end_page || col_start >= SSD1306_W) return;
-	if (end_page >= SSD1306_PAGES) end_page = SSD1306_MAX_PAGE_IDX;
-	if (col_end > SSD1306_W) col_end = SSD1306_W;
+	if (start_page >= SSD1306_PAGES || col_start >= SSD1306_W) return;
+	if (start_page > end_page) return;
+	col_end = MIN(col_end, SSD1306_W);
 	if (col_start >= col_end) return;
+
+	end_page = MIN(end_page, SSD1306_PAGES - 1u);
 	ssd1306_setwindow(start_page, end_page, col_start, col_end - 1u);
 
 	for (uint8_t page = start_page; page <= end_page; ++page) {
 		for (uint16_t chunk = col_start; chunk < col_end; chunk += CHUNK_SIZE) {
 			uint16_t chunk_end = chunk + CHUNK_SIZE;
 			if (chunk_end > col_end) chunk_end = col_end;
+
 			uint8_t packet[CHUNK_SIZE + 1u];
 			uint16_t length = chunk_end - chunk;
 			packet[0] = 0x40u;
@@ -501,7 +515,7 @@ static void _render_page_span(
 }
 
 
-void ssd1306_render_horLine(
+void ssd1306_render_horLine_with_thickness(
 	uint8_t y, uint8_t x_min, uint8_t x_max, uint8_t thickness
 ) {
     // Validate coordinates
@@ -509,69 +523,70 @@ void ssd1306_render_horLine(
 	if (thickness == 0) return;
 
 	// Clamp inclusive x bounds to the display.
-	if (x_min >= SSD1306_W) x_min = SSD1306_W - 1;
+	x_min = MIN(x_min, SSD1306_W - 1u);
 	uint16_t x_end = (x_max >= SSD1306_W) ? SSD1306_W : (uint16_t)x_max + 1u;
-	uint8_t x_len = x_end > x_min ? x_end - x_min : 0;
-
-	if (thickness == 1) {
-		uint8_t page = y >> 3;
-		uint8_t mask = (uint8_t)(1u << (y & 7u));
-		uint8_t *row_start = &frame_buffer[page][x_min];
-
-		if (_render_invert) {
-			for (uint8_t i = 0; i < x_len; ++i)
-				row_start[i] ^= mask;
-		} else {
-			for (uint8_t i = 0; i < x_len; ++i)
-				row_start[i] |= mask;
-		}
-		return;
-	}
-
-	uint8_t y_end = thickness > SSD1306_H - y ? SSD1306_H - 1
-		                                    : y + thickness - 1u;
+	uint8_t x_len = (x_end > x_min) ? (x_end - x_min) : 0;
+	uint8_t y_end = (thickness > SSD1306_H - y) ? (SSD1306_H - 1u) : (y + thickness - 1u);
 
 	// Combine the pixels within each 8-row page, then apply that mask across x.
 	_render_page_span(y, y_end, x_min, x_len);
 }
 
+void ssd1306_render_horLine(uint8_t y, uint8_t x_min, uint8_t x_max) {
+	if (y >= SSD1306_H || x_min >= SSD1306_W) return;
+	uint16_t x_end = (x_max >= SSD1306_W) ? SSD1306_W : ((uint16_t)x_max + 1u);
+	uint8_t x_len = x_end > x_min ? (uint8_t)(x_end - x_min) : 0;
+	uint8_t page = y >> 3;
+	uint8_t mask = (uint8_t)(1u << (y & 7u));
+	uint8_t *row_start = &frame_buffer[page][x_min];
+
+	if (_render_invert) {
+		for (uint8_t i = 0; i < x_len; ++i)
+			row_start[i] ^= mask;
+	} else {
+		for (uint8_t i = 0; i < x_len; ++i)
+			row_start[i] |= mask;
+	}
+}
+
 void ssd1306_render_verLine(
 	uint8_t x, uint8_t y_min, uint8_t y_max, uint8_t thickness
 ) {
-    // Validate coordinates
+    // Validate
     if (x >= SSD1306_W) return;
+	if (thickness == 0) return;
 
 	// Clamp to display bounds
 	if (y_min >= SSD1306_H) y_min = SSD1306_H - 1;
 	if (y_max >= SSD1306_H) y_max = SSD1306_H - 1;
-
-    // Handle thickness
-	if (thickness == 0) return;
-	uint8_t remaining_width = SSD1306_W - x;
-	uint8_t x_len = thickness > remaining_width ? remaining_width : thickness;
+	uint8_t x_len = MIN(thickness, SSD1306_W - x);
 
 	// Combine pixels within each 8-row page and write once per page.
 	_render_page_span(y_min, y_max, x, x_len);
 }
 
-void ssd1306_render_rect(
-	T_Point p0, uint8_t width, uint8_t height, uint8_t fill
-) {
-	// Validate coordinates
-	if (p0.x >= SSD1306_W || p0.y >= SSD1306_H) return;
-	uint16_t x_end = p0.x + width;
-	uint16_t y_end = p0.y + height;
+void ssd1306_render_rect_fill(uint8_t x, uint8_t y, uint8_t width, uint8_t height) {
+	// Handle out of bound
+	if (x >= SSD1306_W || y >= SSD1306_H) return;
+	uint16_t x_end = MIN((uint16_t)x + width, SSD1306_W - 1u);
+	uint16_t y_end = MIN((uint16_t)y + height, SSD1306_H - 1u);
+	for (uint16_t x_pos = x; x_pos <= x_end; ++x_pos)
+		ssd1306_render_verLine((uint8_t)x_pos, y, (uint8_t)y_end, 1);
+}
 
-	// Draw rectangle with optional fill
-	if (fill) {
-		for (uint16_t x_pos = p0.x; x_pos <= x_end; ++x_pos)
-			ssd1306_render_verLine(x_pos, p0.y, y_end, 1);
-	} else {
-		// Outline only
-		ssd1306_render_horLine(p0.y, p0.x, x_end, 1);
-		ssd1306_render_horLine(y_end, p0.x, x_end, 1); // Bottom edge
-		ssd1306_render_verLine(p0.x, p0.y + 1u, y_end - 1u, 1); // Left edge
-		ssd1306_render_verLine(x_end, p0.y + 1u, y_end - 1u, 1); // Right edge
+void ssd1306_render_rect(uint8_t x, uint8_t y, uint8_t width, uint8_t height) {
+	// Handle out of bound
+	if (x >= SSD1306_W || y >= SSD1306_H) return;
+
+	// Clamp
+	uint16_t x_end = MIN((uint16_t)x + width, SSD1306_W - 1u);
+	uint16_t y_end = MIN((uint16_t)y + height, SSD1306_H - 1u);
+	ssd1306_render_horLine(y, x, (uint8_t)x_end);
+	ssd1306_render_horLine((uint8_t)y_end, x, (uint8_t)x_end);
+
+	if (y_end > y + 1u) {
+		ssd1306_render_verLine(x, y + 1u, (uint8_t)(y_end - 1u), 1);
+		ssd1306_render_verLine((uint8_t)x_end, y + 1u, (uint8_t)(y_end - 1u), 1);
 	}
 }
 
@@ -702,7 +717,7 @@ void ssd1306_render_solid_poly(T_Point *pts, uint8_t num_pts) {
         for (uint8_t i = 0; i+1 < x_count; i += 2) {
             uint8_t x1 = x_list[i] < SSD1306_W ? x_list[i] : SSD1306_W-1;
             uint8_t x2 = x_list[i+1] < SSD1306_W ? x_list[i+1] : SSD1306_W-1;
-            if (x1 < x2) ssd1306_render_horLine(y, x1, x2, 1);
+            if (x1 < x2) ssd1306_render_horLine(y, x1, x2);
         }
     }
 }
@@ -741,8 +756,8 @@ void ssd1306_render_circle(
 
 		if (fill) {
             // Draw filled horizontal lines (top and bottom halves)
-            ssd1306_render_horLine(y_top, x_start, x_end, 1);     // Top half
-            ssd1306_render_horLine(y_bottom, x_start, x_end, 1);  // Bottom half
+            ssd1306_render_horLine(y_top, x_start, x_end);     // Top half
+            ssd1306_render_horLine(y_bottom, x_start, x_end);  // Bottom half
 		} else {
 			// Plot the two endpoints of each horizontal span.
 			uint8_t top_page = y_top >> 3;

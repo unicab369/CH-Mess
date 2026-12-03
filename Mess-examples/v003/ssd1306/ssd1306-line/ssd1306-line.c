@@ -73,7 +73,7 @@ static uint32_t time_render_thick_line(void) {
 static uint32_t time_render_horLine(void) {
 	uint32_t start = funSysTick32();
 	for (uint32_t run = 0; run < BENCH_RUNS; ++run)
-		ssd1306_render_horLine(32, 16, 16 + SPAN_LENGTH - 1u, THICK_LINE_WIDTH);
+		ssd1306_render_horLine_with_thickness(32, 16, 16 + SPAN_LENGTH - 1u, THICK_LINE_WIDTH);
 	return (uint32_t)(funSysTick32() - start);
 }
 
@@ -139,7 +139,7 @@ int main(void) {
 	}
 	ssd1306_render_line((T_Point){ 8, 42 }, (T_Point){ 120, 58 }, THICK_LINE_WIDTH);
 	// Show the span benchmark samples apart from the line set above.
-	ssd1306_render_horLine(24, 16, 16 + SPAN_LENGTH - 1u, THICK_LINE_WIDTH);
+	ssd1306_render_horLine_with_thickness(24, 16, 16 + SPAN_LENGTH - 1u, THICK_LINE_WIDTH);
 	ssd1306_render_verLine(112, 8, 8 + SPAN_LENGTH - 1u, THICK_LINE_WIDTH);
 	ssd1306_displayPages(0, SSD1306_MAX_PAGE_IDX);
 

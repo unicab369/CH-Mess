@@ -40,28 +40,6 @@ static uint8_t rect_y(uint32_t i) {
 	return (uint8_t)(2u + ((i * 7u) % (SSD1306_H - RECT_HEIGHT - 4u)));
 }
 
-static uint32_t time_render_rect(void) {
-	uint32_t start = funSysTick32();
-
-	for (uint32_t i = 0; i < BENCH_RUNS; ++i) {
-		T_Point p0 = { rect_x(i), rect_y(i) };
-		ssd1306_render_rect(p0, RECT_AREA_WIDTH, RECT_AREA_HEIGHT, 0);
-	}
-
-	return (uint32_t)(funSysTick32() - start);
-}
-
-static uint32_t time_render_filled_rect(void) {
-	uint32_t start = funSysTick32();
-
-	for (uint32_t i = 0; i < BENCH_RUNS; ++i) {
-		T_Point p0 = { rect_x(i), rect_y(i) };
-		ssd1306_render_rect(p0, RECT_AREA_WIDTH, RECT_AREA_HEIGHT, 1);
-	}
-
-	return (uint32_t)(funSysTick32() - start);
-}
-
 int main(void) {
 	SystemInit();
 
@@ -76,12 +54,18 @@ int main(void) {
 	uint32_t render_filled_ticks = 0;
 	for (uint32_t round = 0; round < BENCH_ROUNDS; ++round) {
 		memset(frame_buffer, 0, sizeof(frame_buffer));
-		render_ticks += time_render_rect();
+		uint32_t start = funSysTick32();
+		for (uint32_t i = 0; i < BENCH_RUNS; ++i)
+			ssd1306_render_rect(rect_x(i), rect_y(i), RECT_AREA_WIDTH, RECT_AREA_HEIGHT);
+		render_ticks += (uint32_t)(funSysTick32() - start);
 	}
 
 	for (uint32_t round = 0; round < BENCH_ROUNDS; ++round) {
 		memset(frame_buffer, 0, sizeof(frame_buffer));
-		render_filled_ticks += time_render_filled_rect();
+		uint32_t start = funSysTick32();
+		for (uint32_t i = 0; i < BENCH_RUNS; ++i)
+			ssd1306_render_rect_fill(rect_x(i), rect_y(i), RECT_AREA_WIDTH, RECT_AREA_HEIGHT);
+		render_filled_ticks += (uint32_t)(funSysTick32() - start);
 	}
 
 	printf("SSD1306 rectangle benchmark\n");
@@ -95,9 +79,9 @@ int main(void) {
 
 	// Show an XOR rectangle cutting across the filled rectangle's lower-right corner.
 	memset(frame_buffer, 0, sizeof(frame_buffer));
-	ssd1306_render_rect((T_Point){ 38, 14 }, 48, 34, 1);
+	ssd1306_render_rect_fill(38, 14, 48, 34);
 	ssd1306_toggle_invert();
-	ssd1306_render_rect((T_Point){ 70, 30 }, 24, 20, 1);
+	ssd1306_render_rect_fill(70, 30, 24, 20);
 	ssd1306_toggle_invert();
 	ssd1306_displayPages(0, SSD1306_MAX_PAGE_IDX);
 
