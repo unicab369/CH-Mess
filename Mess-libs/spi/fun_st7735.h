@@ -180,6 +180,9 @@ void st7735_init(uint8_t width, uint8_t height, uint32_t cs_pin) {
     TFT_CS_HIGH();
 }
 
+//###########################################
+//# PROGRESS BAR
+//###########################################
 
 typedef struct {
     uint16_t x;
@@ -261,4 +264,69 @@ void tft_update_progress_bar(TFT_ProgressBar *bar, uint8_t percent) {
     }
 
     bar->percent = new_percent;
+}
+
+//###########################################
+//# PLOT
+//###########################################
+
+typedef struct {
+    uint16_t x;
+    uint16_t y; // Origin height measured upward from the bottom of the display.
+    uint16_t max_x_value;
+    uint16_t max_y_value;
+    uint16_t x_interval;
+    uint16_t y_interval;
+    const char *x_label;
+    const char *y_label;
+} PlotLayout;
+
+// Draw axes and ticks using the origin and data ranges stored in the layout.
+uint8_t tft_plot_setup(PlotLayout *plot) {
+    if (!plot || !plot->max_x_value || !plot->max_y_value || !TFT_WIDTH ||
+        plot->x >= TFT_WIDTH - 1 || plot->y >= TFT_HEIGHT
+    ) return 0;
+
+    uint16_t pixel_width = TFT_WIDTH - 1 - plot->x;
+    uint16_t origin_y = TFT_HEIGHT - 1 - plot->y;
+    uint16_t pixel_height = origin_y;
+
+    // Draw the axes from the origin to the plot's maximum screen coordinates.
+    tft_draw_vLine(plot->x, 0, pixel_height + 1, ST_WHITE);
+    tft_draw_hLine(plot->x, origin_y, pixel_width + 1, ST_WHITE);
+
+    // Place x ticks.
+    if (plot->x_interval) {
+        for (uint32_t value = plot->x_interval; value < plot->max_x_value;
+             value += plot->x_interval) {
+            int16_t tick_x = plot->x + pixel_width * value / plot->max_x_value;
+            if (origin_y >= 2)
+                tft_draw_vLine(tick_x, origin_y - 2, 3, ST_WHITE);
+        }
+    }
+
+    // Place y ticks.
+    if (plot->y_interval) {
+        for (uint32_t value = plot->y_interval; value < plot->max_y_value;
+             value += plot->y_interval) {
+            int16_t tick_y = origin_y - pixel_height * value / plot->max_y_value;
+            tft_draw_hLine(plot->x, tick_y, 3, ST_WHITE);
+        }
+    }
+
+    // Right-align the x label two pixels above the x-axis.
+    if (plot->x_label && *plot->x_label) {
+        uint16_t label_y = (origin_y >= font_8x8.height + 2)
+            ? origin_y - font_8x8.height - 2 : 0;
+        tft_print_aligned(plot->x_label, &font_8x8, plot->x, label_y,
+                          pixel_width + 1, ST_WHITE, ALIGN_RIGHT);
+    }
+
+    // Put the rotated y label at the top of the y-axis, two pixels away.
+    if (plot->y_label && *plot->y_label) {
+        uint16_t label_x = plot->x >= font_8x8.height + 2
+            ? plot->x - font_8x8.height - 2 : plot->x + 2;
+        tft_print(plot->y_label, &font_8x8, label_x, 0, ST_WHITE, ROTATE_90);
+    }
+    return 1;
 }
