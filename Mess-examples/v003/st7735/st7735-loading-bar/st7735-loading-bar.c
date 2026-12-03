@@ -28,18 +28,18 @@ int main(void) {
 		.y = 20,
 		.width = 144,
 		.height = 18,
-		.border_width = 1,
-		.outline_color = ST_WHITE,
-		.background_color = ST_BLACK,
+		.stroke_width = 1,
+		.stroke_color = ST_WHITE,
+		.bg_color = ST_BLACK,
 		.progress_color = ST_GREEN,
 		.percent = 0
 	};
+	tft_draw_progress_bar(&progress_bar);
 
 	for (;;) {
-		for (uint8_t percent = 0; percent <= 100u; ++percent) {
-			progress_bar.percent = percent;
+		for (uint8_t percent = 1; percent <= 100u; ++percent) {
 			uint32_t start_ticks = funSysTick32();
-			tft_draw_progress_bar(&progress_bar);
+			tft_update_progress_bar(&progress_bar, percent);
 			ticks_total += (uint32_t)(funSysTick32() - start_ticks);
 			Delay_Ms(5);
 
@@ -51,5 +51,10 @@ int main(void) {
 				report_start = now;
 			}
 		}
+
+		uint32_t start_ticks = funSysTick32();
+		tft_update_progress_bar(&progress_bar, 0);
+		ticks_total += (uint32_t)(funSysTick32() - start_ticks);
+		Delay_Ms(5);
 	}
 }

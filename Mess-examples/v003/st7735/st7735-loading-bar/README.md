@@ -3,8 +3,9 @@
 This example draws a horizontal loading bar on a 160×80 ST7735 display. It
 continuously advances the bar from 0 to 100 percent, then resets and repeats.
 It prints the accumulated SysTick ticks spent drawing the bar once per second.
-The example uses `tft_draw_progress_bar()` from `fun_st7735.h`; each call redraws
-the complete bar at the requested percentage.
+The example uses `tft_draw_progress_bar()` to initialize the bar and
+`tft_update_progress_bar()` to change its percentage incrementally. Each update
+draws only the columns whose color needs to change.
 
 | ST7735 module | CH32V003 |
 | --- | --- |

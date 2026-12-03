@@ -186,34 +186,65 @@ typedef struct {
     uint16_t y;
     uint16_t width;
     uint16_t height;
-    uint8_t border_width;
-    uint16_t outline_color;
-    uint16_t background_color;
+    uint8_t stroke_width;
+    uint16_t stroke_color;
+    uint16_t bg_color;
     uint16_t progress_color;
     uint8_t percent;
 } TFT_ProgressBar;
 
+// Draw the complete bar, including its border, background, and current fill.
 void tft_draw_progress_bar(const TFT_ProgressBar *bar) {
     if (!bar || !bar->width || !bar->height) return;
-    uint8_t percent = bar->percent > 100u ? 100u : bar->percent;
-
-    uint16_t max_border_width = (MIN(bar->width, bar->height) - 1u) / 2u;
-    uint16_t border_width = MIN(bar->border_width, max_border_width);
-    uint16_t inner_width = bar->width - 2u * border_width;
-    uint16_t inner_height = bar->height - 2u * border_width;
+    uint8_t percent = MIN(bar->percent, 100);
+    uint16_t max_stroke_width = (MIN(bar->width, bar->height) - 1u) / 2u;
+    uint16_t stroke_width = MIN(bar->stroke_width, max_stroke_width);
+    uint16_t inner_width = bar->width - 2u * stroke_width;
+    uint16_t inner_height = bar->height - 2u * stroke_width;
     uint16_t progress_width = (uint32_t)inner_width * percent / 100u;
 
     TFT_CS_LOW();
-    if (border_width) {
+    // Draw the outline
+    if (stroke_width) {
         tft_render_rect_thick(bar->x, bar->y, bar->width, bar->height,
-                                bar->outline_color, border_width);
+                            bar->stroke_color, stroke_width);
+    }
+    // Draw background
+    tft_render_area(bar->x + stroke_width, bar->y + stroke_width,
+                    inner_width, inner_height, bar->bg_color);
+    // Draw progress
+    if (progress_width > 0u) {
+        tft_render_area(bar->x + stroke_width, bar->y + stroke_width,
+                        progress_width, inner_height, bar->progress_color);
     }
 
-    tft_render_area(bar->x + border_width, bar->y + border_width,
-                    inner_width, inner_height, bar->background_color);
-
-    if (progress_width > 0u)
-        tft_render_area(bar->x + border_width, bar->y + border_width,
-                        progress_width, inner_height, bar->progress_color);
     TFT_CS_HIGH();
+}
+
+// Update an already drawn progress bar by rendering only the changed columns.
+void tft_update_progress_bar(TFT_ProgressBar *bar, uint8_t percent) {
+    if (!bar || !bar->width || !bar->height) return;
+    percent = MIN(percent, 100);
+
+    uint16_t max_stroke_width = (MIN(bar->width, bar->height) - 1u) / 2u;
+    uint16_t stroke_width = MIN(bar->stroke_width, max_stroke_width);
+    uint16_t inner_width = bar->width - 2u * stroke_width;
+    uint16_t inner_height = bar->height - 2u * stroke_width;
+    uint8_t previous_percent = MIN(bar->percent, 100);
+    uint16_t previous_width = (uint32_t)inner_width * previous_percent / 100u;
+    uint16_t updated_width = (uint32_t)inner_width * percent / 100u;
+
+    if (updated_width != previous_width) {
+        uint16_t changed_x = bar->x + stroke_width + MIN(previous_width, updated_width);
+        uint16_t changed_width = DIFF(previous_width, updated_width);
+        uint16_t color = updated_width > previous_width
+            ? bar->progress_color : bar->bg_color;
+
+        TFT_CS_LOW();
+        tft_render_area(changed_x, bar->y + stroke_width,
+            changed_width, inner_height, color);
+        TFT_CS_HIGH();
+    }
+
+    bar->percent = percent;
 }
