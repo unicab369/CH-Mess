@@ -535,8 +535,8 @@ void ssd1306_render_horLine_thick(
 	// Clamp inclusive x bounds to the display.
 	x_min = MIN(x_min, SSD1306_W - 1u);
 	uint16_t x_end = (x_max >= SSD1306_W) ? SSD1306_W : (uint16_t)x_max + 1u;
-	uint8_t x_len = (x_end > x_min) ? (x_end - x_min) : 0;
-	uint8_t y_end = (thickness > SSD1306_H - y) ? (SSD1306_H - 1u) : (y + thickness - 1u);
+	uint8_t x_len = SUB_IF_GREATER(x_end, x_min, 0);
+	uint8_t y_end = MIN((uint16_t)y + thickness, SSD1306_H) - 1u;
 
 	// Combine the pixels within each 8-row page, then apply that mask across x.
 	_render_page_span(y, y_end, x_min, x_len);
@@ -548,7 +548,7 @@ void ssd1306_render_horLine(uint8_t y, uint8_t x_min, uint8_t x_max) {
 
 	// Clamp the inclusive rectangle endpoints to the display bounds.
 	uint16_t x_end = (x_max >= SSD1306_W) ? SSD1306_W : ((uint16_t)x_max + 1u);
-	uint8_t x_len = x_end > x_min ? (uint8_t)(x_end - x_min) : 0;
+	uint8_t x_len = SUB_IF_GREATER(x_end, x_min, 0);
 
 	uint8_t page = y >> 3;
 	uint8_t mask = (uint8_t)(1u << (y & 7u));
@@ -743,7 +743,8 @@ void ssd1306_render_circle(
 	} else {
 		if (p0.x < radius || p0.y < radius
 			|| (uint16_t)p0.x + radius >= SSD1306_W
-			|| (uint16_t)p0.y + radius >= SSD1306_H) return;
+			|| (uint16_t)p0.y + radius >= SSD1306_H
+		) return;
 	}
 
     int16_t x = -radius;
