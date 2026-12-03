@@ -45,7 +45,7 @@ int main(void) {
 			tft_print("Line six", &font_8x8, 0, 40, ST_WHITE);
 			tft_print("Line seven", &font_8x8, 0, 48, ST_WHITE);
 			tft_print("Line eight", &font_8x8, 0, 56, ST_WHITE);
-			printf("\ntext (8 lines): \t%lu SysTick ticks\n", funSysTick32() - start_ticks);
+			printf("\ntext: \t\t%luK ticks\n", ((unsigned long)(funSysTick32() - start_ticks) + 500UL) / 1000UL);
 			break;
 		case 2: {
 			uint32_t line_ticks = 0;
@@ -55,7 +55,7 @@ int main(void) {
 				line_ticks += (uint32_t)(funSysTick32() - start_ticks);
 				Delay_Ms(2);
 			}
-			printf("vertical line sweep: \t%lu SysTick ticks\n", line_ticks);
+			printf("vLine: \t\t%luK ticks\n", ((unsigned long)line_ticks + 500UL) / 1000UL);
 			break;
 		}
 		case 3: {
@@ -66,7 +66,7 @@ int main(void) {
 				line_ticks += (uint32_t)(funSysTick32() - start_ticks);
 				Delay_Ms(2);
 			}
-			printf("horizontal line sweep: \t%lu SysTick ticks\n", line_ticks);
+			printf("hLine: \t\t%luK ticks\n", ((unsigned long)line_ticks + 500UL) / 1000UL);
 			break;
 		}
 		case 4: {
@@ -81,7 +81,7 @@ int main(void) {
 				tft_draw_line(x0, y0, x1, y1, color, 1);
 				line_ticks += (uint32_t)(funSysTick32() - start_ticks);
 			}
-			printf("diagonal line sweep: \t%lu SysTick ticks\n", line_ticks);
+			printf("line: \t\t%luK ticks\n", ((unsigned long)line_ticks + 500UL) / 1000UL);
 			break;
 		}
 		case 5: {
@@ -96,25 +96,25 @@ int main(void) {
 				rectangle_ticks += (uint32_t)(funSysTick32() - start_ticks);
 				Delay_Ms(1);
 			}
-			printf("rectangle nest: \t%lu SysTick ticks\n", rectangle_ticks);
+			printf("rect: \t\t%luK ticks\n", ((unsigned long)rectangle_ticks + 500UL) / 1000UL);
 			break;
 		}
 		case 6: {
-			uint32_t fill_ticks = 0;
+			uint32_t rect_fill_ticks = 0;
 			for (int16_t width = 4; width <= ST7735_WIDTH - 4; width += 2) {
 				int16_t height = width * ST7735_HEIGHT / ST7735_WIDTH;
 				if (height > ST7735_HEIGHT - 4) height = ST7735_HEIGHT - 4;
 				uint16_t x0 = (ST7735_WIDTH - width) >> 1;
 				uint16_t y0 = (ST7735_HEIGHT - height) >> 1;
 				start_ticks = funSysTick32();
-				tft_fill_rect(x0, y0, width, height, color);
-				fill_ticks += (uint32_t)(funSysTick32() - start_ticks);
+				tft_draw_rect_fill(x0, y0, width, height, color);
+				rect_fill_ticks += (uint32_t)(funSysTick32() - start_ticks);
 			}
-			printf("filled rectangle sweep: %lu SysTick ticks\n", fill_ticks);
+			printf("rect fill: \t%luK ticks\n", ((unsigned long)rect_fill_ticks + 500UL) / 1000UL);
 			break;
 		}
 		case 7: {
-			uint32_t poly2_ticks = 0;
+			uint32_t poly_ticks = 0;
 			int16_t center_x = ST7735_WIDTH / 2;
 			int16_t center_y = ST7735_HEIGHT / 2;
 			for (int16_t size = 1; size <= ST7735_HEIGHT / 2 - 3; ++size) {
@@ -123,14 +123,14 @@ int main(void) {
 				triangle[2] = (Point16_t){ center_x + size, center_y + size };
 				start_ticks = funSysTick32();
 				tft_draw_poly(triangle, 3, ST_YELLOW, 1);
-				poly2_ticks += (uint32_t)(funSysTick32() - start_ticks);
+				poly_ticks += (uint32_t)(funSysTick32() - start_ticks);
 				Delay_Ms(3);
 			}
-			printf("growing poly: \t\t%lu SysTick ticks\n", poly2_ticks);
+			printf("poly: \t\t%luK ticks\n", ((unsigned long)poly_ticks + 500UL) / 1000UL);
 			break;
 		}
 		case 8: {
-			uint32_t solid_poly_ticks = 0;
+			uint32_t poly_fill_ticks = 0;
 			int16_t center_x = ST7735_WIDTH / 2;
 			int16_t center_y = ST7735_HEIGHT / 2;
 			for (int16_t size = 1; size <= ST7735_HEIGHT / 2 - 3; ++size) {
@@ -141,33 +141,14 @@ int main(void) {
 				hexagon[4] = (Point16_t){ center_x + size / 2, center_y + size };
 				hexagon[5] = (Point16_t){ center_x - size / 2, center_y + size };
 				start_ticks = funSysTick32();
-				tft_draw_solid_poly(hexagon, 6, ST_RED);
-				solid_poly_ticks += (uint32_t)(funSysTick32() - start_ticks);
+				tft_draw_poly_fill(hexagon, 6, ST_RED);
+				poly_fill_ticks += (uint32_t)(funSysTick32() - start_ticks);
 				Delay_Ms(2);
 			}
-			printf("growing solid poly: \t%lu SysTick ticks\n", solid_poly_ticks);
+			printf("poly fill: \t%luK ticks\n", ((unsigned long)poly_fill_ticks + 500UL) / 1000UL);
 			break;
 		}
 		case 9: {
-			uint32_t solid_poly_ticks = 0;
-			int16_t center_x = ST7735_WIDTH / 2;
-			int16_t center_y = ST7735_HEIGHT / 2;
-			for (int16_t size = 1; size <= ST7735_HEIGHT / 2 - 3; ++size) {
-				hexagon[0] = (Point16_t){ center_x - size, center_y };
-				hexagon[1] = (Point16_t){ center_x - size / 2, center_y - size };
-				hexagon[2] = (Point16_t){ center_x + size / 2, center_y - size };
-				hexagon[3] = (Point16_t){ center_x + size, center_y };
-				hexagon[4] = (Point16_t){ center_x + size / 2, center_y + size };
-				hexagon[5] = (Point16_t){ center_x - size / 2, center_y + size };
-				start_ticks = funSysTick32();
-				tft_draw_solid_poly2(hexagon, 6, ST_RED);
-				solid_poly_ticks += (uint32_t)(funSysTick32() - start_ticks);
-				Delay_Ms(2);
-			}
-			printf("growing solid poly2: \t%lu SysTick ticks\n", solid_poly_ticks);
-			break;
-		}
-		case 10: {
 			uint32_t circle_ticks = 0;
 			Point16_t center = { ST7735_WIDTH / 2, ST7735_HEIGHT / 2 };
 			for (uint8_t radius = 1; radius <= ST7735_HEIGHT / 2 - 4; ++radius) {
@@ -176,28 +157,28 @@ int main(void) {
 				circle_ticks += (uint32_t)(funSysTick32() - start_ticks);
 				Delay_Ms(2);
 			}
-			printf("growing circle: \t%lu SysTick ticks\n", circle_ticks);
+			printf("circle: \t%luK ticks\n", ((unsigned long)circle_ticks + 500UL) / 1000UL);
 			break;
 		}
-		case 11: {
-			uint32_t filled_circle_ticks = 0;
+		case 10: {
+			uint32_t circle_fill_ticks = 0;
 			Point16_t center = { ST7735_WIDTH / 2, ST7735_HEIGHT / 2 };
 			for (uint8_t radius = 1; radius <= ST7735_HEIGHT / 2 - 4; ++radius) {
 				start_ticks = funSysTick32();
-				tft_draw_filled_circle(center, radius, 0x07E0);
-				filled_circle_ticks += (uint32_t)(funSysTick32() - start_ticks);
+				tft_draw_circle_fill(center, radius, 0x07E0);
+				circle_fill_ticks += (uint32_t)(funSysTick32() - start_ticks);
 				Delay_Ms(2);
 			}
-			printf("growing filled circle: \t%lu SysTick ticks\n", filled_circle_ticks);
+			printf("circle fill: \t%luK ticks\n", ((unsigned long)circle_fill_ticks + 500UL) / 1000UL);
 			break;
 		}
 		default:
 			tft_draw_ring((Point16_t){100, 50}, 20, 0x07E0, 5);
-			printf("ring: \t\t\t%lu SysTick ticks\n", funSysTick32() - start_ticks);
+			printf("ring: \t\t%luK ticks\n", ((unsigned long)(funSysTick32() - start_ticks) + 500UL) / 1000UL);
 			break;
 		}
 
-		drawing = drawing == 12u ? 1u : drawing + 1u;
+		drawing = drawing == 11u ? 1u : drawing + 1u;
 		Delay_Ms(500);
 	}
 }

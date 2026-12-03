@@ -89,7 +89,7 @@ void tft_print(const char* str, const font_t *font, uint8_t x, uint8_t y, uint16
 }
 
 //# draw filled_rect
-void tft_fill_rect(
+void tft_draw_rect_fill(
     uint16_t x, uint16_t y,
     uint16_t width, uint16_t height, uint16_t color
 ) {
@@ -166,7 +166,7 @@ void tft_draw_pixel(uint16_t x, uint16_t y, uint16_t color) {
 // draw line diagonal (use bresenham algorithm) - draw with CS controls
 void tft_render_line(
     int16_t x0, int16_t y0,
-    int16_t x1, int16_t y1, uint16_t color, uint8_t width
+    int16_t x1, int16_t y1, uint16_t color, uint8_t thickness
 ) {
     uint8_t steep = DIFF(y1, y0) > DIFF(x1, x0);
     if (steep) {
@@ -184,11 +184,11 @@ void tft_render_line(
     int16_t step = (y0 < y1) ? 1 : -1;
 
     for (; x0 <= x1; x0++) {
-        for (int16_t w = -(width / 2); w <= width / 2; w++) {
+        for (int16_t w = -(thickness / 2); w <= thickness / 2; w++) {
             if (steep) {
-                tft_render_pixel(y0 + w, x0, color); // Draw perpendicular pixels for width
+                tft_render_pixel(y0 + w, x0, color); // Draw perpendicular pixels for thickness
             } else {
-                tft_render_pixel(x0, y0 + w, color); // Draw perpendicular pixels for width
+                tft_render_pixel(x0, y0 + w, color); // Draw perpendicular pixels for thickness
             }
         }
         err -= dy;
@@ -201,17 +201,17 @@ void tft_render_line(
 
 void tft_draw_line(
     int16_t x0, int16_t y0, int16_t x1, int16_t y1,
-    uint16_t color, uint8_t width
+    uint16_t color, uint8_t thickness
 ) {
     TFT_CS_LOW();
     if (x0 == x1) {
         if (y0 > y1) SWAP_16(y0, y1);
-        tft_render_vLine(x0, y0, y1 - y0 + 1, color, width);
+        tft_render_vLine(x0, y0, y1 - y0 + 1, color, thickness);
     } else if (y0 == y1) {
         if (x0 > x1) SWAP_16(x0, x1);
-        tft_render_hLine(x0, y0, x1 - x0 + 1, color, width);
+        tft_render_hLine(x0, y0, x1 - x0 + 1, color, thickness);
     } else {
-        tft_render_line(x0, y0, x1, y1, color, width);
+        tft_render_line(x0, y0, x1, y1, color, thickness);
     }
     TFT_CS_HIGH();
 }
@@ -232,19 +232,19 @@ void tft_draw_rect(
 //# draw polygon
 void tft_draw_poly(
     const Point16_t* vertices, uint16_t num_vertices,
-    uint16_t color, uint8_t width
+    uint16_t color, uint8_t thickness
 ) {
     if (num_vertices < 3) return; // A polygon must have at least 3 vertices
 
     for (uint16_t i = 0; i < num_vertices; i++) {
         Point16_t p0 = vertices[i];
         Point16_t p1 = vertices[(i + 1) % num_vertices]; // Wrap around to connect last vertex to first
-        tft_draw_line(p0.x, p0.y, p1.x, p1.y, color, width);
+        tft_draw_line(p0.x, p0.y, p1.x, p1.y, color, thickness);
     }
 }
 
-//# draw solid polygon
-static void tft_draw_solid_poly(
+//# fill polygon
+static void tft_draw_poly_fill(
     const Point16_t* vertices, uint16_t num_vertices,
     uint16_t fill_color
 ) {
@@ -305,96 +305,6 @@ static void tft_draw_solid_poly(
 }
 
 
-//# optimized draw solid polygon
-static void tft_draw_solid_poly2(
-    const Point16_t* vertices, uint16_t num_vertices,
-    uint16_t fill_color
-) {
-    if (num_vertices < 3) return;  // A polygon must have at least 3 vertices
-
-    // Find the bounding box of the polygon
-    int16_t min_y = vertices[0].y, max_y = vertices[0].y;
-
-    for (uint16_t i = 1; i < num_vertices; i++) {
-        min_y = MIN(min_y, vertices[i].y);
-        max_y = MAX(max_y, vertices[i].y);
-    }
-
-    // OPTIMIZATION #2: Precompute edge information
-    typedef struct {
-        int16_t y_min, y_max;
-        int32_t x_step;  // Fixed-point slope (dx/dy)
-        int32_t x_curr;  // Fixed-point current x
-    } EdgeInfo;
-
-    EdgeInfo edges[num_vertices];
-    uint8_t valid_edges = 0;
-
-    for (uint16_t i = 0; i < num_vertices; i++) {
-        const Point16_t* p0 = &vertices[i];
-        const Point16_t* p1 = &vertices[(i + 1) % num_vertices];
-        if (p0->y == p1->y) continue; // Skip horizontal edges
-
-        // Order vertices top to bottom
-        int16_t y_min, y_max, x_start;
-        if (p0->y < p1->y) {
-            y_min = p0->y;
-            y_max = p1->y;
-            x_start = p0->x;
-            edges[valid_edges].x_curr = x_start << 16; // Fixed-point init
-            edges[valid_edges].x_step = ((int32_t)(p1->x - p0->x) << 16) / (p1->y - p0->y);
-        } else {
-            y_min = p1->y;
-            y_max = p0->y;
-            x_start = p1->x;
-            edges[valid_edges].x_curr = x_start << 16;
-            edges[valid_edges].x_step = ((int32_t)(p0->x - p1->x) << 16) / (p0->y - p1->y);
-        }
-
-        edges[valid_edges].y_min = y_min;
-        edges[valid_edges].y_max = y_max;
-        valid_edges++;
-    }
-
-    // Scan through each row of the polygon
-    for (int16_t y = min_y; y <= max_y; y++) {
-        int16_t intersections[20];
-        uint8_t num_intersections = 0;
-
-        // Find active edges
-        for (uint8_t i = 0; i < valid_edges; i++) {
-            if (y >= edges[i].y_min && y < edges[i].y_max) {
-                // Calculate x intersection (with rounding)
-                intersections[num_intersections++] = (edges[i].x_curr + (1 << 15)) >> 16;
-                // Update x for next scanline
-                edges[i].x_curr += edges[i].x_step;
-            }
-        }
-
-        // Insertion sort (from previous optimization)
-        for (uint8_t i = 1; i < num_intersections; i++) {
-            int16_t key = intersections[i];
-            int8_t j = i - 1;
-            while (j >= 0 && intersections[j] > key) {
-                intersections[j + 1] = intersections[j];
-                j--;
-            }
-            intersections[j + 1] = key;
-        }
-
-        // Fill between pairs
-        for (uint8_t i = 0; i < num_intersections; i += 2) {
-            if (i + 1 >= num_intersections) break;
-            int16_t x0 = intersections[i];
-            int16_t x1 = intersections[i + 1];
-            if (x1 > x0) {
-                tft_draw_line(x0, y, x1, y, fill_color, 1);
-            }
-        }
-    }
-
-}
-
 //# draw circle
 static void tft_draw_circle(
     Point16_t center, int16_t radius, uint16_t color
@@ -429,8 +339,8 @@ static void tft_draw_circle(
 }
 
 
-//# draw filled circle
-static void tft_draw_filled_circle(
+//# fill circle
+static void tft_draw_circle_fill(
     Point16_t p0, int16_t radius, uint16_t color
 ) {
     int16_t x = radius;
@@ -472,8 +382,8 @@ static void tft_draw_filled_circle(
 
 //# draw ring
 static void tft_draw_ring(
-    Point16_t center, int16_t radius, uint16_t color, uint8_t width
+    Point16_t center, int16_t radius, uint16_t color, uint8_t thickness
 ) {
-    tft_draw_filled_circle(center, radius, color); // Draw outer circle
-    // tft_draw_filled_circle(center, radius - width, PURPLE); // Draw inner circle
+    tft_draw_circle_fill(center, radius, color); // Draw outer circle
+    // tft_draw_circle_fill(center, radius - thickness, PURPLE); // Draw inner circle
 }

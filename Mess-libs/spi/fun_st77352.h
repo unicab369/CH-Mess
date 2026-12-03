@@ -94,7 +94,7 @@ uint8_t ST7735_WIDTH = 160;
 uint8_t ST7735_HEIGHT = 80;
 
 void st7735_fill(uint16_t color) {
-    tft_fill_rect(0, 0, ST7735_WIDTH, ST7735_HEIGHT, color);
+    tft_draw_rect_fill(0, 0, ST7735_WIDTH, ST7735_HEIGHT, color);
 }
 
 void st7735_init(uint8_t width, uint8_t height, uint32_t cs_pin) {
