@@ -60,9 +60,9 @@ int main(void) {
 			uint32_t line_ticks = 0;
 			for (uint16_t x_pos = 0; x_pos < ST7735_WIDTH; ++x_pos) {
 				start_ticks = funSysTick32();
-				tft_draw_line(x_pos, 0, x_pos, ST7735_HEIGHT - 1u, color, 1);
+				tft_draw_vLine(x_pos, 0, ST7735_HEIGHT, color);
 				line_ticks += (uint32_t)(funSysTick32() - start_ticks);
-				Delay_Ms(10);
+				Delay_Ms(5);
 			}
 			printf("vertical line sweep: \t%lu SysTick ticks\n", line_ticks);
 			break;
@@ -71,9 +71,9 @@ int main(void) {
 			uint32_t line_ticks = 0;
 			for (uint16_t y_pos = 0; y_pos < ST7735_HEIGHT; ++y_pos) {
 				start_ticks = funSysTick32();
-				tft_draw_line(0, y_pos, ST7735_WIDTH - 1u, y_pos, color, 1);
+				tft_draw_hLine(0, y_pos, ST7735_WIDTH, color);
 				line_ticks += (uint32_t)(funSysTick32() - start_ticks);
-				Delay_Ms(10);
+				Delay_Ms(5);
 			}
 			printf("horizontal line sweep: \t%lu SysTick ticks\n", line_ticks);
 			break;
@@ -89,16 +89,26 @@ int main(void) {
 				start_ticks = funSysTick32();
 				tft_draw_line(x0, y0, x1, y1, color, 1);
 				line_ticks += (uint32_t)(funSysTick32() - start_ticks);
-				Delay_Ms(10);
+				Delay_Ms(5);
 			}
 			printf("diagonal line sweep: \t%lu SysTick ticks\n", line_ticks);
 			break;
 		}
-		case 5:
-			tft_draw_rect(x, y, 20, 20, color);
-			printf("rectangle: \t\t%lu SysTick ticks\n",
-					funSysTick32() - start_ticks);
+		case 5: {
+			uint32_t rectangle_ticks = 0;
+			for (int16_t width = ST7735_WIDTH - 4; width >= 4; width -= 2) {
+				int16_t height = width * ST7735_HEIGHT / ST7735_WIDTH;
+				if (height > ST7735_HEIGHT - 4) height = ST7735_HEIGHT - 4;
+				uint16_t x0 = (ST7735_WIDTH - width) / 2;
+				uint16_t y0 = (ST7735_HEIGHT - height) / 2;
+				start_ticks = funSysTick32();
+				tft_draw_rect(x0, y0, width, height, color);
+				rectangle_ticks += (uint32_t)(funSysTick32() - start_ticks);
+				Delay_Ms(5);
+			}
+			printf("rectangle nest: \t%lu SysTick ticks\n", rectangle_ticks);
 			break;
+		}
 		case 6:
 			tft_fill_rect(x + 20, y + 20, 20, 20, color);
 			printf("filled rectangle: \t%lu SysTick ticks\n",

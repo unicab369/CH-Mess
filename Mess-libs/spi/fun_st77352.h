@@ -2,7 +2,7 @@
 
 #include "ch32fun.h"
 #include <stdint.h>
-#include "lib/lib_tft.h"
+#include "lib_tft.h"
 #include "spi_port.h"
 
 // ST7735 Datasheet
@@ -46,13 +46,13 @@ uint8_t ST7735_XOFFSET = 0;
 uint8_t ST7735_YOFFSET = 0;
 
 void TFT_SET_WINDOW(uint16_t x0, uint16_t y0, uint16_t x1, uint16_t y1) {
-    SPI_CMD_8(ST7735_CASET);
+    SPI_CMD_8(ST7735_CASET);                // Column Address Set
     SPI_CMD_DATA_16(x0 + ST7735_XOFFSET);
     SPI_CMD_DATA_16(x1 + ST7735_XOFFSET);
-    SPI_CMD_8(ST7735_RASET);
+    SPI_CMD_8(ST7735_RASET);                // Row Address Set
     SPI_CMD_DATA_16(y0 + ST7735_YOFFSET);
     SPI_CMD_DATA_16(y1 + ST7735_YOFFSET);
-    SPI_CMD_8(ST7735_RAMWR);
+    SPI_CMD_8(ST7735_RAMWR);                // Memory Write
 }
 
 void TFT_SEND_BUFF8(const uint8_t* buffer, uint16_t len) {

@@ -1,7 +1,7 @@
 // modified from https://github.com/adafruit/Adafruit-GFX-Library
 
 #include "ch32fun.h"
-#include "../../word_font.h"
+#include "../word_font.h"
 
 #define ST7735_W    160
 
@@ -86,28 +86,42 @@ void tft_fill_rect(
 
 
 // render vertical line - draw with CS controls
-static void _render_vertical_line(
+void tft_render_vLine(
     int16_t x, int16_t y, int16_t len, uint16_t color
 ) {
-    for (int16_t i = 0; i < len; i++) _tft_frame[i] = color;
-
+    for (int16_t i = 0; i < len; i++)
+        _tft_frame[i] = color;
     TFT_SET_WINDOW(x, y, x, y + len - 1);
     TFT_SEND_BUFF16(_tft_frame, len);
 }
 
 
 // render horizontal line - draw with CS controls
-static void _render_horizontal_line(
+static void tft_render_hLine(
     int16_t x, int16_t y, int16_t len, uint16_t color
 ) {
-    for (int16_t i = 0; i < len; i++) _tft_frame[i] = color;
-
+    for (int16_t i = 0; i < len; i++)
+        _tft_frame[i] = color;
     TFT_SET_WINDOW(x, y, x + len - 1, y);
     TFT_SEND_BUFF16(_tft_frame, len);
 }
 
+void tft_draw_vLine(int16_t x, int16_t y, int16_t len, uint16_t color) {
+	if (len <= 0) return;
+	TFT_CS_LOW();
+	tft_render_vLine(x, y, len, color);
+	TFT_CS_HIGH();
+}
+
+void tft_draw_hLine(int16_t x, int16_t y, int16_t len, uint16_t color) {
+	if (len <= 0) return;
+	TFT_CS_LOW();
+	tft_render_hLine(x, y, len, color);
+	TFT_CS_HIGH();
+}
+
 // render pixel - draw with CS controls
-void _render_pixel(uint16_t x, uint16_t y, uint16_t color) {
+void tft_render_pixel(uint16_t x, uint16_t y, uint16_t color) {
     TFT_SET_WINDOW(x, y, x, y);
     TFT_SEND_PIXEL(color);
 }
@@ -115,7 +129,7 @@ void _render_pixel(uint16_t x, uint16_t y, uint16_t color) {
 //# draw pixel
 void tft_draw_pixel(uint16_t x, uint16_t y, uint16_t color) {
     TFT_CS_LOW();
-    _render_pixel(x, y, color);
+    tft_render_pixel(x, y, color);
     TFT_CS_HIGH();
 }
 
@@ -127,7 +141,7 @@ void tft_draw_pixel(uint16_t x, uint16_t y, uint16_t color) {
 #define _swap_int16(a, b)   { int16_t temp = a; a = b; b = temp; }
 
 // draw line diagonal (use bresenham algorithm) - draw with CS controls
-static void _render_diagonal_line(
+void tft_render_line(
     int16_t x0, int16_t y0,
     int16_t x1, int16_t y1, uint16_t color, uint8_t width
 ) {
@@ -150,9 +164,9 @@ static void _render_diagonal_line(
     for (; x0 <= x1; x0++) {
         for (int16_t w = -(width / 2); w <= width / 2; w++) {
             if (steep) {
-                _render_pixel(y0 + w, x0, color); // Draw perpendicular pixels for width
+                tft_render_pixel(y0 + w, x0, color); // Draw perpendicular pixels for width
             } else {
-                _render_pixel(x0, y0 + w, color); // Draw perpendicular pixels for width
+                tft_render_pixel(x0, y0 + w, color); // Draw perpendicular pixels for width
             }
         }
         err -= dy;
@@ -163,33 +177,21 @@ static void _render_diagonal_line(
     }
 }
 
-// render line - draw with CS controls
-static void _render_line(
-    int16_t x0, int16_t y0, int16_t x1, int16_t y1,
-    uint16_t color, uint8_t width
-) {
-    TFT_CS_LOW();
-    if (x0 == x1) {
-        if (y0 > y1) _swap_int16(y0, y1);
-        _render_vertical_line(x0, y0, y1 - y0 + 1, color);
-    }
-    else if (y0 == y1) {
-        if (x0 > x1) _swap_int16(x0, x1);
-        _render_horizontal_line(x0, y0, x1 - x0 + 1, color);
-    }
-    else {
-        _render_diagonal_line(x0, y0, x1, y1, color, width);
-    }
-    TFT_CS_HIGH();
-}
-
 //# draw line
 void tft_draw_line(
     int16_t x0, int16_t y0, int16_t x1, int16_t y1,
     uint16_t color, uint8_t width
 ) {
     TFT_CS_LOW();
-    _render_line(x0, y0, x1, y1, color, width);
+    if (x0 == x1) {
+        if (y0 > y1) _swap_int16(y0, y1);
+        tft_render_vLine(x0, y0, y1 - y0 + 1, color);
+    } else if (y0 == y1) {
+        if (x0 > x1) _swap_int16(x0, x1);
+        tft_render_hLine(x0, y0, x1 - x0 + 1, color);
+    } else {
+        tft_render_line(x0, y0, x1, y1, color, width);
+    }
     TFT_CS_HIGH();
 }
 
@@ -200,10 +202,10 @@ void tft_draw_rect(
     uint16_t width, uint16_t height, uint16_t color
 ) {
     TFT_CS_LOW();
-    _render_horizontal_line(x, y, width, color);
-    _render_horizontal_line(x, y + height - 1, width, color);
-    _render_vertical_line(x, y, height, color);
-    _render_vertical_line(x + width - 1, y, height, color);
+    tft_render_hLine(x, y, width, color);
+    tft_render_hLine(x, y + height - 1, width, color);
+    tft_render_vLine(x, y, height, color);
+    tft_render_vLine(x + width - 1, y, height, color);
     TFT_CS_HIGH();
 }
 
@@ -419,14 +421,14 @@ static void tft_draw_circle(
 
     while (x <= y) {
         // Draw symmetric points in all octants
-        _render_pixel(center.x + x, center.y + y, color); // Octant 1
-        _render_pixel(center.x - x, center.y + y, color); // Octant 2
-        _render_pixel(center.x + x, center.y - y, color); // Octant 3
-        _render_pixel(center.x - x, center.y - y, color); // Octant 4
-        _render_pixel(center.x + y, center.y + x, color); // Octant 5
-        _render_pixel(center.x - y, center.y + x, color); // Octant 6
-        _render_pixel(center.x + y, center.y - x, color); // Octant 7
-        _render_pixel(center.x - y, center.y - x, color); // Octant 8
+        tft_render_pixel(center.x + x, center.y + y, color); // Octant 1
+        tft_render_pixel(center.x - x, center.y + y, color); // Octant 2
+        tft_render_pixel(center.x + x, center.y - y, color); // Octant 3
+        tft_render_pixel(center.x - x, center.y - y, color); // Octant 4
+        tft_render_pixel(center.x + y, center.y + x, color); // Octant 5
+        tft_render_pixel(center.x - y, center.y + x, color); // Octant 6
+        tft_render_pixel(center.x + y, center.y - x, color); // Octant 7
+        tft_render_pixel(center.x - y, center.y - x, color); // Octant 8
 
         if (err < 0) {
             err += 2 * x + 3;
@@ -453,21 +455,21 @@ static void tft_draw_filled_circle(
 
     //# optimize for radius <= 4
     if (radius <= 4) {
-        _render_horizontal_line(p0.x - radius, p0.y, radius + radius + 1, color);
+        tft_render_hLine(p0.x - radius, p0.y, radius + radius + 1, color);
         for (int16_t i = 1; i <= radius; i++) {
             int16_t w = (radius - i) + (radius - i) + 1;
-            _render_horizontal_line(p0.x - (radius - i), p0.y + i, w, color);
-            _render_horizontal_line(p0.x - (radius - i), p0.y - i, w, color);
+            tft_render_hLine(p0.x - (radius - i), p0.y + i, w, color);
+            tft_render_hLine(p0.x - (radius - i), p0.y - i, w, color);
         }
         return;
     }
 
     while (x >= y) {
         // Draw horizontal spans for each octant
-        _render_horizontal_line(p0.x - x, p0.y + y, 2 * x + 1, color);  // Bottom span
-        _render_horizontal_line(p0.x - x, p0.y - y, 2 * x + 1, color);  // Top span
-        _render_horizontal_line(p0.x - y, p0.y + x, 2 * y + 1, color);  // Right span
-        _render_horizontal_line(p0.x - y, p0.y - x, 2 * y + 1, color);  // Left span
+        tft_render_hLine(p0.x - x, p0.y + y, 2 * x + 1, color);  // Bottom span
+        tft_render_hLine(p0.x - x, p0.y - y, 2 * x + 1, color);  // Top span
+        tft_render_hLine(p0.x - y, p0.y + x, 2 * y + 1, color);  // Right span
+        tft_render_hLine(p0.x - y, p0.y - x, 2 * y + 1, color);  // Left span
 
         if (err <= 0) {
             y++;

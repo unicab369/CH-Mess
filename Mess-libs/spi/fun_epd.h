@@ -1,10 +1,10 @@
 #include "ch32fun.h"
 #include <stdint.h>
-#include "lib/lib_tft.h"
+#include "lib_tft.h"
 #include "spi_port.h"
 #include "epd_luts.h"
 
-#include "lib/font6x8.h"
+#include "font6x8.h"
 #include "../modules/fun_print.h"
 
 
