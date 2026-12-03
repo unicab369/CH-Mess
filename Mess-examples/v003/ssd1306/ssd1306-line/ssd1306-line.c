@@ -42,48 +42,6 @@ static const T_Point line_points[] = {
 
 #define LINE_COUNT (sizeof(line_points) / (2u * sizeof(line_points[0])))
 
-static uint32_t time_render_line(void) {
-	uint32_t start = funSysTick32();
-
-	for (uint32_t run = 0; run < BENCH_RUNS; ++run) {
-		for (uint8_t line = 0; line < LINE_COUNT; ++line) {
-			T_Point p0 = line_points[line * 2u];
-			T_Point p1 = line_points[line * 2u + 1u];
-			ssd1306_render_line(p0, p1, 1);
-		}
-	}
-
-	return (uint32_t)(funSysTick32() - start);
-}
-
-static uint32_t time_render_thick_line(void) {
-	uint32_t start = funSysTick32();
-
-	for (uint32_t run = 0; run < BENCH_RUNS; ++run) {
-		for (uint8_t line = 0; line < LINE_COUNT; ++line) {
-			T_Point p0 = line_points[line * 2u];
-			T_Point p1 = line_points[line * 2u + 1u];
-			ssd1306_render_line(p0, p1, THICK_LINE_WIDTH);
-		}
-	}
-
-	return (uint32_t)(funSysTick32() - start);
-}
-
-static uint32_t time_render_horLine(void) {
-	uint32_t start = funSysTick32();
-	for (uint32_t run = 0; run < BENCH_RUNS; ++run)
-		ssd1306_render_horLine_with_thickness(32, 16, 16 + SPAN_LENGTH - 1u, THICK_LINE_WIDTH);
-	return (uint32_t)(funSysTick32() - start);
-}
-
-static uint32_t time_render_verLine(void) {
-	uint32_t start = funSysTick32();
-	for (uint32_t run = 0; run < BENCH_RUNS; ++run)
-		ssd1306_render_verLine(64, 8, 8 + SPAN_LENGTH - 1u, THICK_LINE_WIDTH);
-	return (uint32_t)(funSysTick32() - start);
-}
-
 int main(void) {
 	SystemInit();
 
@@ -98,31 +56,54 @@ int main(void) {
 	uint32_t render_thick_ticks = 0;
 	uint32_t render_hor_ticks = 0;
 	uint32_t render_ver_ticks = 0;
-	for (uint32_t round = 0; round < BENCH_ROUNDS; ++round) {
-		memset(frame_buffer, 0, sizeof(frame_buffer));
-		render_ticks += time_render_line();
-	}
-
-	for (uint32_t round = 0; round < BENCH_ROUNDS; ++round) {
-		memset(frame_buffer, 0, sizeof(frame_buffer));
-		render_thick_ticks += time_render_thick_line();
-	}
-
-	for (uint32_t round = 0; round < BENCH_ROUNDS; ++round) {
-		memset(frame_buffer, 0, sizeof(frame_buffer));
-		render_hor_ticks += time_render_horLine();
-		memset(frame_buffer, 0, sizeof(frame_buffer));
-		render_ver_ticks += time_render_verLine();
-	}
-
 	printf("SSD1306 line benchmark\n");
 	printf("%u lines/set, %u sets/round, %u rounds\n",
 		(unsigned)LINE_COUNT, (unsigned)BENCH_RUNS, (unsigned)BENCH_ROUNDS);
-	printf("ssd1306_render_line:       %lu SysTick ticks/line\n",
+
+	for (uint32_t round = 0; round < BENCH_ROUNDS; ++round) {
+		memset(frame_buffer, 0, sizeof(frame_buffer));
+		uint32_t start = funSysTick32();
+		for (uint32_t run = 0; run < BENCH_RUNS; ++run) {
+			for (uint8_t line = 0; line < LINE_COUNT; ++line) {
+				T_Point p0 = line_points[line * 2u];
+				T_Point p1 = line_points[line * 2u + 1u];
+				ssd1306_render_line(p0, p1, 1);
+			}
+		}
+		render_ticks += (uint32_t)(funSysTick32() - start);
+	}
+	printf("ssd1306_render_line: %lu SysTick ticks/line\n",
 		(unsigned long)(render_ticks / (LINE_COUNT * BENCH_RUNS * BENCH_ROUNDS)));
+
+	for (uint32_t round = 0; round < BENCH_ROUNDS; ++round) {
+		memset(frame_buffer, 0, sizeof(frame_buffer));
+		uint32_t start = funSysTick32();
+		for (uint32_t run = 0; run < BENCH_RUNS; ++run) {
+			for (uint8_t line = 0; line < LINE_COUNT; ++line) {
+				T_Point p0 = line_points[line * 2u];
+				T_Point p1 = line_points[line * 2u + 1u];
+				ssd1306_render_line(p0, p1, THICK_LINE_WIDTH);
+			}
+		}
+		render_thick_ticks += (uint32_t)(funSysTick32() - start);
+	}
 	printf("ssd1306_render_line width %u: %lu SysTick ticks/line\n",
 		(unsigned)THICK_LINE_WIDTH,
 		(unsigned long)(render_thick_ticks / (LINE_COUNT * BENCH_RUNS * BENCH_ROUNDS)));
+
+	for (uint32_t round = 0; round < BENCH_ROUNDS; ++round) {
+		memset(frame_buffer, 0, sizeof(frame_buffer));
+		uint32_t start = funSysTick32();
+		for (uint32_t run = 0; run < BENCH_RUNS; ++run)
+			ssd1306_render_horLine_thick(32, 16, 16 + SPAN_LENGTH - 1u, THICK_LINE_WIDTH);
+		render_hor_ticks += (uint32_t)(funSysTick32() - start);
+
+		memset(frame_buffer, 0, sizeof(frame_buffer));
+		start = funSysTick32();
+		for (uint32_t run = 0; run < BENCH_RUNS; ++run)
+			ssd1306_render_verLine(64, 8, 8 + SPAN_LENGTH - 1u, THICK_LINE_WIDTH);
+		render_ver_ticks += (uint32_t)(funSysTick32() - start);
+	}
 	printf("ssd1306_render_horLine length %u: %lu SysTick ticks/line\n",
 		(unsigned)SPAN_LENGTH,
 		(unsigned long)(render_hor_ticks / (BENCH_RUNS * BENCH_ROUNDS)));
@@ -139,7 +120,7 @@ int main(void) {
 	}
 	ssd1306_render_line((T_Point){ 8, 42 }, (T_Point){ 120, 58 }, THICK_LINE_WIDTH);
 	// Show the span benchmark samples apart from the line set above.
-	ssd1306_render_horLine_with_thickness(24, 16, 16 + SPAN_LENGTH - 1u, THICK_LINE_WIDTH);
+	ssd1306_render_horLine_thick(24, 16, 16 + SPAN_LENGTH - 1u, THICK_LINE_WIDTH);
 	ssd1306_render_verLine(112, 8, 8 + SPAN_LENGTH - 1u, THICK_LINE_WIDTH);
 	ssd1306_displayPages(0, SSD1306_MAX_PAGE_IDX);
 

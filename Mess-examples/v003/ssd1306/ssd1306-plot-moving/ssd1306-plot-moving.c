@@ -78,7 +78,7 @@ int main(void) {
 		return 1;
 	}
 	sample_y[0] = sample_value;
-	ssd1306_render_point((uint8_t)(plot.origin_x + 1u),(uint8_t)(plot.y_max - sample_y[0]));
+	ssd1306_render_pixel((uint8_t)(plot.origin_x + 1u),(uint8_t)(plot.y_max - sample_y[0]));
 	ssd1306_displayPages(0, SSD1306_MAX_PAGE_IDX);
 	uint32_t next_sample = funSysTick32() + SAMPLE_PERIOD_MS * DELAY_MS_TIME;
 	uint32_t render_ticks_total = 0;
@@ -104,7 +104,7 @@ int main(void) {
 			memset(frame_buffer, 0, sizeof(frame_buffer));
 			ssd1306_render_plot_layout(&plot);
 			for (uint8_t i = 0; i < visible_samples; ++i) {
-				ssd1306_render_point((uint8_t)(plot.origin_x + 1u + i),
+				ssd1306_render_pixel((uint8_t)(plot.origin_x + 1u + i),
 									(uint8_t)(plot.y_max - sample_y[i]));
 			}
 

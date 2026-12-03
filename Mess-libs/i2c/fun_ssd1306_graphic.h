@@ -305,7 +305,7 @@ void ssd1306_render_graph_markers(
 		if (!ssd1306_plot_coordinate_to_screen(plot, points[i].x, points[i].y, &screen_x, &screen_y))
 			continue;
 		if (dot_size <= 1u)
-			ssd1306_render_point(screen_x, screen_y);
+			ssd1306_render_pixel(screen_x, screen_y);
 		else if (dot_size == 2u)
 			ssd1306_render_marker2x2(screen_x, screen_y);
 		else
@@ -420,16 +420,16 @@ uint8_t ssd1306_render_plot_layout(T_SSD1306_Plot *plot) {
 
 	uint8_t h_tick = plot->swap_axes ? plot->y_tick_interval : plot->x_tick_interval;
 	uint8_t v_tick = plot->swap_axes ? plot->x_tick_interval : plot->y_tick_interval;
-	if (h_tick)
-		for (uint16_t x = (uint16_t)plot->origin_x + h_tick;
-			x < right; x += h_tick) {
-			ssd1306_render_point((uint8_t)x, (uint8_t)(bottom + 1u));
-			ssd1306_render_point((uint8_t)x, (uint8_t)(bottom + 2u));
+	if (h_tick) {
+		for (uint16_t x = (uint16_t)plot->origin_x + h_tick; x < right; x += h_tick) {
+			ssd1306_render_pixel((uint8_t)x, (uint8_t)(bottom + 1u));
+			ssd1306_render_pixel((uint8_t)x, (uint8_t)(bottom + 2u));
 		}
+	}
 	if (v_tick) {
 		for (uint16_t y = plot->origin_y; y <= bottom; y += v_tick) {
-			ssd1306_render_point((uint8_t)(plot->origin_x - 1u), (uint8_t)y);
-			ssd1306_render_point((uint8_t)(plot->origin_x - 2u), (uint8_t)y);
+			ssd1306_render_pixel((uint8_t)(plot->origin_x - 1u), (uint8_t)y);
+			ssd1306_render_pixel((uint8_t)(plot->origin_x - 2u), (uint8_t)y);
 		}
 	}
 	return 1;

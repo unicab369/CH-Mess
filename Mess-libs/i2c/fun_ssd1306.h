@@ -45,6 +45,10 @@
 #ifndef MAX
 #define MAX(a, b) (((a) > (b)) ? (a) : (b))
 #endif
+#ifndef SUB_IF_GREATER
+#define SUB_IF_GREATER(value_a, value_b, fallback) \
+	(((value_a) > (value_b)) ? ((value_a) - (value_b)) : (fallback))
+#endif
 
 #include "word_font.h"
 
@@ -280,16 +284,17 @@ static inline void ssd1306_toggle_invert(void) {
 	_render_invert ^= 1u;
 }
 
-void ssd1306_render_pixel(uint8_t x, uint8_t y) {
+static inline void ssd1306_render_pixel_fast(uint8_t x, uint8_t y) {
 	uint8_t *pixel = &frame_buffer[y >> 3][x];
 	uint8_t mask = (uint8_t)(1u << (y & 7u));
-	if (_render_invert) *pixel ^= mask;
+	if (_render_invert)
+		*pixel ^= mask;
 	else *pixel |= mask;
 }
 
-void ssd1306_render_point(uint8_t x, uint8_t y) {
+void ssd1306_render_pixel(uint8_t x, uint8_t y) {
 	if (x >= SSD1306_W || y >= SSD1306_H) return;
-	ssd1306_render_pixel(x, y);
+	ssd1306_render_pixel_fast(x, y);
 }
 
 // Copy up to SSD1306_STR_SIZE five-column glyphs into one framebuffer page.
@@ -359,7 +364,7 @@ void ssd1306_render_str(
 						break;
 				}
 				if (px < SSD1306_W && py < SSD1306_H)
-					ssd1306_render_pixel((uint8_t)px, (uint8_t)py);
+					ssd1306_render_pixel_fast((uint8_t)px, (uint8_t)py);
 			}
 		}
 		cursor += font->width + spacing;
@@ -488,6 +493,18 @@ uint8_t ssd1306_setup(uint8_t contrast) {
 
 
 //! Apply a vertical pixel span across a horizontal range of the frame buffer.
+static inline void _render_page_mask(
+	uint8_t page, uint8_t x, uint8_t x_len, uint8_t page_mask
+) {
+	uint8_t *row_start = &frame_buffer[page][x];
+	for (uint8_t i = 0; i < x_len; ++i) {
+		if (_render_invert)
+			row_start[i] ^= page_mask;
+		else
+			row_start[i] |= page_mask;
+	}
+}
+
 static void _render_page_span(
 	uint8_t y_min, uint8_t y_max,
 	uint8_t x, uint8_t x_len
@@ -502,20 +519,12 @@ static void _render_page_span(
 		uint8_t page_last_bit = (page == last_page) ? last_bit : 7;
 	    uint8_t page_mask = (uint8_t)(0xFFu << page_first_bit)
 		                    & (uint8_t)(0xFFu >> (7u - page_last_bit));
-		uint8_t *row_start = &frame_buffer[page][x];
-
-		if (_render_invert) {
-			for (uint8_t i = 0; i < x_len; ++i)
-				row_start[i] ^= page_mask;
-		} else {
-			for (uint8_t i = 0; i < x_len; ++i)
-				row_start[i] |= page_mask;
-		}
+		_render_page_mask(page, x, x_len, page_mask);
 	}
 }
 
 
-void ssd1306_render_horLine_with_thickness(
+void ssd1306_render_horLine_thick(
 	uint8_t y, uint8_t x_min, uint8_t x_max, uint8_t thickness
 ) {
     // Validate coordinates
@@ -533,20 +542,16 @@ void ssd1306_render_horLine_with_thickness(
 }
 
 void ssd1306_render_horLine(uint8_t y, uint8_t x_min, uint8_t x_max) {
+	// Validate
 	if (y >= SSD1306_H || x_min >= SSD1306_W) return;
+
+	// Clamp
 	uint16_t x_end = (x_max >= SSD1306_W) ? SSD1306_W : ((uint16_t)x_max + 1u);
 	uint8_t x_len = x_end > x_min ? (uint8_t)(x_end - x_min) : 0;
+
 	uint8_t page = y >> 3;
 	uint8_t mask = (uint8_t)(1u << (y & 7u));
-	uint8_t *row_start = &frame_buffer[page][x_min];
-
-	if (_render_invert) {
-		for (uint8_t i = 0; i < x_len; ++i)
-			row_start[i] ^= mask;
-	} else {
-		for (uint8_t i = 0; i < x_len; ++i)
-			row_start[i] |= mask;
-	}
+	_render_page_mask(page, x_min, x_len, mask);
 }
 
 void ssd1306_render_verLine(
@@ -570,8 +575,8 @@ void ssd1306_render_rect_fill(uint8_t x, uint8_t y, uint8_t width, uint8_t heigh
 	if (x >= SSD1306_W || y >= SSD1306_H) return;
 	uint16_t x_end = MIN((uint16_t)x + width, SSD1306_W - 1u);
 	uint16_t y_end = MIN((uint16_t)y + height, SSD1306_H - 1u);
-	for (uint16_t x_pos = x; x_pos <= x_end; ++x_pos)
-		ssd1306_render_verLine((uint8_t)x_pos, y, (uint8_t)y_end, 1);
+	uint8_t x_len = (uint8_t)(x_end - x + 1u);
+	_render_page_span(y, (uint8_t)y_end, x, x_len);
 }
 
 void ssd1306_render_rect(uint8_t x, uint8_t y, uint8_t width, uint8_t height) {
@@ -606,34 +611,29 @@ void ssd1306_render_line(T_Point p0, T_Point p1, uint8_t thickness) {
 
 	uint8_t radius = thickness >> 1; 		// thickness/2 via bit shift
 
-	while (1) {
-		// Draw the pixel(s)
-		if (thickness == 1) {
-			// Fast path for single-pixel
-			uint8_t page = p0.y >> 3;
-			uint8_t mask = (uint8_t)(1u << (p0.y & 7u));
-            if (_render_invert)
-				frame_buffer[page][p0.x] ^= mask;
-			else
-				frame_buffer[page][p0.x] |= mask;
-		} else {
+	if (thickness == 1) {
+		while (1) {
+			ssd1306_render_pixel_fast(p0.x, p0.y);
+			if (p0.x == p1.x && p0.y == p1.y) break;
+			e2 = err << 1;
+			if (e2 >= dy) { err += dy; p0.x += sx; }
+			if (e2 <= dx) { err += dx; p0.y += sy; }
+		}
+	} else {
+		while (1) {
 			// Calculate bounds (branchless min/max)
-			uint8_t x_start = p0.x > radius ? p0.x - radius : 0;
-			uint8_t y_start = p0.y > radius ? p0.y - radius : 0;
+			uint8_t x_start = SUB_IF_GREATER(p0.x, radius, 0);
+			uint8_t y_start = SUB_IF_GREATER(p0.y, radius, 0);
 			uint16_t x_stop = (uint16_t)p0.x + radius + 1u;
 			uint16_t y_stop = (uint16_t)p0.y + radius + 1u;
+			_render_page_span(y_start, (uint8_t)(MIN(y_stop, SSD1306_H) - 1u),
+							x_start, (uint8_t)(MIN(x_stop, SSD1306_W) - x_start));
 
-			if (x_stop > SSD1306_W) x_stop = SSD1306_W;
-			if (y_stop > SSD1306_H) y_stop = SSD1306_H;
-			_render_page_span(y_start, (uint8_t)(y_stop - 1u),
-			                  x_start, (uint8_t)(x_stop - x_start));
+			if (p0.x == p1.x && p0.y == p1.y) break;
+			e2 = err << 1;
+			if (e2 >= dy) { err += dy; p0.x += sx; }
+			if (e2 <= dx) { err += dx; p0.y += sy; }
 		}
-
-		// Bresenham Advance
-		if (p0.x == p1.x && p0.y == p1.y) break;
-		e2 = err << 1; // e2 = 2*err via bit shift
-		if (e2 >= dy) { err += dy; p0.x += sx; }
-		if (e2 <= dx) { err += dx; p0.y += sy; }
 	}
 }
 
