@@ -29,9 +29,6 @@
 
 #include "ch32fun.h"
 #include <stdlib.h>
-
-#define SSD1306_128X64
-
 #include <stdint.h>
 #include <string.h>
 
@@ -46,7 +43,9 @@
 	(((value_a) > (value_b)) ? ((value_a) - (value_b)) : (fallback))
 #endif
 
-#include "word_font.h"
+#define SSD1306_128X64
+
+#include "../word_font.h"
 
 // comfortable packet size for this OLED
 #define SSD1306_PSZ 32

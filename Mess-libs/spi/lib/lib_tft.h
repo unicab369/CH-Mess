@@ -1,7 +1,7 @@
 // modified from https://github.com/adafruit/Adafruit-GFX-Library
 
 #include "ch32fun.h"
-#include "font6x8.h"
+#include "../../word_font.h"
 
 #define ST7735_W    160
 
@@ -23,10 +23,15 @@ void TFT_SEND_PIXEL(uint16_t color);
 //###########################################
 
 uint16_t _tft_frame[ST7735_W] = {0};
+static uint16_t _tft_background_color = 0x0000u;
+
+void tft_set_background(uint16_t color) {
+	_tft_background_color = color;
+}
 
 //# draw text
-void tft_print(const char* str, uint8_t x, uint8_t y, uint16_t color, uint16_t bg_color) {
-    uint8_t font_width = 6, font_height = 8;
+void tft_print(const char* str, uint8_t x, uint8_t y, uint16_t color) {
+	uint8_t font_width = font_8x8.width, font_height = font_8x8.height;
     uint16_t current_x = x, current_y = y;
 
     TFT_CS_LOW();
@@ -34,13 +39,14 @@ void tft_print(const char* str, uint8_t x, uint8_t y, uint16_t color, uint16_t b
     while (*str) {
         char c = *str++;
         uint16_t len = 0;
-        const char* glyph = &font6x8[(c-32) * font_width];
+		const unsigned char* glyph = font_8x8.data + (c - 32) * font_width * font_height;
 
-        for (uint8_t y = font_height - 1; y < font_height; y--) {
-            uint8_t mask = 0x01 << y;
+		for (uint8_t glyph_y = 0; glyph_y < font_height; ++glyph_y) {
+			uint8_t row = glyph[glyph_y];
 
-            for (uint8_t x = 0; x < font_width; x++) {
-                _tft_frame[len++] = (glyph[x] & mask) ? color : bg_color;
+			for (uint8_t glyph_x = 0; glyph_x < font_width; ++glyph_x) {
+				uint8_t mask = 0x80u >> glyph_x;
+				_tft_frame[len++] = (row & mask) ? color : _tft_background_color;
             }
         }
 
