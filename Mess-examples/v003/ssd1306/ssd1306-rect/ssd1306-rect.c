@@ -7,7 +7,7 @@
 #include "../../../../Mess-libs/i2c/lib_i2c.h"
 
 #define BENCH_RUNS 500u
-#define BENCH_ROUNDS 5u
+#define BENCH_ROUNDS 20u
 #define RECT_WIDTH 32u
 #define RECT_HEIGHT 24u
 #define RECT_AREA_WIDTH (RECT_WIDTH - 1u)
@@ -69,9 +69,8 @@ int main(void) {
 	}
 
 	printf("SSD1306 rectangle benchmark\n");
-	printf("%u rectangles/round, %u rounds, %ux%u\n",
-		(unsigned)BENCH_RUNS, (unsigned)BENCH_ROUNDS,
-		(unsigned)RECT_WIDTH, (unsigned)RECT_HEIGHT);
+	printf("%u rectangles/round, %u rounds, %ux%u\n", (unsigned)BENCH_RUNS, (unsigned)BENCH_ROUNDS,
+													(unsigned)RECT_WIDTH, (unsigned)RECT_HEIGHT);
 	printf("outline ssd1306_render_rect:      %lu SysTick ticks/rectangle\n",
 		(unsigned long)(render_ticks / (BENCH_RUNS * BENCH_ROUNDS)));
 	printf("filled ssd1306_render_rect:       %lu SysTick ticks/rectangle\n",

@@ -99,9 +99,9 @@ int main(void) {
 	printf("%u calls/round, %u rounds, radius %u\n",
 		(unsigned)BENCH_RUNS, (unsigned)BENCH_ROUNDS,
 		(unsigned)CIRCLE_RADIUS);
-	printf("outline ssd1306_render_circle:      %lu SysTick ticks/circle\n",
+	printf("ssd1306_render_circle:        %lu SysTick ticks/circle\n",
 		(unsigned long)(render_outline_ticks / (BENCH_RUNS * BENCH_ROUNDS)));
-	printf("filled ssd1306_render_circle:       %lu SysTick ticks/circle\n",
+	printf("ssd1306_render_circle_filled: %lu SysTick ticks/circle\n",
 		(unsigned long)(render_filled_ticks / (BENCH_RUNS * BENCH_ROUNDS)));
 	printf("ssd1306_render_ring:  %lu SysTick ticks/ring\n",
 		(unsigned long)(render_ring_ticks / (BENCH_RUNS * BENCH_ROUNDS)));

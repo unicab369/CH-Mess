@@ -497,6 +497,7 @@ static inline void _render_page_mask(
 	uint8_t page, uint8_t x, uint8_t x_len, uint8_t page_mask
 ) {
 	uint8_t *row_start = &frame_buffer[page][x];
+
 	for (uint8_t i = 0; i < x_len; ++i) {
 		if (_render_invert)
 			row_start[i] ^= page_mask;
@@ -545,7 +546,7 @@ void ssd1306_render_horLine(uint8_t y, uint8_t x_min, uint8_t x_max) {
 	// Validate
 	if (y >= SSD1306_H || x_min >= SSD1306_W) return;
 
-	// Clamp
+	// Clamp the inclusive rectangle endpoints to the display bounds.
 	uint16_t x_end = (x_max >= SSD1306_W) ? SSD1306_W : ((uint16_t)x_max + 1u);
 	uint8_t x_len = x_end > x_min ? (uint8_t)(x_end - x_min) : 0;
 
@@ -586,12 +587,16 @@ void ssd1306_render_rect(uint8_t x, uint8_t y, uint8_t width, uint8_t height) {
 	// Clamp
 	uint16_t x_end = MIN((uint16_t)x + width, SSD1306_W - 1u);
 	uint16_t y_end = MIN((uint16_t)y + height, SSD1306_H - 1u);
-	ssd1306_render_horLine(y, x, (uint8_t)x_end);
-	ssd1306_render_horLine((uint8_t)y_end, x, (uint8_t)x_end);
+
+	// Draw the top and bottom edges
+	uint8_t x_len = (uint8_t)(x_end - x + 1u);
+	_render_page_mask(y >> 3, x, x_len, (uint8_t)(1u << (y & 7u)));
+	_render_page_mask((uint8_t)y_end >> 3, x, x_len, (uint8_t)(1u << (y_end & 7u)));
 
 	if (y_end > y + 1u) {
-		ssd1306_render_verLine(x, y + 1u, (uint8_t)(y_end - 1u), 1);
-		ssd1306_render_verLine((uint8_t)x_end, y + 1u, (uint8_t)(y_end - 1u), 1);
+		// Fill the side edges across their page spans, excluding the corners.
+		_render_page_span(y + 1u, (uint8_t)(y_end - 1u), x, 1u);
+		_render_page_span(y + 1u, (uint8_t)(y_end - 1u), (uint8_t)x_end, 1u);
 	}
 }
 
@@ -755,9 +760,9 @@ void ssd1306_render_circle(
         uint8_t y_bottom 	= p0.y + y;
 
 		if (fill) {
-            // Draw filled horizontal lines (top and bottom halves)
-            ssd1306_render_horLine(y_top, x_start, x_end);     // Top half
-            ssd1306_render_horLine(y_bottom, x_start, x_end);  // Bottom half
+			// Fill the circle with vertical spans across the framebuffer pages.
+			ssd1306_render_verLine(x_start, y_top, y_bottom, 1);
+			ssd1306_render_verLine(x_end, y_top, y_bottom, 1);
 		} else {
 			// Plot the two endpoints of each horizontal span.
 			uint8_t top_page = y_top >> 3;
