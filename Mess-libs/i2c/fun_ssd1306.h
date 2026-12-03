@@ -321,10 +321,11 @@ void ssd1306_render_str_line(
 // SSD1306 8x8 build flash: ssd1306_drawstr 2816 bytes.
 // SSD1306 8x8 build flash: ssd1306_render_str 2812 bytes.
 void ssd1306_render_str(
-	const char *str, const font_t *font, uint8_t x, uint8_t y,
-	uint8_t spacing, orientation_t orientation
+	const char *str, const font_t *font,
+	uint8_t x, uint8_t y, orientation_t orientation
 ) {
 	if (!str || !font || orientation > TEXT_ORIENTATION_270) return;
+	uint8_t spacing = font->spacing;
 	uint8_t glyph_stride = font->row_major ? font->height : font->width;
 	uint32_t text_width = 0;
 	for (const char *c = str; *c; ++c)
@@ -375,10 +376,11 @@ void ssd1306_render_str(
 // | ssd1306_render_str_scaled | 2,872 bytes |
 
 void ssd1306_render_str_scaled(
-	const char *str, const font_t *font, uint8_t x, uint8_t y,
-	uint8_t scale, uint8_t spacing
+	const char *str, const font_t *font,
+	uint8_t x, uint8_t y, uint8_t scale
 ) {
-	if (!scale || y >= SSD1306_H) return;
+	if (!str || !font || !scale || y >= SSD1306_H) return;
+	uint8_t spacing = font->spacing;
 	uint8_t stride = font->row_major ? font->height : font->width;
 	uint32_t cursor = x;
 

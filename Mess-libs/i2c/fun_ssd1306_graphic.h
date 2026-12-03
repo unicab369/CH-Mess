@@ -417,7 +417,7 @@ uint8_t ssd1306_render_plot_layout(T_SSD1306_Plot *plot) {
 		int16_t label_x = (int16_t)right - (int16_t)label_width;
 		uint8_t label_y = SUB_IF_GREATER(bottom, font_7x5.height + 1u, 0);
 		ssd1306_render_str(h_label, &font_7x5, (uint8_t)MAX(label_x + 1, 0),
-							label_y, 1, TEXT_ORIENTATION_0);
+							label_y, TEXT_ORIENTATION_0);
 	}
 
 	if (v_label) {
@@ -433,8 +433,8 @@ uint8_t ssd1306_render_plot_layout(T_SSD1306_Plot *plot) {
 			label_x + font_7x5.height <= SSD1306_W &&
 			label_y + label_height <= SSD1306_H
 		) {
-			ssd1306_render_str(v_label, &font_7x5, (uint8_t)label_x, (uint8_t)label_y,
-								1, TEXT_ORIENTATION_90);
+			ssd1306_render_str(v_label, &font_7x5, (uint8_t)label_x,
+							(uint8_t)label_y, TEXT_ORIENTATION_90);
 		}
 	}
 	ssd1306_render_horLine(bottom, plot->origin_x, right);
