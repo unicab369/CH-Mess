@@ -113,26 +113,6 @@ int main(void) {
 			break;
 		}
 		case 7: {
-			uint32_t triangle_ticks = 0;
-			int16_t center_x = ST7735_WIDTH / 2;
-			int16_t center_y = ST7735_HEIGHT / 2;
-			int16_t triangle_x[3], triangle_y[3];
-			for (int16_t size = 1; size <= ST7735_HEIGHT / 2 - 3; ++size) {
-				triangle_x[0] = center_x;
-				triangle_y[0] = center_y - size;
-				triangle_x[1] = center_x - size;
-				triangle_y[1] = center_y + size;
-				triangle_x[2] = center_x + size;
-				triangle_y[2] = center_y + size;
-				start_ticks = funSysTick32();
-				tft_draw_poly(triangle_x, triangle_y, 3, ST_RED, 1);
-				triangle_ticks += (uint32_t)(funSysTick32() - start_ticks);
-				Delay_Ms(3);
-			}
-			printf("growing triangle: \t%lu SysTick ticks\n", triangle_ticks);
-			break;
-		}
-		case 8: {
 			uint32_t poly2_ticks = 0;
 			int16_t center_x = ST7735_WIDTH / 2;
 			int16_t center_y = ST7735_HEIGHT / 2;
@@ -141,14 +121,14 @@ int main(void) {
 				triangle[1] = (Point16_t){ center_x - size, center_y + size };
 				triangle[2] = (Point16_t){ center_x + size, center_y + size };
 				start_ticks = funSysTick32();
-				tft_draw_poly2(triangle, 3, ST_YELLOW, 1);
+				tft_draw_poly(triangle, 3, ST_YELLOW, 1);
 				poly2_ticks += (uint32_t)(funSysTick32() - start_ticks);
 				Delay_Ms(3);
 			}
-			printf("growing poly2 triangle: %lu SysTick ticks\n", poly2_ticks);
+			printf("growing poly: \t\t%lu SysTick ticks\n", poly2_ticks);
 			break;
 		}
-		case 9: {
+		case 8: {
 			uint32_t solid_poly_ticks = 0;
 			int16_t center_x = ST7735_WIDTH / 2;
 			int16_t center_y = ST7735_HEIGHT / 2;
@@ -161,10 +141,10 @@ int main(void) {
 				solid_poly_ticks += (uint32_t)(funSysTick32() - start_ticks);
 				Delay_Ms(2);
 			}
-			printf("growing solid poly2: %lu SysTick ticks\n", solid_poly_ticks);
+			printf("growing solid poly2: \t%lu SysTick ticks\n", solid_poly_ticks);
 			break;
 		}
-		case 10: {
+		case 9: {
 			uint32_t circle_ticks = 0;
 			Point16_t center = { ST7735_WIDTH / 2, ST7735_HEIGHT / 2 };
 			for (uint8_t radius = 1; radius <= ST7735_HEIGHT / 2 - 4; ++radius) {
@@ -173,10 +153,10 @@ int main(void) {
 				circle_ticks += (uint32_t)(funSysTick32() - start_ticks);
 				Delay_Ms(2);
 			}
-			printf("growing circle: %lu SysTick ticks\n", circle_ticks);
+			printf("growing circle: \t%lu SysTick ticks\n", circle_ticks);
 			break;
 		}
-		case 11: {
+		case 10: {
 			uint32_t filled_circle_ticks = 0;
 			Point16_t center = { ST7735_WIDTH / 2, ST7735_HEIGHT / 2 };
 			for (uint8_t radius = 1; radius <= ST7735_HEIGHT / 2 - 4; ++radius) {
@@ -185,7 +165,7 @@ int main(void) {
 				filled_circle_ticks += (uint32_t)(funSysTick32() - start_ticks);
 				Delay_Ms(2);
 			}
-			printf("growing filled circle: %lu SysTick ticks\n", filled_circle_ticks);
+			printf("growing filled circle: \t%lu SysTick ticks\n", filled_circle_ticks);
 			break;
 		}
 		default:
@@ -194,7 +174,7 @@ int main(void) {
 			break;
 		}
 
-		drawing = drawing == 12u ? 1u : drawing + 1u;
+		drawing = drawing == 11u ? 1u : drawing + 1u;
 		Delay_Ms(500);
 	}
 }

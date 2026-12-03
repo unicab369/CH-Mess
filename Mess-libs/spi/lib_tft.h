@@ -5,6 +5,11 @@
 
 #define ST7735_W    160
 
+typedef struct {
+	int16_t x;
+	int16_t y;
+} Point16_t;
+
 //###########################################
 //# INTERFACES
 //###########################################
@@ -205,33 +210,8 @@ void tft_draw_rect(
 }
 
 
-typedef struct {
-    int16_t x; // X-coordinate
-    int16_t y; // Y-coordinate
-} Point16_t;
-
 //# draw polygon
-static void tft_draw_poly(
-    const int16_t* vertices_x, // Array of x-coordinates of vertices
-    const int16_t* vertices_y, // Array of y-coordinates of vertices
-    uint16_t num_vertices,     // Number of vertices in the polygon
-    uint16_t color,            // Color of the polygon edges
-    uint8_t width              // Width of the edges
-) {
-    if (num_vertices < 3) return; // A polygon must have at least 3 vertices
-
-    for (uint16_t i = 0; i < num_vertices; i++) {
-        int16_t x0 = vertices_x[i];
-        int16_t y0 = vertices_y[i];
-        int16_t x1 = vertices_x[(i + 1) % num_vertices]; // Wrap around to connect last vertex to first
-        int16_t y1 = vertices_y[(i + 1) % num_vertices];
-
-        tft_draw_line(x0, y0, x1, y1, color, width); // Draw edge with specified width
-    }
-}
-
-//# draw polygon
-static void tft_draw_poly2(
+void tft_draw_poly(
     const Point16_t* vertices, uint16_t num_vertices,
     uint16_t color, uint8_t width
 ) {
@@ -240,8 +220,7 @@ static void tft_draw_poly2(
     for (uint16_t i = 0; i < num_vertices; i++) {
         Point16_t p0 = vertices[i];
         Point16_t p1 = vertices[(i + 1) % num_vertices]; // Wrap around to connect last vertex to first
-
-        tft_draw_line(p0.x, p0.y, p1.x, p1.y, color, width); // Draw edge with specified width
+        tft_draw_line(p0.x, p0.y, p1.x, p1.y, color, width);
     }
 }
 
@@ -305,7 +284,7 @@ static void tft_draw_solid_poly(
 
     // Optionally draw the edges
     if (edge_width > 0) {
-        tft_draw_poly2(vertices, num_vertices, edge_color, edge_width); // Draw edges with specified width
+        tft_draw_poly(vertices, num_vertices, edge_color, edge_width); // Draw edges with specified width
     }
 }
 
@@ -400,7 +379,7 @@ static void tft_draw_solid_poly2(
 
     // Optionally draw the edges
     if (edge_width > 0) {
-        tft_draw_poly2(vertices, num_vertices, edge_color, edge_width); // Draw edges with specified width
+        tft_draw_poly(vertices, num_vertices, edge_color, edge_width); // Draw edges with specified width
     }
 }
 
