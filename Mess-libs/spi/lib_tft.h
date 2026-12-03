@@ -75,7 +75,8 @@ void tft_fill_rect(
     TFT_CS_LOW();
     TFT_SET_WINDOW(x, y, x + width - 1, y + height - 1);
 
-    for (uint16_t i = 0; i < width; i++) _tft_frame[i] = color;
+    for (uint16_t i = 0; i < width; i++)
+        _tft_frame[i] = color;
 
     while(height-- > 0) {
         TFT_SEND_BUFF16(_tft_frame, width);
@@ -85,24 +86,13 @@ void tft_fill_rect(
 }
 
 
-// render vertical line - draw with CS controls
+// render vertical line
 void tft_render_vLine(
     int16_t x, int16_t y, int16_t len, uint16_t color
 ) {
     for (int16_t i = 0; i < len; i++)
         _tft_frame[i] = color;
     TFT_SET_WINDOW(x, y, x, y + len - 1);
-    TFT_SEND_BUFF16(_tft_frame, len);
-}
-
-
-// render horizontal line - draw with CS controls
-static void tft_render_hLine(
-    int16_t x, int16_t y, int16_t len, uint16_t color
-) {
-    for (int16_t i = 0; i < len; i++)
-        _tft_frame[i] = color;
-    TFT_SET_WINDOW(x, y, x + len - 1, y);
     TFT_SEND_BUFF16(_tft_frame, len);
 }
 
@@ -113,6 +103,16 @@ void tft_draw_vLine(int16_t x, int16_t y, int16_t len, uint16_t color) {
 	TFT_CS_HIGH();
 }
 
+// render horizontal line
+static void tft_render_hLine(
+    int16_t x, int16_t y, int16_t len, uint16_t color
+) {
+    for (int16_t i = 0; i < len; i++)
+        _tft_frame[i] = color;
+    TFT_SET_WINDOW(x, y, x + len - 1, y);
+    TFT_SEND_BUFF16(_tft_frame, len);
+}
+
 void tft_draw_hLine(int16_t x, int16_t y, int16_t len, uint16_t color) {
 	if (len <= 0) return;
 	TFT_CS_LOW();
@@ -120,13 +120,12 @@ void tft_draw_hLine(int16_t x, int16_t y, int16_t len, uint16_t color) {
 	TFT_CS_HIGH();
 }
 
-// render pixel - draw with CS controls
-void tft_render_pixel(uint16_t x, uint16_t y, uint16_t color) {
+// render pixel
+static inline void tft_render_pixel(uint16_t x, uint16_t y, uint16_t color) {
     TFT_SET_WINDOW(x, y, x, y);
     TFT_SEND_PIXEL(color);
 }
 
-//# draw pixel
 void tft_draw_pixel(uint16_t x, uint16_t y, uint16_t color) {
     TFT_CS_LOW();
     tft_render_pixel(x, y, color);
@@ -137,27 +136,27 @@ void tft_draw_pixel(uint16_t x, uint16_t y, uint16_t color) {
 //# OTHER METHODS
 //###########################################
 
-#define _diff(a, b)         ((a > b) ? (a - b) : (b - a))
-#define _swap_int16(a, b)   { int16_t temp = a; a = b; b = temp; }
+#define DIFF(a, b)      ((a > b) ? (a - b) : (b - a))
+#define SWAP_16(a, b)   { int16_t temp = a; a = b; b = temp; }
 
 // draw line diagonal (use bresenham algorithm) - draw with CS controls
 void tft_render_line(
     int16_t x0, int16_t y0,
     int16_t x1, int16_t y1, uint16_t color, uint8_t width
 ) {
-    uint8_t steep = _diff(y1, y0) > _diff(x1, x0);
+    uint8_t steep = DIFF(y1, y0) > DIFF(x1, x0);
     if (steep) {
-        _swap_int16(x0, y0);
-        _swap_int16(x1, y1);
+        SWAP_16(x0, y0);
+        SWAP_16(x1, y1);
     }
 
     if (x0 > x1) {
-        _swap_int16(x0, x1);
-        _swap_int16(y0, y1);
+        SWAP_16(x0, x1);
+        SWAP_16(y0, y1);
     }
 
     int16_t dx   = x1 - x0;
-    int16_t dy   = _diff(y1, y0);
+    int16_t dy   = DIFF(y1, y0);
     int16_t err  = dx >> 1;
     int16_t step = (y0 < y1) ? 1 : -1;
 
@@ -177,17 +176,16 @@ void tft_render_line(
     }
 }
 
-//# draw line
 void tft_draw_line(
     int16_t x0, int16_t y0, int16_t x1, int16_t y1,
     uint16_t color, uint8_t width
 ) {
     TFT_CS_LOW();
     if (x0 == x1) {
-        if (y0 > y1) _swap_int16(y0, y1);
+        if (y0 > y1) SWAP_16(y0, y1);
         tft_render_vLine(x0, y0, y1 - y0 + 1, color);
     } else if (y0 == y1) {
-        if (x0 > x1) _swap_int16(x0, x1);
+        if (x0 > x1) SWAP_16(x0, x1);
         tft_render_hLine(x0, y0, x1 - x0 + 1, color);
     } else {
         tft_render_line(x0, y0, x1, y1, color, width);
@@ -195,8 +193,6 @@ void tft_draw_line(
     TFT_CS_HIGH();
 }
 
-
-//# draw rectangle
 void tft_draw_rect(
     uint16_t x, uint16_t y,
     uint16_t width, uint16_t height, uint16_t color
