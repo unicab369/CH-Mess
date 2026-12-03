@@ -92,7 +92,7 @@ int main(void) {
 		uint8_t last_page = (y_end - 1u) >> 3;
 
 		// Clear only the centered square used by the cube animation.
-	for (uint8_t page = first_page; page <= last_page; ++page)
+		for (uint8_t page = first_page; page <= last_page; ++page)
 			memset(&frame_buffer[page][x_start], 0, draw_size);
 
 		for (uint8_t i = 0; i < 8; ++i) {

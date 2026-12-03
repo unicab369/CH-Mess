@@ -1,13 +1,10 @@
 // MIT License
-
-// Copyright (c) 2026 unicab369
+// 2026 unicab369
 // The original code was code was from E. Brombaugh ssd1306 implementation in ch32fun
-// but I removed and add different methods which speed up the rendering at the cost
-// of a little more Flash
-/*
- * Single-File-Header for using SPI OLED
- * 05-05-2023 E. Brombaugh
- */
+// removed and add methods which speed up the rendering at the cost of more Flash
+
+// Single-File-Header for using SPI OLED
+// 05-05-2023 E. Brombaugh
 
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -15,7 +12,6 @@
 // to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
 // copies of the Software, and to permit persons to whom the Software is
 // furnished to do so, subject to the following conditions:
-
 // The above copyright notice and this permission notice shall be included in all
 // copies or substantial portions of the Software.
 
