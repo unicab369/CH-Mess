@@ -654,7 +654,7 @@ void ssd1306_render_poly(T_Point *pts, uint8_t num_pts, uint8_t thickness) {
 }
 
 //! optimized: compute filled polygon
-void ssd1306_render_solid_poly(T_Point *pts, uint8_t num_pts) {
+void ssd1306_render_poly_filled(T_Point *pts, uint8_t num_pts) {
     // ===== [1] EDGE EXTRACTION =====
     struct Edge {
         uint8_t y_start, y_end;

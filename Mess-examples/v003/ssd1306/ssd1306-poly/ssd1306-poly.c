@@ -15,6 +15,14 @@
 #define PIE_START_ANGLE 0
 #define PIE_END_ANGLE 230
 #define POLY_BENCH_RUNS 10u
+#define LINE_BENCH_RUNS 50u
+#define THICK_LINE_WIDTH 3u
+#define SPAN_LENGTH 96u
+#define RECT_RUNS 100u
+#define RECT_WIDTH 32u
+#define RECT_HEIGHT 24u
+#define RECT_AREA_WIDTH (RECT_WIDTH - 1u)
+#define RECT_AREA_HEIGHT (RECT_HEIGHT - 1u)
 #define SSD1306_SHARED_FRAME_BUFFER
 
 i2c_device_t display = {
@@ -35,6 +43,12 @@ uint8_t SSD1306_DATA(uint8_t *data, int length) {
 	return i2c_write_raw(&display, data, (size_t)length);
 }
 
+static const T_Point line_points[] = {
+	{ 4, 4 }, { 123, 4 }, { 4, 10 }, { 4, 59 }, { 4, 16 }, { 123, 32 },
+	{ 4, 59 }, { 45, 4 }, { 4, 59 }, { 123, 59 }, { 64, 4 }, { 91, 59 },
+};
+#define LINE_COUNT (sizeof(line_points) / (2u * sizeof(line_points[0])))
+
 static T_Point star[] = {
 	{ 64, 5 }, { 78, 25 }, { 102, 25 }, { 83, 40 }, { 90, 59 },
 	{ 64, 47 }, { 38, 59 }, { 45, 40 }, { 26, 25 }, { 50, 25 }
@@ -50,11 +64,11 @@ static void draw_poly_examples(void) {
 	T_Point quad[] = { {6, 24}, {18, 24}, {22, 34}, {2, 34} };
 	T_Point hourglass[] = { {6, 38}, {18, 38}, {6, 52}, {18, 52} };
 
-	ssd1306_render_solid_poly(zigzag, 5);
+	ssd1306_render_poly_filled(zigzag, 5);
 	ssd1306_render_poly(zigzag_outline, 5, 1);
-	ssd1306_render_solid_poly(demo_star, 10);
-	ssd1306_render_solid_poly(quad, 4);
-	ssd1306_render_solid_poly(hourglass, 4);
+	ssd1306_render_poly_filled(demo_star, 10);
+	ssd1306_render_poly_filled(quad, 4);
+	ssd1306_render_poly_filled(hourglass, 4);
 	ssd1306_render_rect(84, 0, 15, 5);
 	ssd1306_render_rect(84, 7, 15, 5);
 	ssd1306_render_rect_fill(84, 14, 15, 5);
@@ -72,6 +86,85 @@ int main(void) {
 	ssd1306_setup(0x8F);
 
 	uint32_t render_ticks = 0;
+	// Benchmark thin line rendering.
+	for (uint32_t round = 0; round < BENCH_ROUNDS; ++round) {
+		memset(frame_buffer, 0, sizeof(frame_buffer));
+		uint32_t start = funSysTick32();
+		for (uint32_t run = 0; run < LINE_BENCH_RUNS; ++run)
+			for (uint8_t line = 0; line < LINE_COUNT; ++line)
+				ssd1306_render_line(line_points[line * 2u], line_points[line * 2u + 1u], 1);
+		render_ticks += (uint32_t)(funSysTick32() - start);
+	}
+	printf("ssd1306_render_line:\t\t\t%lu SysTick ticks/line\n",
+		(unsigned long)(render_ticks / (LINE_COUNT * LINE_BENCH_RUNS * BENCH_ROUNDS)));
+	render_ticks = 0;
+
+	// Benchmark thick line rendering.
+	for (uint32_t round = 0; round < BENCH_ROUNDS; ++round) {
+		memset(frame_buffer, 0, sizeof(frame_buffer));
+		uint32_t start = funSysTick32();
+		for (uint32_t run = 0; run < LINE_BENCH_RUNS; ++run)
+			for (uint8_t line = 0; line < LINE_COUNT; ++line)
+				ssd1306_render_line(line_points[line * 2u], line_points[line * 2u + 1u], THICK_LINE_WIDTH);
+		render_ticks += (uint32_t)(funSysTick32() - start);
+	}
+	printf("ssd1306_render_line thick:\t\t%lu SysTick ticks/line\n",
+		(unsigned long)(render_ticks / (LINE_COUNT * LINE_BENCH_RUNS * BENCH_ROUNDS)));
+	render_ticks = 0;
+
+	// Benchmark outline rectangle rendering.
+	for (uint32_t round = 0; round < BENCH_ROUNDS; ++round) {
+		memset(frame_buffer, 0, sizeof(frame_buffer));
+		uint32_t start = funSysTick32();
+		for (uint32_t i = 0; i < RECT_RUNS; ++i) {
+			uint8_t x = (uint8_t)(2u + ((i * 17u) % (SSD1306_W - RECT_WIDTH - 4u)));
+			uint8_t y = (uint8_t)(2u + ((i * 7u) % (SSD1306_H - RECT_HEIGHT - 4u)));
+			ssd1306_render_rect(x, y, RECT_AREA_WIDTH, RECT_AREA_HEIGHT);
+		}
+		render_ticks += (uint32_t)(funSysTick32() - start);
+	}
+	printf("ssd1306_render_rect:\t\t\t%lu SysTick ticks/rectangle\n",
+		(unsigned long)(render_ticks / (RECT_RUNS * BENCH_ROUNDS)));
+	render_ticks = 0;
+
+	// Benchmark filled rectangle rendering.
+	for (uint32_t round = 0; round < BENCH_ROUNDS; ++round) {
+		memset(frame_buffer, 0, sizeof(frame_buffer));
+		uint32_t start = funSysTick32();
+		for (uint32_t i = 0; i < RECT_RUNS; ++i) {
+			uint8_t x = (uint8_t)(2u + ((i * 17u) % (SSD1306_W - RECT_WIDTH - 4u)));
+			uint8_t y = (uint8_t)(2u + ((i * 7u) % (SSD1306_H - RECT_HEIGHT - 4u)));
+			ssd1306_render_rect_fill(x, y, RECT_AREA_WIDTH, RECT_AREA_HEIGHT);
+		}
+		render_ticks += (uint32_t)(funSysTick32() - start);
+	}
+	printf("ssd1306_render_rect_fill:\t\t%lu SysTick ticks/rectangle\n",
+		(unsigned long)(render_ticks / (RECT_RUNS * BENCH_ROUNDS)));
+
+	// Benchmark outline polygon rendering.
+	for (uint32_t round = 0; round < BENCH_ROUNDS; ++round) {
+		memset(frame_buffer, 0, sizeof(frame_buffer));
+		uint32_t start = funSysTick32();
+		for (uint32_t run = 0; run < POLY_BENCH_RUNS; ++run)
+			ssd1306_render_poly(star, 10, 1);
+		render_ticks += (uint32_t)(funSysTick32() - start);
+	}
+	printf("ssd1306_render_poly:\t\t\t%lu SysTick ticks/star\n",
+		(unsigned long)(render_ticks / (POLY_BENCH_RUNS * BENCH_ROUNDS)));
+	render_ticks = 0;
+
+	// Benchmark filled polygon rendering.
+	for (uint32_t round = 0; round < BENCH_ROUNDS; ++round) {
+		memset(frame_buffer, 0, sizeof(frame_buffer));
+		uint32_t start = funSysTick32();
+		for (uint32_t run = 0; run < POLY_BENCH_RUNS; ++run)
+			ssd1306_render_poly_filled(star, 10);
+		render_ticks += (uint32_t)(funSysTick32() - start);
+	}
+	printf("ssd1306_render_poly_filled:\t\t%lu SysTick ticks/star\n",
+		(unsigned long)(render_ticks / (POLY_BENCH_RUNS * BENCH_ROUNDS)));
+	render_ticks = 0;
+
 	// Benchmark outline circle rendering.
 	for (uint32_t round = 0; round < BENCH_ROUNDS; ++round) {
 		memset(frame_buffer, 0, sizeof(frame_buffer));
@@ -83,9 +176,8 @@ int main(void) {
 		}
 		render_ticks += (uint32_t)(funSysTick32() - start);
 	}
-	printf("SSD1306 circle benchmark: %u calls/round, %u rounds, radius %u\n",
-		(unsigned)BENCH_RUNS, (unsigned)BENCH_ROUNDS, (unsigned)CIRCLE_RADIUS);
-	printf("ssd1306_render_circle:\t\t\t%lu SysTick ticks/circle\n",
+
+	printf("\nssd1306_render_circle:\t\t\t%lu SysTick ticks/circle\n",
 		(unsigned long)(render_ticks / (BENCH_RUNS * BENCH_ROUNDS)));
 	render_ticks = 0;
 
@@ -146,30 +238,39 @@ int main(void) {
 	printf("ssd1306_render_pie_fast:\t\t%lu SysTick ticks/pie\n",
 		(unsigned long)(render_ticks / (PIE_BENCH_RUNS * BENCH_ROUNDS)));
 	render_ticks = 0;
-	// Benchmark outline polygon rendering.
-	for (uint32_t round = 0; round < BENCH_ROUNDS; ++round) {
-		memset(frame_buffer, 0, sizeof(frame_buffer));
-		uint32_t start = funSysTick32();
-		for (uint32_t run = 0; run < POLY_BENCH_RUNS; ++run)
-			ssd1306_render_poly(star, 10, 1);
-		render_ticks += (uint32_t)(funSysTick32() - start);
-	}
-	printf("ssd1306_render_poly:\t\t\t%lu SysTick ticks/star\n",
-		(unsigned long)(render_ticks / (POLY_BENCH_RUNS * BENCH_ROUNDS)));
-	render_ticks = 0;
-	// Benchmark filled polygon rendering.
-	for (uint32_t round = 0; round < BENCH_ROUNDS; ++round) {
-		memset(frame_buffer, 0, sizeof(frame_buffer));
-		uint32_t start = funSysTick32();
-		for (uint32_t run = 0; run < POLY_BENCH_RUNS; ++run)
-			ssd1306_render_solid_poly(star, 10);
-		render_ticks += (uint32_t)(funSysTick32() - start);
-	}
-	printf("ssd1306_render_solid_poly:\t\t%lu SysTick ticks/star\n",
-		(unsigned long)(render_ticks / (POLY_BENCH_RUNS * BENCH_ROUNDS)));
 
 	while (1) {
-		// Display outline, filled, and ring circle samples.
+		// Display line and span samples.
+		memset(frame_buffer, 0, sizeof(frame_buffer));
+		for (uint8_t line = 0; line < LINE_COUNT; ++line)
+			ssd1306_render_line(line_points[line * 2u], line_points[line * 2u + 1u], 1);
+		ssd1306_render_line((T_Point){8, 42}, (T_Point){120, 58}, THICK_LINE_WIDTH);
+		ssd1306_render_horLine_thick(24, 16, 16 + SPAN_LENGTH - 1u, THICK_LINE_WIDTH);
+		ssd1306_render_verLine(112, 8, 8 + SPAN_LENGTH - 1u, THICK_LINE_WIDTH);
+		ssd1306_displayPages(0, SSD1306_MAX_PAGE_IDX);
+		Delay_Ms(1000);
+
+		// Switch to outline and filled rectangle samples.
+		memset(frame_buffer, 0, sizeof(frame_buffer));
+		ssd1306_render_rect(8, 8, RECT_AREA_WIDTH, RECT_AREA_HEIGHT);
+		ssd1306_render_rect_fill(52, 12, RECT_AREA_WIDTH, RECT_AREA_HEIGHT);
+		ssd1306_displayPages(0, SSD1306_MAX_PAGE_IDX);
+		Delay_Ms(1000);
+
+		// Switch to outline and mixed polygon examples.
+		memset(frame_buffer, 0, sizeof(frame_buffer));
+		draw_poly_examples();
+		ssd1306_render_poly(star, 10, 1);
+		ssd1306_displayPages(0, SSD1306_MAX_PAGE_IDX);
+		Delay_Ms(1000);
+
+		// Show the filled polygon benchmark separately.
+		memset(frame_buffer, 0, sizeof(frame_buffer));
+		ssd1306_render_poly_filled(star, 10);
+		ssd1306_displayPages(0, SSD1306_MAX_PAGE_IDX);
+		Delay_Ms(1000);
+
+		// Switch to outline, filled, and ring circle samples.
 		memset(frame_buffer, 0, sizeof(frame_buffer));
 		ssd1306_render_circle((T_Point){ 32, 16 }, CIRCLE_RADIUS, 0);
 		ssd1306_render_circle((T_Point){ 96, 16 }, CIRCLE_RADIUS, 1);
@@ -181,19 +282,6 @@ int main(void) {
 		memset(frame_buffer, 0, sizeof(frame_buffer));
 		ssd1306_render_pie_fast((T_Point){ 32, 32 }, PIE_RADIUS, PIE_START_ANGLE, PIE_END_ANGLE);
 		ssd1306_render_pie_fast((T_Point){ 96, 32 }, PIE_RADIUS, PIE_START_ANGLE, PIE_END_ANGLE);
-		ssd1306_displayPages(0, SSD1306_MAX_PAGE_IDX);
-		Delay_Ms(1000);
-
-		// Switch to polygon examples.
-		memset(frame_buffer, 0, sizeof(frame_buffer));
-		draw_poly_examples();
-		ssd1306_displayPages(0, SSD1306_MAX_PAGE_IDX);
-		Delay_Ms(1000);
-
-		// Switch to the filled and outline benchmark stars.
-		memset(frame_buffer, 0, sizeof(frame_buffer));
-		ssd1306_render_solid_poly(star, 10);
-		ssd1306_render_poly(star, 10, 1);
 		ssd1306_displayPages(0, SSD1306_MAX_PAGE_IDX);
 		Delay_Ms(1000);
 	}

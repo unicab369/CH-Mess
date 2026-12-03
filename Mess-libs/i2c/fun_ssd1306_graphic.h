@@ -376,7 +376,7 @@ void ssd1306_render_graph_fill(
 			{ x1, plot->y_max },
 			{ x0, plot->y_max },
 		};
-		ssd1306_render_solid_poly(segment, 4);
+		ssd1306_render_poly_filled(segment, 4);
 	}
 }
 
