@@ -24,6 +24,13 @@
 //# INTERFACES
 //###########################################
 
+#define ST7735_CASET        0x2A    // Column Address Set
+#define ST7735_RASET        0x2B    // Row Address Set
+#define ST7735_RAMWR        0x2C    // RAM Write
+
+uint8_t ST7735_XOFFSET = 0;
+uint8_t ST7735_YOFFSET = 0;
+
 uint32_t ST7735_CS_PIN = SPI_PORT_PIN_NONE;
 
 // Disable
@@ -38,12 +45,9 @@ void TFT_CS_LOW() {
     funDigitalWrite(ST7735_CS_PIN, 0);
 }
 
-#define ST7735_CASET        0x2A    // Column Address Set
-#define ST7735_RASET        0x2B    // Row Address Set
-#define ST7735_RAMWR        0x2C    // RAM Write
-
-uint8_t ST7735_XOFFSET = 0;
-uint8_t ST7735_YOFFSET = 0;
+void TFT_SEND_PIXEL(uint16_t color) {
+    SPI_CMD_DATA_16(color);
+}
 
 void TFT_SET_WINDOW(uint16_t x0, uint16_t y0, uint16_t x1, uint16_t y1) {
     SPI_CMD_8(ST7735_CASET);                // Column Address Set
@@ -54,19 +58,6 @@ void TFT_SET_WINDOW(uint16_t x0, uint16_t y0, uint16_t x1, uint16_t y1) {
     SPI_CMD_DATA_16(y1 + ST7735_YOFFSET);
     SPI_CMD_8(ST7735_RAMWR);                // Memory Write
 }
-
-void TFT_SEND_BUFF8(const uint8_t* buffer, uint16_t len) {
-    for (int i = 0; i < len; i++) SPI_CMD_DATA_8(buffer[i]);
-}
-
-void TFT_SEND_BUFF16(const uint16_t* buffer, uint16_t len) {
-    for (int i = 0; i < len; i++) SPI_CMD_DATA_16(buffer[i]);
-}
-
-void TFT_SEND_PIXEL(uint16_t color) {
-    SPI_CMD_DATA_16(color);
-}
-
 
 //###########################################
 //# CONFIGURATIONS
@@ -90,16 +81,16 @@ void TFT_SEND_PIXEL(uint16_t color) {
 #define ST7735_GAMCTRP      0xE0    // Gamma Control Positive
 #define ST7735_GAMCTRN      0xE1    // Gamma Control Neigative
 
-uint8_t ST7735_WIDTH = 160;
-uint8_t ST7735_HEIGHT = 80;
+uint8_t TFT_WIDTH = 160;
+uint8_t TFT_HEIGHT = 80;
 
 void st7735_fill(uint16_t color) {
-    tft_draw_rect_fill(0, 0, ST7735_WIDTH, ST7735_HEIGHT, color);
+    tft_draw_rect_fill(0, 0, TFT_WIDTH, TFT_HEIGHT, color);
 }
 
 void st7735_init(uint8_t width, uint8_t height, uint32_t cs_pin) {
-    ST7735_WIDTH = width;
-    ST7735_HEIGHT = height;
+    TFT_WIDTH = width;
+    TFT_HEIGHT = height;
 
     // different screen sizes have different offsets
     if (height == 80) {
@@ -169,7 +160,8 @@ void st7735_init(uint8_t width, uint8_t height, uint32_t cs_pin) {
         0x17, 0x15, 0x1E, 0x2B, 0x04, 0x05, 0x02, 0x0E
     };
     SPI_CMD_8(ST7735_GAMCTRP);
-    TFT_SEND_BUFF8(gamma_pos, sizeof(gamma_pos));
+    for (uint16_t i = 0; i < sizeof(gamma_pos); i++)
+        SPI_CMD_DATA_8(gamma_pos[i]);
 
     //# Gamma- Adjustments Control (magic numbers)
     uint8_t gamma_neg[] = {
@@ -177,7 +169,8 @@ void st7735_init(uint8_t width, uint8_t height, uint32_t cs_pin) {
         0x1B, 0x1A, 0x24, 0x2B, 0x06, 0x06, 0x02, 0x0F
     };
     SPI_CMD_8(ST7735_GAMCTRN);
-    TFT_SEND_BUFF8(gamma_neg, sizeof(gamma_neg));
+    for (uint16_t i = 0; i < sizeof(gamma_neg); i++)
+        SPI_CMD_DATA_8(gamma_neg[i]);
     // Delay_Ms(10);
 
     //# Display On

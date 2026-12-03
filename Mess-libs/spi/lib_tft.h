@@ -19,8 +19,6 @@
 #define SWAP_16(a, b)   { int16_t temp = a; a = b; b = temp; }
 #endif
 
-#define ST7735_W    160
-
 typedef struct {
 	int16_t x;
 	int16_t y;
@@ -30,30 +28,27 @@ typedef struct {
 //# INTERFACES
 //###########################################
 
+extern uint8_t TFT_WIDTH;
+extern uint8_t TFT_HEIGHT;
+
 void TFT_CS_LOW();
 void TFT_CS_HIGH();
 
 void TFT_SEND_PIXEL(uint16_t color);
 void TFT_SET_WINDOW(uint16_t x0, uint16_t y0, uint16_t x1, uint16_t y1);
-void TFT_SEND_BUFF16(const uint16_t* buffer, uint16_t len);
 
 //###########################################
 //# BASE METHODS
 //###########################################
 
-uint16_t _tft_frame[ST7735_W] = {0};
 static uint16_t _tft_background_color = 0x0000u;
 
-void tft_render_area(
+static inline void tft_render_area(
     int16_t x, int16_t y, uint16_t width, uint16_t height, uint16_t color
 ) {
     TFT_SET_WINDOW(x, y, x + width - 1, y + height - 1);
-    // fill the buffer
-    for (uint16_t i = 0; i < width; i++)
-        _tft_frame[i] = color;
-    // send the buffer
-    while (height-- > 0)
-        TFT_SEND_BUFF16(_tft_frame, width);
+    for (uint32_t i = 0; i < (uint32_t)width * height; i++)
+        TFT_SEND_PIXEL(color);
 }
 
 void tft_set_background(uint16_t color) {
@@ -76,8 +71,9 @@ void tft_print(const char* str, const font_t *font, uint8_t x, uint8_t y, uint16
     while (*str) {
         uint8_t c = (uint8_t)*str++;
         if (c < 32 || c > 126) c = '.';
-        uint16_t len = 0;
 		const unsigned char* glyph = font->data + (uint16_t)(c - 32u) * glyph_bytes;
+		TFT_SET_WINDOW(current_x, current_y, current_x + width_last,
+			            current_y + height_last);
 
 		for (uint8_t glyph_y = 0; glyph_y < height; ++glyph_y) {
 			uint8_t row = row_major ? glyph[glyph_y] : 0;
@@ -86,13 +82,10 @@ void tft_print(const char* str, const font_t *font, uint8_t x, uint8_t y, uint16
 				if (!row_major) row = glyph[glyph_x];
 				uint8_t mask = row_major ? (uint8_t)(0b10000000u >> glyph_x)
 	                                    : (uint8_t)(0b00000001 << glyph_y);
-				_tft_frame[len++] = (row & mask) ? color : _tft_background_color;
+				TFT_SEND_PIXEL((row & mask) ? color : _tft_background_color);
             }
         }
 
-		TFT_SET_WINDOW(current_x, current_y, current_x + width_last,
-			current_y + height_last);
-		TFT_SEND_BUFF16(_tft_frame, len);
 		current_x += width + font->spacing;
     }
 
@@ -104,8 +97,13 @@ void tft_draw_rect_fill(
     uint16_t x, uint16_t y,
     uint16_t width, uint16_t height, uint16_t color
 ) {
-    if (width == 0 || height == 0) return;
-    if (width > ST7735_W) width = ST7735_W;
+    uint16_t screen_width = TFT_WIDTH;
+    if (width == 0 || height == 0 || x >= screen_width || y >= TFT_HEIGHT) return;
+
+    // Clipping
+    width = MIN(width, screen_width - x);
+    height = MIN(height, TFT_HEIGHT - y);
+
     TFT_CS_LOW();
     tft_render_area(x, y, width, height, color);
     TFT_CS_HIGH();
@@ -191,16 +189,15 @@ void tft_draw_line(
     int16_t x0, int16_t y0, int16_t x1, int16_t y1,
     uint16_t color, uint8_t thickness
 ) {
-    if (thickness == 0) return;
     TFT_CS_LOW();
 
     if (x0 == x1) {
         if (y0 > y1) SWAP_16(y0, y1);
-        uint16_t line_width = MIN(thickness, ST7735_W);
+        uint16_t line_width = MIN(thickness, TFT_WIDTH);
         tft_render_area(x0, y0, line_width, y1 - y0 + 1, color);
     } else if (y0 == y1) {
         if (x0 > x1) SWAP_16(x0, x1);
-        uint16_t line_width = MIN(x1 - x0 + 1, ST7735_W);
+        uint16_t line_width = MIN(x1 - x0 + 1, TFT_WIDTH);
         tft_render_area(x0, y0, line_width, thickness, color);
     } else {
         tft_render_line(x0, y0, x1, y1, color, thickness);
@@ -213,7 +210,7 @@ void tft_draw_rect(
     uint16_t width, uint16_t height, uint16_t color
 ) {
     if (width == 0 || height == 0) return;
-    if (width > ST7735_W) width = ST7735_W;
+    width = MIN(width, TFT_WIDTH);
 
     TFT_CS_LOW();
     tft_render_area(x, y, width, 1, color);
@@ -294,7 +291,7 @@ static void tft_draw_poly_fill(
             int16_t x1 = intersections[i + 1];
 
             // Render each horizontal span without toggling CS per row.
-            uint16_t span_width = MIN(x1 - x0 + 1, ST7735_W);
+            uint16_t span_width = MIN(x1 - x0 + 1, TFT_WIDTH);
             tft_render_area(x0, y, span_width, 1, fill_color);
         }
     }
@@ -377,7 +374,7 @@ static void tft_draw_circle_fill(
     // center square's corners stay inside the circle.
     uint16_t square_radius = ((uint32_t)radius * 181u) >> 8;
     uint16_t square_width = 2u * square_radius + 1u;
-    square_width = MIN(square_width, ST7735_W);
+    square_width = MIN(square_width, TFT_WIDTH);
 
     int16_t x = radius;
     int16_t y = 0;
@@ -417,6 +414,7 @@ static void tft_draw_circle_fill(
         }
     }
 
+    // Draw the last cap group; the loop may end before x changes again.
     if (cap_x > square_radius) {
         uint16_t cap_span = 2 * cap_y + 1;
         tft_render_hLine(p0.x - cap_y, p0.y + cap_x, cap_span, color);
