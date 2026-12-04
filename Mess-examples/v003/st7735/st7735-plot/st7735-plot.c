@@ -29,10 +29,7 @@ int main(void) {
 	SPI_INIT();
 	SPI_CONFIGURE_PINS(TFT_RESET, TFT_DC);
 	SPI_RESET(TFT_RESET, 1);
-	st7735_init(160, 80, TFT_CS);
-
-	st7735_fill(ST_BLACK);
-	tft_set_background(ST_BLACK);
+	st7735_init(160, 80, TFT_CS, ST_BLACK);
 
 	// Map each sample into the plot area and connect adjacent samples.
 	uint8_t sample_count = sizeof(plot_values) / sizeof(plot_values[0]);

@@ -16,12 +16,11 @@ int main(void) {
 	SPI_INIT();
 	SPI_CONFIGURE_PINS(TFT_RESET, TFT_DC);
 	SPI_RESET(TFT_RESET, 1);
-	st7735_init(160, 80, TFT_CS);
+	st7735_init(160, 80, TFT_CS, ST_PURPLE);
 
 	uint32_t report_start = funSysTick32();
 	uint32_t ticks_total = 0;
 
-	st7735_fill(ST_PURPLE);
 	textStyle_t text_style = { &font_8x8, ST_WHITE, ST_PURPLE, ROTATE_0 };
 	tft_draw_str("LOADING BAR", &text_style, 8, 4);
 	TFT_ProgressBar progress_bar = {

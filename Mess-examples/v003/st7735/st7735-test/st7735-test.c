@@ -20,8 +20,7 @@ int main(void) {
 	SPI_INIT();
 	SPI_CONFIGURE_PINS(TFT_RESET, TFT_DC);
 	SPI_RESET(TFT_RESET, 1);
-	st7735_init(160, 80, TFT_CS);
-	tft_set_background(ST_PURPLE);
+	st7735_init(160, 80, TFT_CS, ST_PURPLE);
 
 	point16_t triangle[] = {{30, 30}, {40, 60}, {80, 70}};
 	point16_t hexagon[6];
@@ -29,7 +28,7 @@ int main(void) {
 	uint8_t drawing = 1, index = 0, color_index = 0;
 
 	for (;;) {
-		st7735_fill(ST_PURPLE);
+		tft_draw_fill(ST_PURPLE);
 		uint16_t color = st7735_colors[color_index++ %
 			(sizeof(st7735_colors) / sizeof(st7735_colors[0]))];
 		uint8_t x = index++ % TFT_WIDTH;

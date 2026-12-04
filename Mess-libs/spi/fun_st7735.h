@@ -81,15 +81,30 @@ void TFT_SET_WINDOW(uint16_t x0, uint16_t y0, uint16_t x1, uint16_t y1) {
 #define ST7735_GAMCTRP      0xE0    // Gamma Control Positive
 #define ST7735_GAMCTRN      0xE1    // Gamma Control Neigative
 
+// MADCTL - Memory Access Control bits
+#define MADCTL_MY           (1u << 7)  // Row address order
+#define MADCTL_MX           (1u << 6)  // Column address order
+#define MADCTL_MV           (1u << 5)  // Row/Column exchange
+#define MADCTL_ML           (1u << 4)  // Vertical refresh order
+#define MADCTL_MH           (1u << 2)  // Horizontal refresh order
+#define MADCTL_RGB          (1u << 3)  // Color order (0 = RGB, 1 = BGR)
+
 uint8_t TFT_WIDTH = 160;
 uint8_t TFT_HEIGHT = 80;
 
-static inline void st7735_fill(uint16_t color) {
+void st7735_set_madctl(uint8_t value) {
+    TFT_CS_LOW();
+    SPI_CMD_8(ST7735_MADCTL);
+    SPI_CMD_DATA_8(value);
+    TFT_CS_HIGH();
+}
+
+static inline void tft_draw_fill(uint16_t color) {
     tft_draw_rect_fill(0, 0, TFT_WIDTH, TFT_HEIGHT, color);
     tft_set_background(color);
 }
 
-void st7735_init(uint8_t width, uint8_t height, uint32_t cs_pin) {
+void st7735_init(uint8_t width, uint8_t height, uint32_t cs_pin, uint16_t background_color) {
     TFT_WIDTH = width;
     TFT_HEIGHT = height;
 
@@ -135,14 +150,6 @@ void st7735_init(uint8_t width, uint8_t height, uint32_t cs_pin) {
     // B E            E B            B E            E B
     // C F            F C            A D            D A
 
-    //# MADCTL - Memory Access Control
-    uint8_t MADCTL_MY = 0b10000000;     // bit7: Row address order
-    uint8_t MADCTL_MX = 0b01000000;     // bit6: Column address order
-    uint8_t MADCTL_MV = 0b00100000;     // bit5: Row/Column exchange
-    uint8_t MADCTL_ML = 0b00010000;     // bit4: Vertical refresh order (0 = top to bottom, 1 = bottom to top)
-    uint8_t MADCTL_MH = 0b00000100;     // bit2: Horizontal refresh order (0 = left to right, 1 = right to left)
-    uint8_t MADCTL_RGB = 0b00001000;    // bit3: Color order (0 = RGB, 1 = BGR)
-
     // Input pixel order:
     // P1 P2 P3 P4 P5 P6
 
@@ -151,9 +158,9 @@ void st7735_init(uint8_t width, uint8_t height, uint32_t cs_pin) {
     // P2 P5
     // P1 P4
 
-    SPI_CMD_8(ST7735_MADCTL);
     uint8_t ctrValue = MADCTL_MY | MADCTL_MV;
-    SPI_CMD_DATA_8(ctrValue);
+    st7735_set_madctl(ctrValue);
+    TFT_CS_LOW();
 
     //# Gamma+ Adjustments Control (magic numbers)
     uint8_t gamma_pos[] = {
@@ -179,6 +186,7 @@ void st7735_init(uint8_t width, uint8_t height, uint32_t cs_pin) {
     // Delay_Ms(100);
 
     TFT_CS_HIGH();
+    tft_draw_fill(background_color);
 }
 
 //###########################################
