@@ -38,11 +38,11 @@ typedef struct {
 
 typedef struct {
 	const char *const *items;
-	uint8_t total_count;
-	uint8_t visible_count;
-	uint8_t start_page;
-	uint8_t position;
-	uint8_t scroll_page;
+	uint8_t total_count;  // Number of menu items in the items array.
+	uint8_t visible_count; // Number of menu rows currently shown.
+	uint8_t start_page;   // First SSD1306 page used by the menu window.
+	uint8_t position;     // Index of the currently selected menu item.
+	uint8_t scroll_page;  // Page offset used to scroll the visible menu window.
 } T_Menu;
 
 static void _render_menu_window(

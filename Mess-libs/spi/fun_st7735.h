@@ -86,6 +86,7 @@ uint8_t TFT_HEIGHT = 80;
 
 static inline void st7735_fill(uint16_t color) {
     tft_draw_rect_fill(0, 0, TFT_WIDTH, TFT_HEIGHT, color);
+    tft_set_background(color);
 }
 
 void st7735_init(uint8_t width, uint8_t height, uint32_t cs_pin) {

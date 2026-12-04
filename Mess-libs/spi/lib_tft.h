@@ -24,6 +24,12 @@ typedef struct {
 	int16_t y;
 } point16_t;
 
+typedef struct {
+    const font_t *font;
+    uint16_t text_color;
+    uint16_t bg_color;
+} textStyle_t;
+
 //###########################################
 //# INTERFACES
 //###########################################
@@ -51,7 +57,7 @@ static inline void tft_render_area(
         TFT_SEND_PIXEL(color);
 }
 
-void tft_set_background(uint16_t color) {
+static inline void tft_set_background(uint16_t color) {
 	TFT_BG_COLOR = color;
 }
 
