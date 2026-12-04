@@ -293,7 +293,7 @@ typedef struct {
 } TFT_PlotPointBuffer;
 
 // Append a point, overwriting the oldest point when the buffer is full.
-uint8_t tft_add_point(TFT_PlotPointBuffer *buffer, point16_t point) {
+uint8_t tft_push_point(TFT_PlotPointBuffer *buffer, point16_t point) {
     if (!buffer || !buffer->points || !buffer->capacity ||
         buffer->count > buffer->capacity || buffer->next_index >= buffer->capacity
     ) return 0;
@@ -355,7 +355,8 @@ uint8_t tft_render_plot_layout(PlotLayout *plot) {
 }
 
 // Draw the complete plot setup with chip select asserted once.
-uint8_t tft_draw_plot_layout(PlotLayout *plot) {
+uint8_t tft_draw_plot_layout(PlotLayout *plot, uint16_t background_color) {
+    tft_set_background(background_color);
     TFT_CS_LOW();
     uint8_t result = tft_render_plot_layout(plot);
     TFT_CS_HIGH();
@@ -428,6 +429,7 @@ uint8_t tft_render_plot_points(
     uint8_t draw_points = plot->config & TFT_PLOT_POINTS;
     uint16_t previous_x = 0;
     uint16_t previous_y = 0;
+    uint16_t previous_x_value = 0;
     if (!draw_lines && !draw_points) draw_points = 1;
 
     uint16_t index = start_index;
@@ -440,12 +442,13 @@ uint8_t tft_render_plot_points(
         uint16_t x = plot->x + (uint32_t)pixel_width * x_value / plot->max_x_value;
         uint16_t y = origin_y - (uint32_t)origin_y * y_value / plot->max_y_value;
 
-        if (i && draw_lines)
+        if (i && draw_lines && x_value >= previous_x_value)
             tft_render_line(previous_x, previous_y, x, y, color, 1);
         if (draw_points)
             tft_render_pixel(x, y, color);
         previous_x = x;
         previous_y = y;
+        previous_x_value = x_value;
 
         if (++index == capacity) index = 0;
     }
@@ -463,9 +466,9 @@ uint8_t tft_draw_plot_points(
 }
 
 // Append one point and redraw the plot with its value and point series.
-uint8_t tft_add_plot_point(
-    PlotLayout *plot, TFT_PlotPointBuffer *buffer, point16_t point,
-    uint16_t background_color, uint16_t point_color
+uint8_t tft_plot_push_point(
+    PlotLayout *plot, TFT_PlotPointBuffer *buffer,
+    point16_t point, uint16_t point_color
 ) {
     if (!plot || !buffer || !buffer->points || !buffer->capacity ||
         buffer->count > buffer->capacity || buffer->next_index >= buffer->capacity ||
@@ -474,8 +477,8 @@ uint8_t tft_add_plot_point(
     ) return 0;
 
     TFT_CS_LOW();
-    tft_render_plot_points(plot, buffer, background_color);
-    if (!tft_add_point(buffer, point)) {
+    tft_render_plot_points(plot, buffer, TFT_BG_COLOR);
+    if (!tft_push_point(buffer, point)) {
         TFT_CS_HIGH();
         return 0;
     }

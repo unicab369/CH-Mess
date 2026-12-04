@@ -41,7 +41,7 @@ void TFT_SET_WINDOW(uint16_t x0, uint16_t y0, uint16_t x1, uint16_t y1);
 //# BASE METHODS
 //###########################################
 
-static uint16_t _tft_background_color = 0x0000u;
+static uint16_t TFT_BG_COLOR = 0x0000u;
 
 static inline void tft_render_area(
     int16_t x, int16_t y, uint16_t width, uint16_t height, uint16_t color
@@ -52,7 +52,7 @@ static inline void tft_render_area(
 }
 
 void tft_set_background(uint16_t color) {
-	_tft_background_color = color;
+	TFT_BG_COLOR = color;
 }
 
 //# draw text in the selected orientation
@@ -111,7 +111,7 @@ void tft_render_str(
                     row = glyph[glyph_x];
                     mask = (uint8_t)(1 << glyph_y);
                 }
-                TFT_SEND_PIXEL((row & mask) ? color : _tft_background_color);
+                TFT_SEND_PIXEL((row & mask) ? color : TFT_BG_COLOR);
             }
         }
 

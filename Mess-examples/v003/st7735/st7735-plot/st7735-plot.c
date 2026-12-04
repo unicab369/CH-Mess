@@ -49,7 +49,7 @@ int main(void) {
 	};
 
 	uint32_t start_ticks = funSysTick32();
-	if (!tft_draw_plot_layout(&plot)) {
+	if (!tft_draw_plot_layout(&plot, ST_BLACK)) {
 		printf("plot: invalid layout x=%d y=%d\n", (int)plot.x, (int)plot.y);
 		for (;;) {}
 	}
@@ -64,24 +64,20 @@ int main(void) {
 		.capacity = point_capacity
 	};
 	for (uint16_t i = 0; i < point_capacity; ++i)
-		tft_add_point(&point_buffer, plot_point_values[i]);
-
-	start_ticks = funSysTick32();
-	tft_draw_plot_points(&plot, &point_buffer, ST_RED);
-	ticks = funSysTick32() - start_ticks;
-	printf("plot points: %lu ticks\n", (unsigned long)ticks);
+		tft_push_point(&point_buffer, plot_point_values[i]);
 
 	uint16_t point_x = 0;
 	uint8_t value_index = 0;
 	uint32_t report_start = funSysTick32();
 	uint32_t update_ticks_total = 0;
 	uint32_t update_count = 0;
+
 	for (;;) {
 		uint16_t point_y = 15 +
 			(uint32_t)plot_values[value_index] * (plot.max_y_value - 15) / 100;
 		point16_t new_point = { point_x, point_y };
 		start_ticks = funSysTick32();
-		tft_add_plot_point(&plot, &point_buffer, new_point, ST_BLACK, ST_RED);
+		tft_plot_push_point(&plot, &point_buffer, new_point, ST_RED);
 		ticks = funSysTick32() - start_ticks;
 		update_ticks_total += ticks;
 		++update_count;
