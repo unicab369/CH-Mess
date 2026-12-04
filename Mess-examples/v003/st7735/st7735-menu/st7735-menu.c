@@ -39,7 +39,8 @@ int main(void) {
 		.items = menu_items,
 		.total_count = sizeof(menu_items) / sizeof(menu_items[0]),
 		.visible_count = 5,
-		.position = 0
+		.index = 0,
+		.selected_color = ST_BLUE
 	};
 	tft_draw_menu_header("MAIN MENU", &header_style, 8, 4);
 	tft_draw_menu(&menu);

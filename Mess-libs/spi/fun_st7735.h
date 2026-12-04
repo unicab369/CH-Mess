@@ -271,11 +271,16 @@ void tft_update_progress_bar(TFT_ProgressBar *bar, uint8_t percent) {
 //# MENU
 //###########################################
 
+#define TFT_MENU_MARGIN_X          8u
+#define TFT_MENU_ROW_TOP_PADDING   1u
+#define TFT_MENU_ROW_HEIGHT        9u
+
 typedef struct {
+    uint16_t selected_color; // Background color for the selected item.
+    uint8_t total_count;     // Number of items in the menu.
+    uint8_t visible_count;   // Number of menu rows shown at once.
+    uint8_t index;           // Index of the selected item.
     const char *const *items;
-    uint8_t total_count;
-    uint8_t visible_count;
-    uint8_t position;
 } TFT_Menu;
 
 void tft_draw_menu_header(
@@ -286,61 +291,75 @@ void tft_draw_menu_header(
     tft_render_str(str, style, x, y);
 
     uint16_t line_y = y + style->font->height + 2;
-    if (x < TFT_WIDTH / 2 && line_y < TFT_HEIGHT)
+    if (x < (TFT_WIDTH << 1) && line_y < TFT_HEIGHT)
         tft_render_hLine(x, line_y, TFT_WIDTH - 2 * x, style->text_color);
     TFT_CS_HIGH();
 }
 
-static void tft_render_menu_item(
-    const TFT_Menu *menu, uint8_t row, uint8_t item_index, uint8_t selected
+static void _render_menu_item(
+    const TFT_Menu *menu, uint8_t row,
+    uint8_t item_index, uint8_t selected
 ) {
-    uint8_t y = 20 + row * 10;
-    uint16_t background = selected ? ST_BLUE : ST_BLACK;
-    tft_render_area(8, y - 1, TFT_WIDTH - 16, 9, background);
-    textStyle_t text_style = { &font_8x8, ST_WHITE, background, ROTATE_0 };
+    uint8_t y = 20 + row * 10 - TFT_MENU_ROW_TOP_PADDING;
+    uint16_t bg_color = selected ? menu->selected_color : ST_BLACK;
+    textStyle_t text_style = { &font_8x8, ST_WHITE, bg_color, ROTATE_0 };
+    const uint8_t text_x = 14;
+    uint16_t fill_x = text_x;
 
-    if (item_index < menu->total_count && menu->items[item_index])
-        tft_render_str(menu->items[item_index], &text_style, 14, y);
+    if (item_index < menu->total_count) {
+        const char *item = menu->items[item_index];
+        if (item) {
+            tft_render_str(item, &text_style, text_x, y);
+            // Find where the unused part of the row begins.
+            while (*item++) fill_x += font_8x8.width + font_8x8.spacing;
+        }
+    }
+
+    // Fill the unused row area after the text.
+    uint16_t row_end = TFT_WIDTH - TFT_MENU_MARGIN_X;
+    if (fill_x < row_end)
+        tft_render_area(fill_x, y, row_end - fill_x, TFT_MENU_ROW_HEIGHT, bg_color);
 }
 
 void tft_draw_menu(const TFT_Menu *menu) {
     if (!menu || !menu->items || !menu->total_count || !menu->visible_count) return;
-    uint8_t first_item = (menu->position >= menu->visible_count)
-                        ? (menu->position - menu->visible_count + 1) : 0;
+    // Keep the selected item within the visible window.
+    uint8_t first_item = (menu->index >= menu->visible_count)
+                        ? (menu->index - menu->visible_count + 1) : 0;
 
     TFT_CS_LOW();
     for (uint8_t row = 0; row < menu->visible_count; ++row) {
         uint8_t item_index = first_item + row;
-        tft_render_menu_item(menu, row, item_index,
-            item_index < menu->total_count && item_index == menu->position);
+        _render_menu_item(menu, row, item_index,
+            item_index < menu->total_count && item_index == menu->index);
     }
     TFT_CS_HIGH();
 }
 
 void tft_move_menu(TFT_Menu *menu, int8_t step) {
     if (!menu || !menu->items || !step) return;
-    if (!menu->total_count || !menu->visible_count) return;
+    if (!menu->total_count || !menu->visible_count || !step) return;
 
     // Save the current selection and visible window before moving.
-    uint8_t prev_position = menu->position;
-    uint8_t prev_first = (menu->position >= menu->visible_count)
-                        ? (menu->position - menu->visible_count + 1) : 0;
+    uint8_t prev_pos = menu->index;
+    uint8_t prev_first = (menu->index >= menu->visible_count)
+                        ? (menu->index - menu->visible_count + 1) : 0;
 
     // Move the selection by step and wrap at either end of the menu.
-    int16_t next_position = ((int16_t)menu->position + step) % menu->total_count;
-    if (next_position < 0) next_position += menu->total_count;
-    menu->position = next_position;
+    int16_t next_pos = ((int16_t)menu->index + step) % menu->total_count;
+    if (next_pos < 0) next_pos += menu->total_count;
+    menu->index = next_pos;
+    uint8_t next_first = (menu->index >= menu->visible_count)
+                        ? (menu->index - menu->visible_count + 1) : 0;
 
-    uint8_t next_first = (menu->position >= menu->visible_count)
-                        ? (menu->position - menu->visible_count + 1) : 0;
     if (prev_first != next_first) {
-        // Redraw the full window if it scrolled;
+        // Redraw the full window if it scrolled
         tft_draw_menu(menu);
     } else {
         // otherwise update the two changed rows
         TFT_CS_LOW();
-        tft_render_menu_item(menu, prev_position - prev_first, prev_position, 0);
-        tft_render_menu_item(menu, menu->position - next_first, menu->position, 1);
+        _render_menu_item(menu, prev_pos - prev_first, prev_pos, 0);
+        _render_menu_item(menu, menu->index - next_first, menu->index, 1);
         TFT_CS_HIGH();
     }
 }
