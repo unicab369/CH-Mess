@@ -28,6 +28,7 @@ int main(void) {
 	SPI_CONFIGURE_PINS(TFT_RESET, TFT_DC);
 	SPI_RESET(TFT_RESET, 1);
 	st7735_init(160, 80, TFT_CS, ST_BLACK);
+	// tft_set_mode(3);
 	textStyle_t header_style = { &font_8x8, ST_CYAN, ST_BLACK, ROTATE_0 };
 
 	uint32_t report_start = funSysTick32();

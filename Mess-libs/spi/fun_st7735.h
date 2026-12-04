@@ -91,11 +91,62 @@ void TFT_SET_WINDOW(uint16_t x0, uint16_t y0, uint16_t x1, uint16_t y1) {
 
 uint8_t TFT_WIDTH = 160;
 uint8_t TFT_HEIGHT = 80;
+static uint8_t ST7735_LANDSCAPE_WIDTH = 160;
+static uint8_t ST7735_LANDSCAPE_HEIGHT = 80;
 
-void st7735_set_madctl(uint8_t value) {
+void tft_set_mode(uint8_t mode) {
+    // No flags       MX             MY             MX | MY
+    // A B C          C B A          D E F          F E D
+    // D E F          F E D          A B C          C B A
+
+    // MV             MV | MX        MV | MY        MV | MX | MY
+    // A D            D A            C F            F C
+    // B E            E B            B E            E B
+    // C F            F C            A D            D A
+
+    // Input pixel order:
+    // P1 P2 P3 P4 P5 P6
+
+    // For a 3-column by 2-row window, MV swaps the axes and MY reverses the vertical direction. The pixels map like this:
+    // P3 P6
+    // P2 P5
+    // P1 P4
+
+    uint8_t madctl;
+    switch (mode) {
+        case 1:
+            madctl = MADCTL_MX | MADCTL_MY;
+            break;
+        case 2:
+            madctl = MADCTL_MX | MADCTL_MV;
+            break;
+        case 3:
+            madctl = 0;
+            break;
+        default:
+            madctl = MADCTL_MY | MADCTL_MV;
+            break;
+    }
+
+    if (madctl & MADCTL_MV) {
+        TFT_WIDTH = ST7735_LANDSCAPE_WIDTH;
+        TFT_HEIGHT = ST7735_LANDSCAPE_HEIGHT;
+        if (ST7735_LANDSCAPE_HEIGHT == 80) {
+            ST7735_XOFFSET = 1;
+            ST7735_YOFFSET = 26;
+        }
+    } else {
+        TFT_WIDTH = ST7735_LANDSCAPE_HEIGHT;
+        TFT_HEIGHT = ST7735_LANDSCAPE_WIDTH;
+        if (ST7735_LANDSCAPE_HEIGHT == 80) {
+            ST7735_XOFFSET = 26;
+            ST7735_YOFFSET = 1;
+        }
+    }
+
     TFT_CS_LOW();
     SPI_CMD_8(ST7735_MADCTL);
-    SPI_CMD_DATA_8(value);
+    SPI_CMD_DATA_8(madctl);
     TFT_CS_HIGH();
 }
 
@@ -104,15 +155,12 @@ static inline void tft_draw_fill(uint16_t color) {
     tft_set_background(color);
 }
 
-void st7735_init(uint8_t width, uint8_t height, uint32_t cs_pin, uint16_t background_color) {
-    TFT_WIDTH = width;
-    TFT_HEIGHT = height;
-
-    // different screen sizes have different offsets
-    if (height == 80) {
-        ST7735_XOFFSET = 1;
-        ST7735_YOFFSET = 26;
-    }
+void st7735_init(
+    uint8_t width, uint8_t height,
+    uint32_t cs_pin, uint16_t background_color
+) {
+    ST7735_LANDSCAPE_WIDTH = width;
+    ST7735_LANDSCAPE_HEIGHT = height;
 
     if (cs_pin != SPI_PORT_PIN_NONE) {
         ST7735_CS_PIN = cs_pin;
@@ -141,25 +189,7 @@ void st7735_init(uint8_t width, uint8_t height, uint32_t cs_pin, uint16_t backgr
     //# Normal display on
     SPI_CMD_8(ST7735_NORON);
 
-    // No flags       MX             MY             MX | MY
-    // A B C          C B A          D E F          F E D
-    // D E F          F E D          A B C          C B A
-
-    // MV             MV | MX        MV | MY        MV | MX | MY
-    // A D            D A            C F            F C
-    // B E            E B            B E            E B
-    // C F            F C            A D            D A
-
-    // Input pixel order:
-    // P1 P2 P3 P4 P5 P6
-
-    // For a 3-column by 2-row window, MV swaps the axes and MY reverses the vertical direction. The pixels map like this:
-    // P3 P6
-    // P2 P5
-    // P1 P4
-
-    uint8_t ctrValue = MADCTL_MY | MADCTL_MV;
-    st7735_set_madctl(ctrValue);
+    tft_set_mode(0);
     TFT_CS_LOW();
 
     //# Gamma+ Adjustments Control (magic numbers)
