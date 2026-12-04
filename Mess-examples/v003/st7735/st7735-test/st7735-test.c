@@ -25,6 +25,7 @@ int main(void) {
 
 	point16_t triangle[] = {{30, 30}, {40, 60}, {80, 70}};
 	point16_t hexagon[6];
+	textStyle_t text_style = { &font_8x8, ST_WHITE, ST_PURPLE, ROTATE_0 };
 	uint8_t drawing = 1, index = 0, color_index = 0;
 
 	for (;;) {
@@ -37,14 +38,14 @@ int main(void) {
 
 		switch (drawing) {
 		case 1:
-			tft_draw_str("ST7735 text test", &font_8x8, 0, 0, ST_WHITE, ROTATE_0);
-			tft_draw_str("Line two", &font_8x8, 0, 8, ST_WHITE, ROTATE_0);
-			tft_draw_str("Line three", &font_8x8, 0, 16, ST_WHITE, ROTATE_0);
-			tft_draw_str("Line four", &font_8x8, 0, 24, ST_WHITE, ROTATE_0);
-			tft_draw_str("Line five", &font_8x8, 0, 32, ST_WHITE, ROTATE_0);
-			tft_draw_str("Line six", &font_8x8, 0, 40, ST_WHITE, ROTATE_0);
-			tft_draw_str("Line seven", &font_8x8, 0, 48, ST_WHITE, ROTATE_0);
-			tft_draw_str("Line eight", &font_8x8, 0, 56, ST_WHITE, ROTATE_0);
+			tft_draw_str("ST7735 text test", &text_style, 0, 0);
+			tft_draw_str("Line two", &text_style, 0, 8);
+			tft_draw_str("Line three", &text_style, 0, 16);
+			tft_draw_str("Line four", &text_style, 0, 24);
+			tft_draw_str("Line five", &text_style, 0, 32);
+			tft_draw_str("Line six", &text_style, 0, 40);
+			tft_draw_str("Line seven", &text_style, 0, 48);
+			tft_draw_str("Line eight", &text_style, 0, 56);
 			printf("\ntext: \t\t%luK ticks\n", ((unsigned long)(funSysTick32() - start_ticks) + 500UL) / 1000UL);
 			break;
 		case 2: {

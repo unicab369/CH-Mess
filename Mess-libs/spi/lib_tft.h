@@ -28,6 +28,7 @@ typedef struct {
     const font_t *font;
     uint16_t text_color;
     uint16_t bg_color;
+    rotate_t rotate;
 } textStyle_t;
 
 //###########################################
@@ -63,11 +64,13 @@ static inline void tft_set_background(uint16_t color) {
 
 //# draw text in the selected orientation
 void tft_render_str(
-    const char *str, const font_t *font,
-    uint8_t x, uint8_t y, uint16_t color, rotate_t orientation
+    const char *str, const textStyle_t *style,
+    uint8_t x, uint8_t y
 ) {
+    const font_t *font = style ? style->font : NULL;
     if (!str || !font || !font->width || !font->height) return;
 
+    rotate_t orientation = style->rotate;
     uint8_t glyph_bytes = (font->row_major) ? font->height : font->width;
     uint8_t rotated = (orientation == ROTATE_90) || (orientation == ROTATE_270);
     uint8_t output_width = rotated ? font->height : font->width;
@@ -117,7 +120,7 @@ void tft_render_str(
                     row = glyph[glyph_x];
                     mask = (uint8_t)(1 << glyph_y);
                 }
-                TFT_SEND_PIXEL((row & mask) ? color : TFT_BG_COLOR);
+                TFT_SEND_PIXEL((row & mask) ? style->text_color : style->bg_color);
             }
         }
 
@@ -127,26 +130,32 @@ void tft_render_str(
 
 // Backward-compatible name for string rendering.
 void tft_draw_str(
-    const char *str, const font_t *font,
-    uint8_t x, uint8_t y, uint16_t color, rotate_t orientation
+    const char *str, const textStyle_t *style,
+    uint8_t x, uint8_t y
 ) {
     TFT_CS_LOW();
-    tft_render_str(str, font, x, y, color, orientation);
+    tft_render_str(str, style, x, y);
     TFT_CS_HIGH();
 }
 
 void tft_render_aligned_str(
-    const char *str, const font_t *font,
+    const char *str, const textStyle_t *style,
     uint16_t x, uint16_t y, uint16_t area_width,
-    uint16_t color, align_t align
+    align_t align
 ) {
+    const font_t *font = style ? style->font : NULL;
     if (!str || !font || !font->width || !font->height) return;
 
     // Measure the text in pixels, including spacing between characters.
-    uint32_t text_width = 0;
-    for (const char *c = str; *c; ++c)
-        text_width += font->width + font->spacing;
-    if (text_width) text_width -= font->spacing;
+    uint32_t text_width;
+    if (style->rotate == ROTATE_90 || style->rotate == ROTATE_270) {
+        text_width = font->height;
+    } else {
+        text_width = 0;
+        for (const char *c = str; *c; ++c)
+            text_width += font->width + font->spacing;
+        if (text_width) text_width -= font->spacing;
+    }
     // Skip text that cannot fit inside the alignment area.
     if (text_width > area_width) return;
 
@@ -159,16 +168,16 @@ void tft_render_aligned_str(
 
     // String rendering takes 8-bit coordinates.
     if (x > 255 || y > 255) return;
-    tft_render_str(str, font, x, y, color, ROTATE_0);
+    tft_render_str(str, style, x, y);
 }
 
 void tft_draw_aligned_str(
-    const char *str, const font_t *font,
+    const char *str, const textStyle_t *style,
     uint16_t x, uint16_t y, uint16_t area_width,
-    uint16_t color, align_t align
+    align_t align
 ) {
     TFT_CS_LOW();
-    tft_render_aligned_str(str, font, x, y, area_width, color, align);
+    tft_render_aligned_str(str, style, x, y, area_width, align);
     TFT_CS_HIGH();
 }
 

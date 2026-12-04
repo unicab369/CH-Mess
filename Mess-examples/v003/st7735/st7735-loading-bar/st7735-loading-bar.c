@@ -22,7 +22,8 @@ int main(void) {
 	uint32_t ticks_total = 0;
 
 	st7735_fill(ST_PURPLE);
-	tft_draw_str("LOADING BAR", &font_8x8, 8, 4, ST_WHITE, ROTATE_0);
+	textStyle_t text_style = { &font_8x8, ST_WHITE, ST_PURPLE, ROTATE_0 };
+	tft_draw_str("LOADING BAR", &text_style, 8, 4);
 	TFT_ProgressBar progress_bar = {
 		.x = 8,
 		.y = 20,

@@ -314,6 +314,8 @@ uint8_t tft_render_plot_layout(PlotLayout *plot) {
     uint16_t pixel_width = TFT_WIDTH - 1 - plot->x;
     uint16_t origin_y = TFT_HEIGHT - 1 - plot->y;
     uint16_t pixel_height = origin_y;
+    textStyle_t x_label_style = { &font_8x8, ST_WHITE, TFT_BG_COLOR, ROTATE_0 };
+    textStyle_t y_label_style = { &font_8x8, ST_WHITE, TFT_BG_COLOR, ROTATE_90 };
 
     // Draw the axes from the origin to the plot's maximum screen coordinates.
     tft_render_vLine(plot->x, 0, pixel_height + 1, ST_WHITE);
@@ -342,15 +344,15 @@ uint8_t tft_render_plot_layout(PlotLayout *plot) {
     if (plot->x_label && *plot->x_label) {
         uint16_t label_y = (origin_y >= font_8x8.height + 2)
             ? origin_y - font_8x8.height - 2 : 0;
-        tft_render_aligned_str(plot->x_label, &font_8x8, plot->x, label_y,
-                          pixel_width + 1, ST_WHITE, ALIGN_RIGHT);
+        tft_render_aligned_str(plot->x_label, &x_label_style, plot->x, label_y,
+                               pixel_width + 1, ALIGN_RIGHT);
     }
 
     // Put the rotated y label at the top of the y-axis, two pixels away.
     if (plot->y_label && *plot->y_label) {
         uint16_t label_x = plot->x >= font_8x8.height + 2
             ? plot->x - font_8x8.height - 2 : plot->x + 2;
-        tft_render_str(plot->y_label, &font_8x8, label_x, 0, ST_WHITE, ROTATE_90);
+        tft_render_str(plot->y_label, &y_label_style, label_x, 0);
     }
     return 1;
 }

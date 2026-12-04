@@ -28,7 +28,8 @@ typedef struct {
 } TFT_Menu;
 
 static void draw_menu_header(void) {
-	tft_draw_str("MAIN MENU", &font_8x8, 8, 4, ST_CYAN, ROTATE_0);
+	textStyle_t text_style = { &font_8x8, ST_CYAN, ST_BLACK, ROTATE_0 };
+	tft_draw_str("MAIN MENU", &text_style, 8, 4);
 	tft_draw_hLine(8, 14, TFT_WIDTH - 16, ST_WHITE);
 }
 
@@ -44,9 +45,10 @@ static void draw_menu_item(
 	uint16_t background = selected ? ST_BLUE : ST_BLACK;
 	tft_draw_rect_fill(8, y - 1, TFT_WIDTH - 16, 9, background);
 	tft_set_background(background);
+	textStyle_t text_style = { &font_8x8, ST_WHITE, background, ROTATE_0 };
 
 	if (item_index < menu->total_count)
-		tft_draw_str(menu->items[item_index], &font_8x8, 14, y, ST_WHITE, ROTATE_0);
+		tft_draw_str(menu->items[item_index], &text_style, 14, y);
 }
 
 static void draw_menu(const TFT_Menu *menu) {

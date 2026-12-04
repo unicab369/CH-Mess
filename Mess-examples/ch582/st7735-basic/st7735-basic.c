@@ -21,7 +21,8 @@ int main(void) {
 	tft_draw_rect_fill(80, 0, 40, 80, ST_BLUE);
 	tft_draw_rect_fill(120, 0, 40, 80, ST_WHITE);
 	tft_set_background(ST_BLACK);
-	tft_draw_str("CH582", &font_8x8, 4, 34, ST_YELLOW, ROTATE_0);
+	textStyle_t text_style = { &font_8x8, ST_YELLOW, ST_RED, ROTATE_0 };
+	tft_draw_str("CH582", &text_style, 4, 34);
 
 	while (1) { }
 }
