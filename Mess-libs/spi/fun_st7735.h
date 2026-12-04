@@ -282,50 +282,49 @@ void tft_draw_menu_header(
     const char *str, const textStyle_t *style, uint8_t x, uint8_t y
 ) {
     if (!str || !style || !style->font) return;
-    tft_draw_str(str, style, x, y);
+    TFT_CS_LOW();
+    tft_render_str(str, style, x, y);
 
     uint16_t line_y = y + style->font->height + 2;
     if (x < TFT_WIDTH / 2 && line_y < TFT_HEIGHT)
-        tft_draw_hLine(x, line_y, TFT_WIDTH - 2 * x, style->text_color);
+        tft_render_hLine(x, line_y, TFT_WIDTH - 2 * x, style->text_color);
+    TFT_CS_HIGH();
 }
 
-static void tft_draw_menu_item(
+static void tft_render_menu_item(
     const TFT_Menu *menu, uint8_t row, uint8_t item_index, uint8_t selected
 ) {
     uint8_t y = 20 + row * 10;
     uint16_t background = selected ? ST_BLUE : ST_BLACK;
-    tft_draw_rect_fill(8, y - 1, TFT_WIDTH - 16, 9, background);
-    tft_set_background(background);
+    tft_render_area(8, y - 1, TFT_WIDTH - 16, 9, background);
     textStyle_t text_style = { &font_8x8, ST_WHITE, background, ROTATE_0 };
 
-    if (item_index < menu->total_count)
-        tft_draw_str(menu->items[item_index], &text_style, 14, y);
+    if (item_index < menu->total_count && menu->items[item_index])
+        tft_render_str(menu->items[item_index], &text_style, 14, y);
 }
 
 void tft_draw_menu(const TFT_Menu *menu) {
     if (!menu || !menu->items || !menu->total_count || !menu->visible_count) return;
     uint8_t first_item = (menu->position >= menu->visible_count)
-        ? menu->position - menu->visible_count + 1 : 0;
+                        ? (menu->position - menu->visible_count + 1) : 0;
 
+    TFT_CS_LOW();
     for (uint8_t row = 0; row < menu->visible_count; ++row) {
         uint8_t item_index = first_item + row;
-        tft_draw_menu_item(menu, row, item_index,
+        tft_render_menu_item(menu, row, item_index,
             item_index < menu->total_count && item_index == menu->position);
     }
-    tft_set_background(ST_BLACK);
+    TFT_CS_HIGH();
 }
 
 void tft_move_menu(TFT_Menu *menu, int8_t step) {
-    if (!menu || !menu->items || !menu->total_count || !menu->visible_count) return;
-    if (!step) {
-        tft_draw_menu(menu);
-        return;
-    }
+    if (!menu || !menu->items || !step) return;
+    if (!menu->total_count || !menu->visible_count) return;
 
     // Save the current selection and visible window before moving.
-    uint8_t previous_position = menu->position;
-    uint8_t previous_first = (menu->position >= menu->visible_count)
-        ? menu->position - menu->visible_count + 1 : 0;
+    uint8_t prev_position = menu->position;
+    uint8_t prev_first = (menu->position >= menu->visible_count)
+                        ? (menu->position - menu->visible_count + 1) : 0;
 
     // Move the selection by step and wrap at either end of the menu.
     int16_t next_position = ((int16_t)menu->position + step) % menu->total_count;
@@ -333,13 +332,16 @@ void tft_move_menu(TFT_Menu *menu, int8_t step) {
     menu->position = next_position;
 
     uint8_t next_first = (menu->position >= menu->visible_count)
-        ? menu->position - menu->visible_count + 1 : 0;
-    if (previous_first != next_first) {
+                        ? (menu->position - menu->visible_count + 1) : 0;
+    if (prev_first != next_first) {
+        // Redraw the full window if it scrolled;
         tft_draw_menu(menu);
     } else {
-        tft_draw_menu_item(menu, previous_position - previous_first, previous_position, 0);
-        tft_draw_menu_item(menu, menu->position - next_first, menu->position, 1);
-        tft_set_background(ST_BLACK);
+        // otherwise update the two changed rows
+        TFT_CS_LOW();
+        tft_render_menu_item(menu, prev_position - prev_first, prev_position, 0);
+        tft_render_menu_item(menu, menu->position - next_first, menu->position, 1);
+        TFT_CS_HIGH();
     }
 }
 
