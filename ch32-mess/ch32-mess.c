@@ -16,7 +16,7 @@
 #include "../Mess-libs/modules/fun_encoder.h"				// 136 Bytes?
 #include "../Mess-libs/pwm/fun_timPWM.h"					// 224 Bytes?
 #include "../Mess-libs/modules/fun_joystick.h"				// 244 Bytes?
-#include "../Mess-libs/ws2812/fun_spi_ws2812.h"
+#include "../Mess-libs/ws2812/fun_ws2812.h"
 #include "../Mess-libs/usb/fun_usb.h"
 
 #ifdef I2C_SLAVE_ENABLED

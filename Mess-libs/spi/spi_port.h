@@ -278,10 +278,12 @@ static inline void SPI_RESET(uint32_t reset_pin, uint16_t delay_ms) {
 }
 
 static inline void SPI_DC_LOW(void) {
-	if (SPI_DC_PIN != SPI_PORT_PIN_NONE) funDigitalWrite(SPI_DC_PIN, FUN_LOW);
+	if (SPI_DC_PIN != SPI_PORT_PIN_NONE)
+		funDigitalWrite(SPI_DC_PIN, FUN_LOW);
 }
 static inline void SPI_DC_HIGH(void) {
-	if (SPI_DC_PIN != SPI_PORT_PIN_NONE) funDigitalWrite(SPI_DC_PIN, FUN_HIGH);
+	if (SPI_DC_PIN != SPI_PORT_PIN_NONE)
+		funDigitalWrite(SPI_DC_PIN, FUN_HIGH);
 }
 
 static inline void SPI_CMD_8(uint8_t cmd) {
