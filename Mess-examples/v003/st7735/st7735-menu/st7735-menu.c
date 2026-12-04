@@ -37,6 +37,8 @@ int main(void) {
 
 	TFT_Menu menu = {
 		.items = menu_items,
+		.style = { &font_8x8, ST_WHITE, ST_BLACK, ROTATE_0 },
+		.row_spacing = 2,
 		.total_count = sizeof(menu_items) / sizeof(menu_items[0]),
 		.visible_count = 5,
 		.index = 0,

@@ -272,11 +272,11 @@ void tft_update_progress_bar(TFT_ProgressBar *bar, uint8_t percent) {
 //###########################################
 
 #define TFT_MENU_MARGIN_X          8u
-#define TFT_MENU_ROW_TOP_PADDING   1u
-#define TFT_MENU_ROW_HEIGHT        9u
 
 typedef struct {
     uint16_t selected_color; // Background color for the selected item.
+    textStyle_t style;       // Text font, color, background, and rotation.
+    uint8_t row_spacing;      // Extra vertical space above each item.
     uint8_t total_count;     // Number of items in the menu.
     uint8_t visible_count;   // Number of menu rows shown at once.
     uint8_t index;           // Index of the selected item.
@@ -300,38 +300,35 @@ static void _render_menu_item(
     const TFT_Menu *menu, uint8_t row,
     uint8_t item_index, uint8_t selected
 ) {
-    uint8_t y = 20 + row * 10 - TFT_MENU_ROW_TOP_PADDING;
-    uint16_t bg_color = selected ? menu->selected_color : ST_BLACK;
-    textStyle_t text_style = { &font_8x8, ST_WHITE, bg_color, ROTATE_0 };
+    uint16_t row_height = menu->style.font->height + menu->row_spacing;
+    uint16_t y = 20 + row * row_height;
+    uint16_t bg_color = selected ? menu->selected_color : menu->style.bg_color;
+    textStyle_t text_style = menu->style;
+    text_style.bg_color = bg_color;
     const uint8_t text_x = 14;
-    uint16_t fill_x = text_x;
+
+    // Fill the row including its configured spacing above the text.
+    tft_render_area(TFT_MENU_MARGIN_X, y - menu->row_spacing,
+                    TFT_WIDTH - 2u * TFT_MENU_MARGIN_X, row_height, bg_color);
 
     if (item_index < menu->total_count) {
         const char *item = menu->items[item_index];
-        if (item) {
-            tft_render_str(item, &text_style, text_x, y);
-            // Find where the unused part of the row begins.
-            while (*item++) fill_x += font_8x8.width + font_8x8.spacing;
-        }
+        if (item) tft_render_str(item, &text_style, text_x, y);
     }
-
-    // Fill the unused row area after the text.
-    uint16_t row_end = TFT_WIDTH - TFT_MENU_MARGIN_X;
-    if (fill_x < row_end)
-        tft_render_area(fill_x, y, row_end - fill_x, TFT_MENU_ROW_HEIGHT, bg_color);
 }
 
 void tft_draw_menu(const TFT_Menu *menu) {
-    if (!menu || !menu->items || !menu->total_count || !menu->visible_count) return;
+    if (!menu || !menu->items || !menu->style.font ||
+        !menu->total_count || !menu->visible_count) return;
     // Keep the selected item within the visible window.
     uint8_t first_item = (menu->index >= menu->visible_count)
                         ? (menu->index - menu->visible_count + 1) : 0;
 
     TFT_CS_LOW();
     for (uint8_t row = 0; row < menu->visible_count; ++row) {
-        uint8_t item_index = first_item + row;
-        _render_menu_item(menu, row, item_index,
-            item_index < menu->total_count && item_index == menu->index);
+        uint8_t item_idx = first_item + row;
+        uint8_t selected = (item_idx < menu->total_count) && (item_idx == menu->index);
+        _render_menu_item(menu, row, item_idx, selected);
     }
     TFT_CS_HIGH();
 }
