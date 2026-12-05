@@ -13,10 +13,24 @@ int main(void) {
 	SystemInit();
 	WS2812BDMAInit();
 
-	Neo_loadCommand(NEO_SOLO_COLOR_CHASE);
+	Neo_loadCommand(NEO_COLOR_FADE);
+	uint32_t report_tick = funSysTick32();
 
 	for (;;) {
 		Neo_task();
+		uint32_t now = funSysTick32();
+		if (now - report_tick >= 500 * WS2812_TICKS_PER_MS) {
+			report_tick = now;
+			__disable_irq();
+			uint32_t ticks = neo_color_fade_ticks_total;
+			uint32_t calls = neo_color_fade_calls;
+			neo_color_fade_ticks_total = 0;
+			neo_color_fade_calls = 0;
+			__enable_irq();
+			printf("Neo_render_colorFade: %lu calls, %lu ticks total, %lu ticks/call\n",
+			       (unsigned long)calls, (unsigned long)ticks,
+			       (unsigned long)(calls ? ticks / calls : 0));
+		}
 		Delay_Ms(1);
 	}
 

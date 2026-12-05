@@ -66,16 +66,21 @@ animation_color_t color_ani = {
     .color_idx = 0,
 };
 
+volatile uint32_t neo_color_fade_ticks_total = 0;
+volatile uint32_t neo_color_fade_calls = 0;
+
+// NEO_COLOR_CHASE
 void Neo_render_colorChase(WS2812_frame_t* frame, animation_color_t* ani) {
-    uint8_t reverse_direction = frame->direction > 0;
+    uint8_t direction = frame->direction > 0;
     for (int i=0; i < NR_LEDS; i++) {
-        uint16_t led_idx = reverse_direction ? (NR_LEDS - 1 - i) : i;
+        uint16_t led_idx = direction ? i : (NR_LEDS - 1 - i);
         uint16_t color_group_idx = (led_idx + frame->cur_idx) / frame->frame_value;
         led_arr[i] = ani->colors[color_group_idx % ani->num_colors];
     }
     frame->cur_idx += frame->frame_step;
 }
 
+// NEO_SOLO_COLOR_CHASE
 void Neo_render_soloColorChase(WS2812_frame_t* frame, animation_color_t* ani) {
     uint8_t direction = frame->direction > 0;
     uint8_t prev_led_idx = direction ? NR_LEDS - 1 - frame->prev_idx
@@ -99,20 +104,50 @@ void Neo_render_soloColorChase(WS2812_frame_t* frame, animation_color_t* ani) {
     }
 }
 
+// NEO_COLOR_FADE
 void Neo_render_colorFade(WS2812_frame_t* frame, animation_color_t* ani) {
-    // Fade all LEDs slightly
-    for (int i = 0; i < NR_LEDS; i++) {
-        uint8_t diff = frame->cur_idx - i;
-        RGB_t color = ani->colors[ani->color_idx];
-        led_arr[i] = COLOR_DECREMENT(color, diff*49);       // Triangular diff growth
+    uint32_t start_ticks = funSysTick32();
+    RGB_t color = ani->colors[ani->color_idx];
+    uint16_t length = frame->frame_value;
+
+    // Clipping
+    if (length > NR_LEDS) length = NR_LEDS;
+    if (length == 0) length = 1;
+    uint8_t direction = frame->direction > 0;
+
+    // Clear the LED leaving the tail; direction mirrors its physical index.
+    uint16_t expired_idx = (frame->cur_idx + NR_LEDS - length) % NR_LEDS;
+    if (direction) expired_idx = NR_LEDS - 1 - expired_idx;
+    led_arr[expired_idx] = COLOR_BLACK;
+
+    // A scale of 256 is full brightness; subtract one step per trail LED.
+    uint16_t scale = 256;
+    uint16_t scale_step = (length > 1) ? (256 / (length - 1)) : 0;
+
+    for (uint16_t i = 0; i < length; i++) {
+        uint16_t led_idx = (frame->cur_idx + NR_LEDS - i) % NR_LEDS;
+        if (direction) led_idx = NR_LEDS - 1 - led_idx;
+        uint16_t linear_scale = (length > 1 && i == length - 1) ? 0 : scale;
+        // Squaring makes a 50% step produce 25% brightness.
+        uint16_t led_scale = (linear_scale * linear_scale) >> 8;
+        scale -= scale_step;
+
+        led_arr[led_idx] = MAKE_COLOR_RGB((color.R * led_scale) >> 8,
+                                        (color.G * led_scale) >> 8,
+                                        (color.B * led_scale) >> 8);
     }
 
+    // Move the head and select the next color after a full pass.
     uint8_t next_idx = frame->cur_idx + frame->frame_step;
     frame->cur_idx = next_idx % NR_LEDS;
 
     if (next_idx >= NR_LEDS) {
         ani->color_idx = (ani->color_idx + 1) % ani->num_colors;
     }
+
+    // Record render time for the once-per-second benchmark report.
+    neo_color_fade_ticks_total += funSysTick32() - start_ticks;
+    neo_color_fade_calls++;
 }
 
 void Neo_render_soloColorFade(WS2812_frame_t* frame, animation_color_t* ani) {
@@ -153,7 +188,7 @@ NeoAnimationFn neo_animation = Neo_render_colorFlashing;
 void Neo_loadCommand(uint8_t cmd) {
 	while (WS2812BLEDInUse) { }
     printf("Neo_loadCommand: %02X\n", cmd);
-    leds_frame.direction = 1;
+    // leds_frame.direction = 1;
 
     switch (cmd) {
         case NEO_COLOR_CHASE:
@@ -164,6 +199,7 @@ void Neo_loadCommand(uint8_t cmd) {
             neo_animation = Neo_render_soloColorChase;
             break;
         case NEO_COLOR_FADE:
+            leds_frame.frame_value = 5;
             neo_animation = Neo_render_colorFade;
             break;
         case NEO_SOLO_COLOR_FADE:
