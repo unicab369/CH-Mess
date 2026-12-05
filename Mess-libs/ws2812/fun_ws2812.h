@@ -142,11 +142,13 @@ void Neo_render_colorFade(WS2812_frame_t* frame, animation_color_t* ani, void* c
     for (uint16_t i = 0; i < length; i++) {
         uint16_t led_idx = (frame->cur_idx + NR_LEDS - i) % NR_LEDS;
         if (frame->direction) led_idx = NR_LEDS - 1 - led_idx;
-        uint16_t linear_scale = (length > 1 && i == length - 1) ? 0 : scale;
-        // Squaring makes a 50% step produce 25% brightness.
+        if (length > 1 && i == length - 1) {
+            // Keep only the final LED faintly visible.
+            led_arr[led_idx] = MAKE_COLOR_RGB(color.R != 0, color.G != 0, color.B != 0);
+        } else {
+            led_arr[led_idx] = COLOR_SCALE_QUADRATIC(color, scale);
+        }
         scale -= scale_step;
-
-        led_arr[led_idx] = COLOR_SCALE_QUADRATIC(color, linear_scale);
     }
 
     // Move the head and select the next color after a full pass.
