@@ -183,26 +183,33 @@ void Neo_render_repeatingColorFade(WS2812_frame_t* frame, animation_color_t* ani
     RGB_t color = ani->colors[ani->color_idx];
     uint16_t length = MAX(1, MIN(frame->frame_value, NR_LEDS));
     uint16_t spacing = (config != NULL) ? MAX(config->param1, 0) : 0;
-    spacing = MIN(spacing, NR_LEDS - length - 1);
+    uint16_t max_spacing = (NR_LEDS > length) ? (NR_LEDS - length - 1) : 0;
+    spacing = MIN(spacing, max_spacing);
 
-    // Include a zero-brightness pixel after the fade before the next group.
-    uint16_t period = length + 1 + spacing;
+    uint16_t period = length + spacing + 1;
+    // The current phase shifts every repeated group together.
     uint16_t offset = frame->cur_idx % period;
 
-    for (uint16_t i = 0; i < NR_LEDS; i++) {
-        uint16_t led_idx = frame->direction ? i : NR_LEDS - 1 - i;
-        uint16_t fade_idx = (i + offset) % period;
-
-        if (fade_idx >= length) {
-            led_arr[led_idx] = COLOR_BLACK;
-        } else {
-            uint16_t remaining = length - fade_idx;
-            uint16_t scale = length == 1 ? 256
-                           : (256u * remaining * remaining) / (length * length);
-            led_arr[led_idx] = COLOR_SCALE(color, scale);
-        }
+    // Precompute the quadratic fade levels; the following period pixel stays black.
+    RGB_t fade_colors[NR_LEDS];
+    for (uint16_t i = 0; i < length; i++) {
+        uint16_t remaining = length - i;
+        uint16_t scale = length == 1 ? 256 : (256u * remaining * remaining)
+                                            / ((uint32_t)length * length);
+        fade_colors[i] = COLOR_SCALE(color, scale);
     }
 
+    uint16_t fade_idx = offset;
+    // Repeat the fade trail and its gap across the entire strip.
+    for (uint16_t i = 0; i < NR_LEDS; i++) {
+        uint16_t led_idx = frame->direction ? i : (NR_LEDS - 1 - i);
+        // Use the fade table inside each trail and black for its gap.
+        led_arr[led_idx] = fade_idx < length ? fade_colors[fade_idx] : COLOR_BLACK;
+        fade_idx++;
+        if (fade_idx == period) fade_idx = 0;
+    }
+
+    // Advance by frame_step LEDs, defaulting to one LED per frame.
     uint16_t step = MAX(frame->frame_step, 1);
     frame->cur_idx = (offset + step) % period;
 }
