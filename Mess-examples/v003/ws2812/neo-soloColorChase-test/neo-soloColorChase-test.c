@@ -10,7 +10,7 @@ int main(void) {
     WS2812BDMAInit();
 
     Neo_loadCommand(NEO_SOLO_COLOR_CHASE);
-    leds_frame.frame_value = 2;
+    leds_frame.frame_value = 3;
     leds_frame.frame_interval_ticks = 10u * WS2812_TICKS_PER_MS;
 
     for (;;) {
