@@ -196,14 +196,13 @@ void neo_partial_colorFade(WS2812_frame_t* frame, animation_color_t* ani, void* 
 // direction: selects which way the fading trail moves.
 // frame_step: number of LEDs the trail advances each frame.
 // frame_value: length of the fading trail in LEDs.
-// config->param1: number of dark LEDs between fade groups.
-void Neo_render_repeatingColorFade(WS2812_frame_t* frame, animation_color_t* ani, void* context) {
-    const NeoConfig* config = (const NeoConfig*)context;
+// spacing: number of dark LEDs between fade groups.
+void neo_full_colorFade(WS2812_frame_t* frame, animation_color_t* ani, void* context) {
+    (void)context;
     RGB_t color = ani->colors[ani->color_idx];
     uint16_t length = MAX(1, MIN(frame->frame_value, NR_LEDS));
-    uint16_t spacing = (config != NULL) ? MAX(config->param1, 0) : 0;
     uint16_t max_spacing = (NR_LEDS > length) ? (NR_LEDS - length - 1) : 0;
-    spacing = MIN(spacing, max_spacing);
+    uint16_t spacing = MIN(frame->spacing, max_spacing);
 
     uint16_t period = length + spacing + 1;
     // The current phase shifts every repeated group together.
@@ -500,7 +499,8 @@ void Neo_loadCommand(uint8_t cmd) {
         case NEO_REPEATING_COLOR_FADE:
             leds_frame.frame_value = 4;
             leds_frame.frame_step = 1;
-            animation = Neo_render_repeatingColorFade;
+            leds_frame.spacing = 0;
+            animation = neo_full_colorFade;
             break;
         case NEO_SOLO_COLOR_FADE:
             leds_frame.frame_interval_ticks = 200;

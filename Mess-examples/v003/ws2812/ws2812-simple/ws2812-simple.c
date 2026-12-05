@@ -61,8 +61,9 @@ static void load_animation_example(Neo_Event_e event) {
 		case NEO_REPEATING_COLOR_FADE:
 			leds_frame.frame_value = 4;
 			leds_frame.frame_step = 1;
+			leds_frame.spacing = 0;
 			leds_frame.frame_interval_ticks = 20u * WS2812_TICKS_PER_MS;
-			animation = Neo_render_repeatingColorFade;
+			animation = neo_full_colorFade;
 			break;
 		default:
 			break;

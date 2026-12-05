@@ -1,5 +1,5 @@
 TARGET_MCU := CH32V003
-TARGET := neo-repeatingColorFade-test
+TARGET := neo-full-colorFade-test
 
 include ../../../../ch32fun/ch32fun/ch32fun.mk
 

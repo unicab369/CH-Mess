@@ -10,11 +10,12 @@ int main(void) {
     SystemInit();
     WS2812BDMAInit();
 
-    // param1 sets dark LEDs between four-pixel fade groups.
-    NeoConfig fade_config = { .param1 = 2, .param2 = 0 };
+    // spacing sets dark LEDs between four-pixel fade groups.
+    NeoConfig fade_config = { .param1 = 0, .param2 = 0 };
     leds_frame.frame_value = 4;
+    leds_frame.spacing = 2;
     leds_frame.frame_interval_ticks = 20u * WS2812_TICKS_PER_MS;
-    Neo_loadAnimation(Neo_render_repeatingColorFade, fade_config, 1);
+    Neo_loadAnimation(neo_full_colorFade, fade_config, 1);
 
     for (;;) {
         Neo_task();
