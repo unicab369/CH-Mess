@@ -8,6 +8,10 @@
 
 #define WS2812_TICKS_PER_MS (FUNCONF_SYSTEM_CORE_CLOCK / 1000u)
 
+#ifndef NEO_BENCHMARK
+#define NEO_BENCHMARK 0
+#endif
+
 typedef struct {
     uint32_t frame_interval_ticks;
     uint32_t last_update_ticks;
@@ -24,6 +28,13 @@ typedef struct {
     uint8_t num_colors;     // Number of colors in the array
     uint8_t color_idx;      // Current color index
 } animation_color_t;
+
+typedef struct {
+    uint8_t param1;
+    uint8_t param2;
+} NeoConfig;
+
+NeoConfig neo_config = { .param1 = 0, .param2 = 200 };
 
 
 typedef enum {
@@ -74,8 +85,10 @@ animation_color_t color_ani = {
     .color_idx = 0,
 };
 
+#if NEO_BENCHMARK
 volatile uint32_t neo_render_ticks_total = 0;
 volatile uint32_t neo_render_calls = 0;
+#endif
 
 // NEO_COLOR_CHASE
 // direction: selects which end of the strip the color pattern starts from.
@@ -161,18 +174,33 @@ void Neo_render_colorFade(WS2812_frame_t* frame, animation_color_t* ani, void* c
 // NEO_SOLO_COLOR_FADE
 // direction: selects which end of the strip the fade starts from.
 // frame_step: number of LEDs to advance after each LED fades out.
-// frame_value: current brightness of the fading LED (updated by this renderer).
+// config->param1: number of LEDs fading together (0 uses one LED).
+// frame_value: shared brightness of the fading LEDs (updated by this renderer).
 void Neo_render_soloColorFade(WS2812_frame_t* frame, animation_color_t* ani, void* context) {
-    (void)context;
+    const NeoConfig* config = (const NeoConfig*)context;
     RGB_t color = ani->colors[ani->color_idx];
-    uint8_t led_idx = frame->direction ? NR_LEDS - 1 - frame->cur_idx
-                                       : frame->cur_idx;
-    // Squaring the fade value makes brightness drop faster than a linear fade.
-    led_arr[led_idx] = COLOR_SCALE_QUADRATIC(color, frame->frame_value);
+    uint8_t fade_pixels = config != NULL ? config->param1 : 1;
+    fade_pixels = MAX(1, MIN(fade_pixels, NR_LEDS));
 
-    // Once this LED is dim, turn it off and start the next LED at full brightness.
-    if (frame->frame_value <= 8) {
-        led_arr[led_idx] = COLOR_BLACK;
+    uint8_t advance_trail = frame->frame_value <= 8;
+    // All trail LEDs share one brightness, so calculate the scaled color once.
+    RGB_t faded_color = advance_trail ? COLOR_BLACK
+                                    : COLOR_SCALE_QUADRATIC(color, frame->frame_value);
+    uint16_t led_idx = frame->direction ? NR_LEDS - 1 - frame->cur_idx
+                                        : frame->cur_idx;
+
+    for (uint16_t i = 0; i < fade_pixels; i++) {
+        // Clear the trail in place on the frame it advances; otherwise draw it.
+        led_arr[led_idx] = faded_color;
+        // Walk the strip with wrap checks instead of dividing each index with modulo.
+        if (frame->direction)
+            led_idx = (led_idx == 0) ? NR_LEDS - 1 : led_idx - 1;
+        else
+            led_idx = (led_idx + 1 == NR_LEDS) ? 0 : led_idx + 1;
+    }
+
+    // Once the trail is dim, start it at the next position.
+    if (advance_trail) {
         frame->frame_value = 255;
         uint8_t next_idx = frame->cur_idx + frame->frame_step;
         frame->cur_idx = next_idx % NR_LEDS;
@@ -268,13 +296,6 @@ void Neo_render_lightBlob(WS2812_frame_t* frame, animation_color_t* ani, void* c
 }
 
 // Rainbow animations
-typedef struct {
-    uint8_t param1;
-    uint8_t param2;
-} NeoConfig;
-
-NeoConfig neo_config = { .param1 = 0, .param2 = 200 };
-
 static inline RGB_t Neo_colorFromHue(uint16_t hue) {
     uint16_t ramp = hue * 3;
     if (hue < 85) return MAKE_COLOR_RGB(255 - ramp, ramp, 0);
@@ -465,12 +486,16 @@ uint32_t WS2812BLEDCallback(int ledIdx){
 
     if (now - leds_frame.last_update_ticks > leds_frame.frame_interval_ticks) {
         leds_frame.last_update_ticks = now;
+#if NEO_BENCHMARK
         uint32_t start_ticks = funSysTick32();
+#endif
         if (neo_animation != NULL) {
             neo_animation(&leds_frame, &color_ani, &neo_config);
         }
+#if NEO_BENCHMARK
         neo_render_ticks_total += funSysTick32() - start_ticks;
         neo_render_calls++;
+#endif
     }
 
     return led_arr[ledIdx].packed;
@@ -481,6 +506,22 @@ void Neo_task(void) {
     uint32_t now = funSysTick32();
     if ((now - last_task_tick) < 10 * WS2812_TICKS_PER_MS) return;
     last_task_tick = now;
+
+#if NEO_BENCHMARK
+    static uint32_t last_benchmark_tick = 0;
+    if ((now - last_benchmark_tick) >= 10000000) {
+        uint32_t calls = neo_render_calls;
+        uint32_t ticks = neo_render_ticks_total;
+        uint32_t average_ticks = calls ? ticks / calls : 0;
+        printf("Neo render: calls=%lu total_ticks=%lu average_ticks=%lu\n",
+               (unsigned long)calls,
+               (unsigned long)ticks,
+               (unsigned long)average_ticks);
+        neo_render_calls = 0;
+        neo_render_ticks_total = 0;
+        last_benchmark_tick = now;
+    }
+#endif
 
     if (WS2812BLEDInUse || leds_frame.is_enabled == 0) return;
     WS2812BDMAStart(NR_LEDS);

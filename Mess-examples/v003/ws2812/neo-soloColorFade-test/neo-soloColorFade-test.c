@@ -2,15 +2,18 @@
 #include "ch32fun.h"
 #include <string.h>
 
+#define NEO_BENCHMARK 1
 #define NR_LEDS 16
+
 #include "../../../../Mess-libs/ws2812/fun_ws2812.h"
 
 int main(void) {
     SystemInit();
     WS2812BDMAInit();
 
-    Neo_loadCommand(NEO_SOLO_COLOR_FADE);
-    leds_frame.frame_interval_ticks = 100;
+    NeoConfig fade_config = { .param1 = 1, .param2 = 0 };
+    leds_frame.frame_interval_ticks = 1000;
+    Neo_loadAnimation(Neo_render_soloColorFade, fade_config, 1);
 
     for (;;) {
         Neo_task();
