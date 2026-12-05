@@ -11,8 +11,8 @@ int main(void) {
     SystemInit();
     WS2812BDMAInit();
 
-    NeoConfig fade_config = { .param1 = 1, .param2 = 0 };
-    leds_frame.frame_interval_ticks = 1000;
+    NeoConfig fade_config = { .param1 = 2, .param2 = 0 };
+    leds_frame.frame_interval_ticks = 100;
     Neo_loadAnimation(Neo_render_soloColorFade, fade_config, 1);
 
     for (;;) {

@@ -10,7 +10,9 @@ int main(void) {
     SystemInit();
     WS2812BDMAInit();
 
-    Neo_loadCommand(NEO_COLOR_FADE);
+    NeoConfig config = { .param1 = 0, .param2 = 200 };
+    leds_frame.frame_step = 1;
+    Neo_loadAnimation(Neo_render_colorFade, config, 1);
     leds_frame.frame_value = 4;
     leds_frame.frame_interval_ticks = 10u * WS2812_TICKS_PER_MS;
 

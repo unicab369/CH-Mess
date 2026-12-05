@@ -59,7 +59,7 @@ uint32_t Neo_render_colorChase(WS2812_frame_t* fr, animation_color_t* ani, int l
     return led_arr[ledIdx].packed;
 }
 
-uint32_t Neo_render_soloColorChase(WS2812_frame_t* fr, animation_color_t* ani, int ledIdx) {
+uint32_t neo_segment_colorChase(WS2812_frame_t* fr, animation_color_t* ani, int ledIdx) {
     if (systick_handleTimeout(&fr->ref_time, fr->frame_duration)) {
         led_arr[fr->prev_index] = COLOR_BLACK;       // Turn off previous LED
         led_arr[fr->ref_index] = animation_currentColor(ani);
@@ -160,7 +160,7 @@ uint32_t WS2812BLEDCallback(int ledIdx){
             return Neo_render_colorChase(&leds_frame, &color_ani, ledIdx);
             break;
         case NEO_SOLO_COLOR_CHASE:
-            return Neo_render_soloColorChase(&leds_frame, &color_ani, ledIdx);
+            return neo_segment_colorChase(&leds_frame, &color_ani, ledIdx);
             break;
         case NEO_COLOR_FADE:
             return Neo_render_colorFade(&leds_frame, &color_ani, ledIdx);

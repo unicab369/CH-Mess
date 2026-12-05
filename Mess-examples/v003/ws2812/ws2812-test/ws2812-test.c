@@ -13,7 +13,9 @@ int main(void) {
 	SystemInit();
 	WS2812BDMAInit();
 
-	Neo_loadCommand(NEO_LIGHT_BLOB);
+    NeoConfig config = { .param1 = 0, .param2 = 200 };
+    leds_frame.frame_interval_ticks = WS2812_TICKS_PER_MS;
+    Neo_loadAnimation(Neo_render_lightBlob, config, 1);
 	uint32_t report_tick = funSysTick32();
 
 	for (;;) {

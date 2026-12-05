@@ -2,6 +2,7 @@
 #include "ch32fun.h"
 #include <string.h>
 
+#define NEO_BENCHMARK 1
 #define NR_LEDS 16
 #include "../../../../Mess-libs/ws2812/fun_ws2812.h"
 
@@ -9,9 +10,10 @@ int main(void) {
     SystemInit();
     WS2812BDMAInit();
 
-    Neo_loadCommand(NEO_COLOR_CHASE);
+    NeoConfig config = { .param1 = 0, .param2 = 200 };
+    Neo_loadAnimation(Neo_render_colorChase, config, 1);
     leds_frame.frame_value = 5;
-    leds_frame.frame_interval_ticks = 50 * WS2812_TICKS_PER_MS;
+    leds_frame.frame_interval_ticks = 30 * WS2812_TICKS_PER_MS;
 
     for (;;) {
         Neo_task();

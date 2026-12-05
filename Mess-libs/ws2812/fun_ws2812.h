@@ -110,7 +110,7 @@ void Neo_render_colorChase(WS2812_frame_t* frame, animation_color_t* ani, void* 
 // direction: selects which end of the strip the moving group starts from.
 // frame_step: number of LEDs the group advances each frame.
 // frame_value: number of LEDs lit in the moving group.
-void Neo_render_soloColorChase(WS2812_frame_t* frame, animation_color_t* ani, void* context) {
+void neo_segment_colorChase(WS2812_frame_t* frame, animation_color_t* ani, void* context) {
     (void)context;
     uint16_t length = frame->frame_value;
 
@@ -471,7 +471,7 @@ void Neo_loadCommand(uint8_t cmd) {
             break;
         case NEO_SOLO_COLOR_CHASE:
             leds_frame.frame_value = 1;
-            animation = Neo_render_soloColorChase;
+            animation = neo_segment_colorChase;
             break;
         case NEO_COLOR_FADE:
             leds_frame.frame_value = 5;
