@@ -12,6 +12,7 @@ int main(void) {
 
     NeoConfig config = { .param1 = 0, .param2 = 200 };
     Neo_loadAnimation(neo_partial_colorChase, config, 1);
+    // leds_frame.spacing = 1;
     leds_frame.frame_value = 4;
     leds_frame.frame_interval_ticks = 10u * WS2812_TICKS_PER_MS;
 

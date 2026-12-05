@@ -126,6 +126,7 @@ void neo_full_colorChase(WS2812_frame_t* frame, animation_color_t* ani, void* co
 // direction: selects which end of the strip the moving group starts from.
 // frame_step: number of LEDs the group advances each frame.
 // frame_value: number of LEDs lit in the moving group.
+// spacing: nonzero clears the LED trailing the moving group.
 void neo_partial_colorChase(WS2812_frame_t* frame, animation_color_t* ani, void* context) {
     (void)context;
     uint16_t length = frame->frame_value;
@@ -137,7 +138,9 @@ void neo_partial_colorChase(WS2812_frame_t* frame, animation_color_t* ani, void*
         tail_idx = NR_LEDS - 1 - tail_idx;
         head_idx = NR_LEDS - 1 - head_idx;
     }
-    if (length < NR_LEDS)
+    // Example: with 8 LEDs and a group length of 3, 3 < 8, so clear the tail LED.
+    // Also clear the tail when spacing explicitly requests a gap.
+    if (frame->spacing > 0)
         led_arr[tail_idx] = COLOR_BLACK;
     led_arr[head_idx] = ani->colors[ani->color_idx];
 
