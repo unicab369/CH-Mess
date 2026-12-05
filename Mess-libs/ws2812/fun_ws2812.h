@@ -177,29 +177,34 @@ void Neo_render_colorFade(WS2812_frame_t* frame, animation_color_t* ani, void* c
 // direction: selects which way the fading trail moves.
 // frame_step: number of LEDs the trail advances each frame.
 // frame_value: length of the fading trail in LEDs.
+// config->param1: number of dark LEDs between fade groups.
 void Neo_render_repeatingColorFade(WS2812_frame_t* frame, animation_color_t* ani, void* context) {
-    (void)context;
+    const NeoConfig* config = (const NeoConfig*)context;
     RGB_t color = ani->colors[ani->color_idx];
     uint16_t length = MAX(1, MIN(frame->frame_value, NR_LEDS));
-    uint16_t offset = frame->cur_idx % length;
-    uint16_t fade_idx = offset == 0 ? 0 : length - offset;
-    uint16_t scale_step = length > 1 ? 256 / (length - 1) : 0;
+    uint16_t spacing = (config != NULL) ? MAX(config->param1, 0) : 0;
+    spacing = MIN(spacing, NR_LEDS - length - 1);
+
+    // Include a zero-brightness pixel after the fade before the next group.
+    uint16_t period = length + 1 + spacing;
+    uint16_t offset = frame->cur_idx % period;
 
     for (uint16_t i = 0; i < NR_LEDS; i++) {
-        uint16_t led_idx = frame->direction ? NR_LEDS - 1 - i : i;
-        if (length > 1 && fade_idx == 1) {
-            led_arr[led_idx] = MAKE_COLOR_RGB(color.R != 0, color.G != 0, color.B != 0);
+        uint16_t led_idx = frame->direction ? i : NR_LEDS - 1 - i;
+        uint16_t fade_idx = (i + offset) % period;
+
+        if (fade_idx >= length) {
+            led_arr[led_idx] = COLOR_BLACK;
         } else {
-            uint16_t scale = (fade_idx == 0) ? 256
-                                             : 256 - (length - fade_idx) * scale_step;
-            led_arr[led_idx] = COLOR_SCALE_QUADRATIC(color, scale);
+            uint16_t remaining = length - fade_idx;
+            uint16_t scale = length == 1 ? 256
+                           : (256u * remaining * remaining) / (length * length);
+            led_arr[led_idx] = COLOR_SCALE(color, scale);
         }
-        fade_idx++;
-        if (fade_idx == length) fade_idx = 0;
     }
 
-    uint16_t step = frame->frame_step > 0 ? frame->frame_step : 1;
-    frame->cur_idx = (offset + step) % length;
+    uint16_t step = MAX(frame->frame_step, 1);
+    frame->cur_idx = (offset + step) % period;
 }
 
 // NEO_SOLO_COLOR_FADE

@@ -10,10 +10,10 @@ int main(void) {
     SystemInit();
     WS2812BDMAInit();
 
-    // A four-pixel fade repeats across the strip and shifts one pixel per frame.
-    NeoConfig fade_config = { .param1 = 0, .param2 = 0 };
+    // param1 sets dark LEDs between four-pixel fade groups.
+    NeoConfig fade_config = { .param1 = 2, .param2 = 0 };
     leds_frame.frame_value = 4;
-    leds_frame.frame_interval_ticks = 100u * WS2812_TICKS_PER_MS;
+    leds_frame.frame_interval_ticks = 20u * WS2812_TICKS_PER_MS;
     Neo_loadAnimation(Neo_render_repeatingColorFade, fade_config, 1);
 
     for (;;) {
