@@ -13,10 +13,9 @@ typedef struct {
     uint32_t last_update_ticks;
     int8_t frame_step;          // Step for moving LEDs
     uint8_t frame_value;        // Value for each frame
-    uint8_t is_enabled;
 
+    uint8_t is_enabled;
     uint8_t direction;
-    uint8_t prev_idx;           // Previous index used
     uint8_t cur_idx;            // Current LED index
 } WS2812_frame_t;
 
@@ -62,7 +61,6 @@ WS2812_frame_t leds_frame = {
     .is_enabled = 0,
 
     .cur_idx = 0,
-    .prev_idx = 0,
     .last_update_ticks = 0,
 };
 
@@ -271,13 +269,11 @@ void Neo_render_lightBlob(WS2812_frame_t* frame, animation_color_t* ani, void* c
 
 // Rainbow animations
 typedef struct {
-    // Approximate starting colors for hue_start:
-    // 0 red, 50 yellow-green, 100 teal, 150 blue, 200 purple, and 250 red-magenta.
-    uint8_t hue_start;
-    uint8_t hue_range;  // Span in 255-step wheel units.
-} NeoRainbowConfig;
+    uint8_t param1;
+    uint8_t param2;
+} NeoConfig;
 
-NeoRainbowConfig neo_rainbow_config = { .hue_start = 0, .hue_range = 200 };
+NeoConfig neo_config = { .param1 = 0, .param2 = 200 };
 
 static inline RGB_t Neo_colorFromHue(uint16_t hue) {
     uint16_t ramp = hue * 3;
@@ -296,7 +292,7 @@ static inline RGB_t Neo_colorFromHue(uint16_t hue) {
 // hue_range: colors spread across the band; band length is half the strip.
 void Neo_render_rainbowBand(WS2812_frame_t* frame, animation_color_t* ani, void* context) {
     (void)ani;
-    const NeoRainbowConfig* config = (const NeoRainbowConfig*)context;
+    const NeoConfig* config = (const NeoConfig*)context;
     const uint16_t band_length = NR_LEDS / 2;
 
     for (uint16_t i = 0; i < NR_LEDS; i++) {
@@ -307,8 +303,8 @@ void Neo_render_rainbowBand(WS2812_frame_t* frame, animation_color_t* ani, void*
             continue;
         }
 
-        uint16_t offset = position * config->hue_range / (band_length - 1);
-        uint16_t hue = config->hue_start + offset;
+        uint16_t offset = position * config->param2 / (band_length - 1);
+        uint16_t hue = config->param1 + offset;
         if (hue >= 255) hue -= 255;
         RGB_t color = Neo_colorFromHue(hue);
 
@@ -330,13 +326,13 @@ void Neo_render_rainbowBand(WS2812_frame_t* frame, animation_color_t* ani, void*
 // hue_range: hue span shown across the full strip at one moment.
 void Neo_render_rainbow(WS2812_frame_t* frame, animation_color_t* ani, void* context) {
     (void)ani;
-    const NeoRainbowConfig* config = (const NeoRainbowConfig*)context;
+    const NeoConfig* config = (const NeoConfig*)context;
     const uint16_t width = NR_LEDS > 1 ? NR_LEDS - 1 : 1;
 
     for (uint16_t i = 0; i < NR_LEDS; i++) {
         // Cover the full selected hue range from one end of the strip to the other.
-        uint16_t offset = i * config->hue_range / width;
-        int16_t hue = config->hue_start + offset - frame->cur_idx;
+        uint16_t offset = i * config->param2 / width;
+        int16_t hue = config->param1 + offset - frame->cur_idx;
         if (hue < 0) hue += 255;
         if (hue >= 255) hue -= 255;
         uint16_t led_idx = frame->direction ? NR_LEDS - 1 - i : i;
@@ -356,7 +352,7 @@ void Neo_render_rainbow(WS2812_frame_t* frame, animation_color_t* ani, void* con
 // hue_range: limits the colors to a rising and falling gradient.
 void Neo_render_rainbowRange(WS2812_frame_t* frame, animation_color_t* ani, void* context) {
     (void)ani;
-    const NeoRainbowConfig* config = (const NeoRainbowConfig*)context;
+    const NeoConfig* config = (const NeoConfig*)context;
     const uint16_t width = NR_LEDS > 1 ? NR_LEDS - 1 : 1;
     const uint16_t period = 2u * width;
 
@@ -364,8 +360,8 @@ void Neo_render_rainbowRange(WS2812_frame_t* frame, animation_color_t* ani, void
         // A rising and falling gradient joins smoothly as it scrolls.
         uint16_t position = (i + period - frame->cur_idx) % period;
         uint16_t distance = position <= width ? position : period - position;
-        uint16_t offset = distance * config->hue_range / width;
-        uint16_t hue = config->hue_start + offset;
+        uint16_t offset = distance * config->param2 / width;
+        uint16_t hue = config->param1 + offset;
         if (hue >= 255) hue -= 255;
         uint16_t led_idx = frame->direction ? NR_LEDS - 1 - i : i;
         led_arr[led_idx] = Neo_colorFromHue(hue);
@@ -381,9 +377,14 @@ typedef void (*NeoAnimationFn)(WS2812_frame_t*, animation_color_t*, void*);
 
 NeoAnimationFn neo_animation = Neo_render_colorFlashing;
 
-void Neo_loadAnimation(NeoAnimationFn animation, uint8_t reset_state) {
+void Neo_loadAnimation(
+    NeoAnimationFn animation, NeoConfig animation_config,
+    uint8_t reset_state
+) {
     if (animation == NULL) return;
     neo_animation = animation;
+    neo_config = animation_config;
+    leds_frame.is_enabled = 1;
 
     if (reset_state) {
         leds_frame.cur_idx = 0;
@@ -456,8 +457,7 @@ void Neo_loadCommand(uint8_t cmd) {
         leds_frame.frame_value = MAX(leds_frame.frame_value, 1);
     }
 
-    leds_frame.is_enabled = 1;
-    Neo_loadAnimation(animation, 1);
+    Neo_loadAnimation(animation, neo_config, 1);
 }
 
 uint32_t WS2812BLEDCallback(int ledIdx){
@@ -467,7 +467,7 @@ uint32_t WS2812BLEDCallback(int ledIdx){
         leds_frame.last_update_ticks = now;
         uint32_t start_ticks = funSysTick32();
         if (neo_animation != NULL) {
-            neo_animation(&leds_frame, &color_ani, &neo_rainbow_config);
+            neo_animation(&leds_frame, &color_ani, &neo_config);
         }
         neo_render_ticks_total += funSysTick32() - start_ticks;
         neo_render_calls++;
