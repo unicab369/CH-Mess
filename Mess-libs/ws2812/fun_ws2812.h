@@ -460,12 +460,12 @@ typedef void (*NeoAnimationFn)(WS2812_frame_t*, animation_color_t*, void*);
 NeoAnimationFn neo_animation = Neo_render_colorFlashing;
 
 void Neo_loadAnimation(
-    NeoAnimationFn animation, NeoConfig animation_config,
+    NeoAnimationFn animation, const NeoConfig* animation_config,
     uint8_t reset_state
 ) {
     if (animation == NULL) return;
     neo_animation = animation;
-    neo_config = animation_config;
+    neo_config = animation_config != NULL ? *animation_config : (NeoConfig){0};
     leds_frame.is_enabled = 1;
 
     if (reset_state) {
