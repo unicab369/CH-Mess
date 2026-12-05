@@ -243,7 +243,10 @@ int main1() {
 
 		#elif defined WS2812_ENABLED
 			WS2812BDMAInit();
-			Neo_loadCommand(NEO_COLOR_CHASE);
+			leds_frame.frame_value = 3;
+			leds_frame.spacing = 0;
+			leds_frame.frame_interval_ticks = 50000;
+			Neo_loadAnimation(neo_full_colorChase, neo_config, 1);
 		#endif
 
 		// SPI_init2();

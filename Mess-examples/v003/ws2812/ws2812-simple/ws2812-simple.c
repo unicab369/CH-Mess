@@ -29,7 +29,7 @@ static void load_animation_example(Neo_Event_e event) {
 		case NEO_SOLO_COLOR_FADE:
 			leds_frame.frame_value = 255;
 			leds_frame.frame_interval_ticks = 100u * WS2812_TICKS_PER_MS;
-			animation = Neo_render_soloColorFade;
+			animation = neo_solo_colorFade;
 			break;
 		case NEO_COLOR_FLASHING:
 			leds_frame.frame_value = 0;
