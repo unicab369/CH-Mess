@@ -33,6 +33,7 @@ typedef enum {
     NEO_COLOR_FADE = 0x03,
     NEO_SOLO_COLOR_FADE = 0x04,
     NEO_COLOR_FLASHING = 0x05,
+    NEO_RAINBOW = 0x06,
 } Neo_Event_e;
 
 Neo_Event_e Neo_Event_list[] = {
@@ -40,7 +41,8 @@ Neo_Event_e Neo_Event_list[] = {
     NEO_SOLO_COLOR_CHASE,
     NEO_COLOR_FADE,
     NEO_SOLO_COLOR_FADE,
-    NEO_COLOR_FLASHING
+    NEO_COLOR_FLASHING,
+    NEO_RAINBOW
 };
 
 RGB_t led_arr[NR_LEDS] = {0};
@@ -180,6 +182,35 @@ void Neo_render_colorFlashing(WS2812_frame_t* frame, animation_color_t* ani) {
     }
 }
 
+// NEO_RAINBOW
+void Neo_render_rainbow(WS2812_frame_t* frame, animation_color_t* ani) {
+    (void)ani;
+    // Three 64-step ramps make a 192-step RGB color wheel.
+    uint16_t hue = frame->cur_idx;
+    const uint16_t hue_step = NR_LEDS <= 192 ? 192 / NR_LEDS : 1;
+
+    for (uint16_t i = 0; i < NR_LEDS; i++) {
+        uint16_t led_idx = frame->direction ? i : NR_LEDS - 1 - i;
+        if (hue < 64) {
+            led_arr[led_idx] = MAKE_COLOR_RGB(63 - hue, hue, 0);
+        } else if (hue < 128) {
+            uint8_t ramp = hue - 64;
+            led_arr[led_idx] = MAKE_COLOR_RGB(0, 63 - ramp, ramp);
+        } else {
+            uint8_t ramp = hue - 128;
+            led_arr[led_idx] = MAKE_COLOR_RGB(ramp, 0, 63 - ramp);
+        }
+        hue += hue_step;
+        if (hue >= 192) hue -= 192;
+    }
+
+    // Shift the color wheel for the next frame.
+    int16_t next_idx = frame->cur_idx + frame->frame_step;
+    if (next_idx >= 192) next_idx -= 192;
+    if (next_idx < 0) next_idx += 192;
+    frame->cur_idx = next_idx;
+}
+
 typedef void (*NeoAnimationFn)(WS2812_frame_t*, animation_color_t*);
 
 NeoAnimationFn neo_animation = Neo_render_colorFlashing;
@@ -207,6 +238,14 @@ void Neo_loadCommand(uint8_t cmd) {
             neo_animation = Neo_render_soloColorFade;
             break;
         case NEO_COLOR_FLASHING:
+            leds_frame.frame_interval_ticks = 200;
+            leds_frame.frame_value = 0;
+            neo_animation = Neo_render_colorFlashing;
+            break;
+        case NEO_RAINBOW:
+            leds_frame.frame_interval_ticks = 400;
+            neo_animation = Neo_render_rainbow;
+            break;
         default:
             leds_frame.frame_interval_ticks = 200;
             leds_frame.frame_value = 0;
