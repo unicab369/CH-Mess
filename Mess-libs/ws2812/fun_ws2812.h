@@ -381,61 +381,72 @@ typedef void (*NeoAnimationFn)(WS2812_frame_t*, animation_color_t*, void*);
 
 NeoAnimationFn neo_animation = Neo_render_colorFlashing;
 
+void Neo_loadAnimation(NeoAnimationFn animation, uint8_t reset_state) {
+    if (animation == NULL) return;
+    neo_animation = animation;
+
+    if (reset_state) {
+        leds_frame.cur_idx = 0;
+        leds_frame.last_update_ticks = funSysTick32();
+        color_ani.color_idx = 0;
+        memset(led_arr, 0, sizeof(led_arr));
+    }
+}
+
 void Neo_loadCommand(uint8_t cmd) {
 	while (WS2812BLEDInUse) { }
     printf("Neo_loadCommand: %02X\n", cmd);
-    // leds_frame.direction = 1;
     leds_frame.frame_interval_ticks = 50000;
+    NeoAnimationFn animation = Neo_render_colorFlashing;
 
     switch (cmd) {
         case NEO_COLOR_CHASE:
             leds_frame.frame_value = 3;
-            neo_animation = Neo_render_colorChase;
+            animation = Neo_render_colorChase;
             break;
         case NEO_SOLO_COLOR_CHASE:
             leds_frame.frame_value = 1;
-            neo_animation = Neo_render_soloColorChase;
+            animation = Neo_render_soloColorChase;
             break;
         case NEO_COLOR_FADE:
             leds_frame.frame_value = 5;
-            neo_animation = Neo_render_colorFade;
+            animation = Neo_render_colorFade;
             break;
         case NEO_SOLO_COLOR_FADE:
             leds_frame.frame_interval_ticks = 200;
-            neo_animation = Neo_render_soloColorFade;
+            animation = Neo_render_soloColorFade;
             break;
         case NEO_COLOR_FLASHING:
             leds_frame.frame_interval_ticks = 200;
             leds_frame.frame_value = 0;
-            neo_animation = Neo_render_colorFlashing;
+            animation = Neo_render_colorFlashing;
             break;
         case NEO_RAINBOW:
             leds_frame.frame_step = 1;
             leds_frame.frame_interval_ticks = 700;
-            neo_animation = Neo_render_rainbow;
+            animation = Neo_render_rainbow;
             break;
         case NEO_RAINBOW_BAND:
             leds_frame.frame_step = 1;
             leds_frame.frame_interval_ticks = 50000;
-            neo_animation = Neo_render_rainbowBand;
+            animation = Neo_render_rainbowBand;
             break;
         case NEO_RAINBOW_RANGE:
             leds_frame.frame_step = 1;
             leds_frame.frame_interval_ticks = 20 * WS2812_TICKS_PER_MS;
-            neo_animation = Neo_render_rainbowRange;
+            animation = Neo_render_rainbowRange;
             break;
         case NEO_COLOR_FLICKER:
             leds_frame.frame_interval_ticks = 60u * WS2812_TICKS_PER_MS;
-            neo_animation = Neo_render_colorFlicker;
+            animation = Neo_render_colorFlicker;
             break;
         case NEO_LIGHT_BLOB:
             leds_frame.frame_interval_ticks = 1 * WS2812_TICKS_PER_MS;
-            neo_animation = Neo_render_lightBlob;
+            animation = Neo_render_lightBlob;
             break;
         default:
             leds_frame.frame_interval_ticks = 200;
             leds_frame.frame_value = 0;
-            neo_animation = Neo_render_colorFlashing;
             break;
     }
 
@@ -446,11 +457,7 @@ void Neo_loadCommand(uint8_t cmd) {
     }
 
     leds_frame.is_enabled = 1;
-    leds_frame.cur_idx = 0;
-    leds_frame.last_update_ticks = funSysTick32();
-
-    color_ani.color_idx = 0;
-    memset(led_arr, 0, sizeof(led_arr));
+    Neo_loadAnimation(animation, 1);
 }
 
 uint32_t WS2812BLEDCallback(int ledIdx){
@@ -459,7 +466,9 @@ uint32_t WS2812BLEDCallback(int ledIdx){
     if (now - leds_frame.last_update_ticks > leds_frame.frame_interval_ticks) {
         leds_frame.last_update_ticks = now;
         uint32_t start_ticks = funSysTick32();
-        neo_animation(&leds_frame, &color_ani, &neo_rainbow_config);
+        if (neo_animation != NULL) {
+            neo_animation(&leds_frame, &color_ani, &neo_rainbow_config);
+        }
         neo_render_ticks_total += funSysTick32() - start_ticks;
         neo_render_calls++;
     }
