@@ -13,7 +13,7 @@ int main(void) {
 	SystemInit();
 	WS2812BDMAInit();
 
-	Neo_loadCommand(NEO_RAINBOW_BAND);
+	Neo_loadCommand(NEO_LIGHT_BLOB);
 	uint32_t report_tick = funSysTick32();
 
 	for (;;) {

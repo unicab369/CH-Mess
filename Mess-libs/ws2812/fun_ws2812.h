@@ -36,6 +36,8 @@ typedef enum {
     NEO_RAINBOW = 0x06,
     NEO_RAINBOW_BAND = 0x07,
     NEO_RAINBOW_RANGE = 0x08,
+    NEO_COLOR_FLICKER = 0x09,
+    NEO_LIGHT_BLOB = 0x0A,
 } Neo_Event_e;
 
 Neo_Event_e Neo_Event_list[] = {
@@ -46,7 +48,9 @@ Neo_Event_e Neo_Event_list[] = {
     NEO_COLOR_FLASHING,
     NEO_RAINBOW,
     NEO_RAINBOW_BAND,
-    NEO_RAINBOW_RANGE
+    NEO_RAINBOW_RANGE,
+    NEO_COLOR_FLICKER,
+    NEO_LIGHT_BLOB
 };
 
 RGB_t led_arr[NR_LEDS] = {0};
@@ -54,7 +58,7 @@ RGB_t led_arr[NR_LEDS] = {0};
 WS2812_frame_t leds_frame = {
     .frame_interval_ticks = 70u * WS2812_TICKS_PER_MS,
     .frame_step = 1,            // Move one LED at a time
-    .frame_value = 0,
+    .frame_value = 1,
     .is_enabled = 0,
 
     .cur_idx = 0,
@@ -189,6 +193,66 @@ void Neo_render_colorFlashing(WS2812_frame_t* frame, animation_color_t* ani, voi
     if (frame->frame_value < phase) {
         ani->color_idx = (ani->color_idx + 1) % ani->num_colors;
     }
+}
+
+// NEO_COLOR_FLICKER
+void Neo_render_colorFlicker(WS2812_frame_t* frame, animation_color_t* ani, void* context) {
+    (void)frame;
+    (void)ani;
+    (void)context;
+    static uint32_t random_state = 0xA5C39E17u;
+    static RGB_t target[NR_LEDS];
+    static uint8_t frames_left[NR_LEDS];
+
+    for (uint16_t i = 0; i < NR_LEDS; i++) {
+        if (frames_left[i] == 0) {
+            random_state ^= random_state << 13;
+            random_state ^= random_state >> 17;
+            random_state ^= random_state << 5;
+            RGB_t color = MAKE_COLOR_RGB(random_state >> 16, random_state >> 8, random_state);
+            uint16_t brightness = 64u + (((random_state >> 24) * 3u) >> 2);
+            target[i] = COLOR_SCALE(color, brightness);
+            frames_left[i] = 4u + (random_state & 7u);
+        }
+        frames_left[i]--;
+
+        // Blend toward each LED's target instead of jumping to it.
+        led_arr[i].R = (3u * led_arr[i].R + target[i].R) >> 2;
+        led_arr[i].G = (3u * led_arr[i].G + target[i].G) >> 2;
+        led_arr[i].B = (3u * led_arr[i].B + target[i].B) >> 2;
+    }
+}
+
+// NEO_LIGHT_BLOB
+void Neo_render_lightBlob(WS2812_frame_t* frame, animation_color_t* ani, void* context) {
+    (void)frame;
+    (void)ani;
+    (void)context;
+    static uint32_t random_state = 0x73A91C5Du;
+    static uint8_t phase = 0;
+    static uint16_t center;
+    static uint8_t radius;
+    static RGB_t color;
+
+    // Pick a new location and color only when the previous blob has faded out.
+    if (phase == 0) {
+        random_state ^= random_state << 13;
+        random_state ^= random_state >> 17;
+        random_state ^= random_state << 5;
+        center = random_state % NR_LEDS;
+        radius = 2u + ((random_state >> 8) % 3u);
+        color = MAKE_COLOR_RGB(random_state >> 16, random_state >> 8, random_state);
+    }
+
+    uint16_t fade = phase < 128 ? phase * 2u : (255u - phase) * 2u;
+    for (uint16_t i = 0; i < NR_LEDS; i++) {
+        uint16_t distance = i > center ? i - center : center - i;
+        uint16_t brightness = distance <= radius
+                            ? fade * (radius + 1u - distance) / (radius + 1u)
+                            : 0;
+        led_arr[i] = COLOR_SCALE(color, brightness);
+    }
+    phase += 8;
 }
 
 // Rainbow animations
@@ -335,6 +399,14 @@ void Neo_loadCommand(uint8_t cmd) {
             leds_frame.frame_step = 1;
             leds_frame.frame_interval_ticks = 20 * WS2812_TICKS_PER_MS;
             neo_animation = Neo_render_rainbowRange;
+            break;
+        case NEO_COLOR_FLICKER:
+            leds_frame.frame_interval_ticks = 60u * WS2812_TICKS_PER_MS;
+            neo_animation = Neo_render_colorFlicker;
+            break;
+        case NEO_LIGHT_BLOB:
+            leds_frame.frame_interval_ticks = 1 * WS2812_TICKS_PER_MS;
+            neo_animation = Neo_render_lightBlob;
             break;
         default:
             leds_frame.frame_interval_ticks = 200;
