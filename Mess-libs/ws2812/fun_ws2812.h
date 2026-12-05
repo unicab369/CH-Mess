@@ -157,7 +157,7 @@ void neo_partial_colorChase(WS2812_frame_t* frame, animation_color_t* ani, void*
 // direction: selects which way the fading trail moves.
 // frame_step: number of LEDs the trail advances each frame.
 // frame_value: length of the fading trail in LEDs.
-void Neo_render_colorFade(WS2812_frame_t* frame, animation_color_t* ani, void* context) {
+void neo_partial_colorFade(WS2812_frame_t* frame, animation_color_t* ani, void* context) {
     (void)context;
     RGB_t color = ani->colors[ani->color_idx];
     uint16_t length = frame->frame_value;
@@ -495,7 +495,7 @@ void Neo_loadCommand(uint8_t cmd) {
             break;
         case NEO_COLOR_FADE:
             leds_frame.frame_value = 5;
-            animation = Neo_render_colorFade;
+            animation = neo_partial_colorFade;
             break;
         case NEO_REPEATING_COLOR_FADE:
             leds_frame.frame_value = 4;

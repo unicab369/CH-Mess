@@ -24,7 +24,7 @@ static void load_animation_example(Neo_Event_e event) {
 		case NEO_COLOR_FADE:
 			leds_frame.frame_value = 5;
 			leds_frame.frame_step = 1;
-			animation = Neo_render_colorFade;
+			animation = neo_partial_colorFade;
 			break;
 		case NEO_SOLO_COLOR_FADE:
 			leds_frame.frame_value = 255;

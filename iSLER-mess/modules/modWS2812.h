@@ -78,7 +78,7 @@ uint32_t neo_partial_colorChase(WS2812_frame_t* fr, animation_color_t* ani, int 
     return led_arr[ledIdx].packed;
 }
 
-uint32_t Neo_render_colorFade(WS2812_frame_t* fr, animation_color_t* ani, int ledIdx) {
+uint32_t neo_partial_colorFade(WS2812_frame_t* fr, animation_color_t* ani, int ledIdx) {
     if (systick_handleTimeout(&fr->ref_time, fr->frame_duration)) {
         // Fade all LEDs slightly
         for (int i = 0; i < NR_LEDS; i++) {
@@ -163,7 +163,7 @@ uint32_t WS2812BLEDCallback(int ledIdx){
             return neo_partial_colorChase(&leds_frame, &color_ani, ledIdx);
             break;
         case NEO_COLOR_FADE:
-            return Neo_render_colorFade(&leds_frame, &color_ani, ledIdx);
+            return neo_partial_colorFade(&leds_frame, &color_ani, ledIdx);
             break;
         case NEO_SOLO_COLOR_FADE:
             leds_frame.frame_duration = 10;
