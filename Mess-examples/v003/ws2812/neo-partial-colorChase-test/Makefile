@@ -1,5 +1,5 @@
 TARGET_MCU := CH32V003
-TARGET := neo-soloColorChase-test
+TARGET := neo-partial-colorChase-test
 
 include ../../../../ch32fun/ch32fun/ch32fun.mk
 

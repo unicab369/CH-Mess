@@ -19,7 +19,7 @@ static void load_animation_example(Neo_Event_e event) {
 		case NEO_SOLO_COLOR_CHASE:
 			leds_frame.frame_value = 1;
 			leds_frame.frame_interval_ticks = 10u * WS2812_TICKS_PER_MS;
-			animation = neo_segment_colorChase;
+			animation = neo_partial_colorChase;
 			break;
 		case NEO_COLOR_FADE:
 			leds_frame.frame_value = 5;
