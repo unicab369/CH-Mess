@@ -17,6 +17,7 @@ typedef struct {
     uint32_t last_update_ticks;
     int8_t frame_step;          // Step for moving LEDs
     uint8_t frame_value;        // Value for each frame
+    uint8_t spacing;            // Dark LEDs between color groups
 
     uint8_t is_enabled;
     uint8_t direction;
@@ -96,13 +97,28 @@ volatile uint32_t neo_render_calls = 0;
 // direction: selects which end of the strip the color pattern starts from.
 // frame_step: number of LEDs the pattern shifts each frame.
 // frame_value: number of adjacent LEDs assigned to each color.
-void Neo_render_colorChase(WS2812_frame_t* frame, animation_color_t* ani, void* context) {
+// spacing: number of dark LEDs between color groups.
+void neo_full_colorChase(WS2812_frame_t* frame, animation_color_t* ani, void* context) {
     (void)context;
+    // A group's total repeat width includes its lit LEDs and the dark gap.
+    uint16_t group_length = MAX(1, frame->frame_value);
+    uint16_t group_period = group_length + frame->spacing;
+
     for (int i=0; i < NR_LEDS; i++) {
         uint16_t led_idx = frame->direction ? i : (NR_LEDS - 1 - i);
-        uint16_t color_group_idx = (led_idx + frame->cur_idx) / frame->frame_value;
-        led_arr[i] = ani->colors[color_group_idx % ani->num_colors];
+        uint16_t pattern_idx = led_idx + frame->cur_idx;
+        uint16_t group_offset = pattern_idx % group_period;
+
+        if (group_offset < group_length) {
+            // Lit groups cycle through the configured colors.
+            uint16_t color_group_idx = pattern_idx / group_period;
+            led_arr[i] = ani->colors[color_group_idx % ani->num_colors];
+        } else {
+            // Positions after the lit group are the configured dark spacing.
+            led_arr[i] = COLOR_BLACK;
+        }
     }
+    // Shift the whole pattern for the next frame.
     frame->cur_idx += frame->frame_step;
 }
 
@@ -467,7 +483,8 @@ void Neo_loadCommand(uint8_t cmd) {
     switch (cmd) {
         case NEO_COLOR_CHASE:
             leds_frame.frame_value = 3;
-            animation = Neo_render_colorChase;
+            leds_frame.spacing = 0;
+            animation = neo_full_colorChase;
             break;
         case NEO_SOLO_COLOR_CHASE:
             leds_frame.frame_value = 1;
