@@ -48,6 +48,7 @@ typedef enum {
     NEO_RAINBOW_RANGE = 0x08,
     NEO_COLOR_FLICKER = 0x09,
     NEO_LIGHT_BLOB = 0x0A,
+    NEO_REPEATING_COLOR_FADE = 0x0B,
 } Neo_Event_e;
 
 Neo_Event_e Neo_Event_list[] = {
@@ -60,7 +61,8 @@ Neo_Event_e Neo_Event_list[] = {
     NEO_RAINBOW_BAND,
     NEO_RAINBOW_RANGE,
     NEO_COLOR_FLICKER,
-    NEO_LIGHT_BLOB
+    NEO_LIGHT_BLOB,
+    NEO_REPEATING_COLOR_FADE
 };
 
 RGB_t led_arr[NR_LEDS] = {0};
@@ -169,6 +171,35 @@ void Neo_render_colorFade(WS2812_frame_t* frame, animation_color_t* ani, void* c
     if (next_idx >= NR_LEDS) {
         ani->color_idx = (ani->color_idx + 1) % ani->num_colors;
     }
+}
+
+// NEO_REPEATING_COLOR_FADE
+// direction: selects which way the fading trail moves.
+// frame_step: number of LEDs the trail advances each frame.
+// frame_value: length of the fading trail in LEDs.
+void Neo_render_repeatingColorFade(WS2812_frame_t* frame, animation_color_t* ani, void* context) {
+    (void)context;
+    RGB_t color = ani->colors[ani->color_idx];
+    uint16_t length = MAX(1, MIN(frame->frame_value, NR_LEDS));
+    uint16_t offset = frame->cur_idx % length;
+    uint16_t fade_idx = offset == 0 ? 0 : length - offset;
+    uint16_t scale_step = length > 1 ? 256 / (length - 1) : 0;
+
+    for (uint16_t i = 0; i < NR_LEDS; i++) {
+        uint16_t led_idx = frame->direction ? NR_LEDS - 1 - i : i;
+        if (length > 1 && fade_idx == 1) {
+            led_arr[led_idx] = MAKE_COLOR_RGB(color.R != 0, color.G != 0, color.B != 0);
+        } else {
+            uint16_t scale = (fade_idx == 0) ? 256
+                                             : 256 - (length - fade_idx) * scale_step;
+            led_arr[led_idx] = COLOR_SCALE_QUADRATIC(color, scale);
+        }
+        fade_idx++;
+        if (fade_idx == length) fade_idx = 0;
+    }
+
+    uint16_t step = frame->frame_step > 0 ? frame->frame_step : 1;
+    frame->cur_idx = (offset + step) % length;
 }
 
 // NEO_SOLO_COLOR_FADE
@@ -434,6 +465,11 @@ void Neo_loadCommand(uint8_t cmd) {
             leds_frame.frame_value = 5;
             animation = Neo_render_colorFade;
             break;
+        case NEO_REPEATING_COLOR_FADE:
+            leds_frame.frame_value = 4;
+            leds_frame.frame_step = 1;
+            animation = Neo_render_repeatingColorFade;
+            break;
         case NEO_SOLO_COLOR_FADE:
             leds_frame.frame_interval_ticks = 200;
             animation = Neo_render_soloColorFade;
@@ -472,7 +508,7 @@ void Neo_loadCommand(uint8_t cmd) {
             break;
     }
 
-    if (cmd == NEO_SOLO_COLOR_CHASE || cmd == NEO_COLOR_FADE) {
+    if (cmd == NEO_SOLO_COLOR_CHASE || cmd == NEO_COLOR_FADE || cmd == NEO_REPEATING_COLOR_FADE) {
         // Clamp length to 1..NR_LEDS.
         leds_frame.frame_value = MIN(leds_frame.frame_value, NR_LEDS);
         leds_frame.frame_value = MAX(leds_frame.frame_value, 1);

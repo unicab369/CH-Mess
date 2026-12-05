@@ -2,6 +2,7 @@
 #include "ch32fun.h"
 #include <string.h>
 
+#define NEO_BENCHMARK 1
 #define NR_LEDS 16
 #include "../../../../Mess-libs/ws2812/fun_ws2812.h"
 
