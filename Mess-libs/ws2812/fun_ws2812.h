@@ -35,6 +35,7 @@ typedef enum {
     NEO_COLOR_FLASHING = 0x05,
     NEO_RAINBOW = 0x06,
     NEO_RAINBOW_BAND = 0x07,
+    NEO_RAINBOW_RANGE = 0x08,
 } Neo_Event_e;
 
 Neo_Event_e Neo_Event_list[] = {
@@ -44,7 +45,8 @@ Neo_Event_e Neo_Event_list[] = {
     NEO_SOLO_COLOR_FADE,
     NEO_COLOR_FLASHING,
     NEO_RAINBOW,
-    NEO_RAINBOW_BAND
+    NEO_RAINBOW_BAND,
+    NEO_RAINBOW_RANGE
 };
 
 RGB_t led_arr[NR_LEDS] = {0};
@@ -197,7 +199,7 @@ typedef struct {
     uint8_t hue_range;  // Span in 255-step wheel units.
 } NeoRainbowConfig;
 
-NeoRainbowConfig neo_rainbow_config = { .hue_start = 100, .hue_range = 50 };
+NeoRainbowConfig neo_rainbow_config = { .hue_start = 0, .hue_range = 200 };
 
 static inline RGB_t Neo_colorFromHue(uint16_t hue) {
     uint16_t ramp = hue * 3;
@@ -264,6 +266,30 @@ void Neo_render_rainbow(WS2812_frame_t* frame, animation_color_t* ani, void* con
     frame->cur_idx = next_idx;
 }
 
+// NEO_RAINBOW_RANGE: scroll a full-strip gradient within the selected hues.
+void Neo_render_rainbowRange(WS2812_frame_t* frame, animation_color_t* ani, void* context) {
+    (void)ani;
+    const NeoRainbowConfig* config = (const NeoRainbowConfig*)context;
+    const uint16_t width = NR_LEDS > 1 ? NR_LEDS - 1 : 1;
+    const uint16_t period = 2u * width;
+
+    for (uint16_t i = 0; i < NR_LEDS; i++) {
+        // A rising and falling gradient joins smoothly as it scrolls.
+        uint16_t position = (i + period - frame->cur_idx) % period;
+        uint16_t distance = position <= width ? position : period - position;
+        uint16_t offset = distance * config->hue_range / width;
+        uint16_t hue = config->hue_start + offset;
+        if (hue >= 255) hue -= 255;
+        uint16_t led_idx = frame->direction ? NR_LEDS - 1 - i : i;
+        led_arr[led_idx] = Neo_colorFromHue(hue);
+    }
+
+    int16_t next_idx = frame->cur_idx + frame->frame_step;
+    if (next_idx >= period) next_idx -= period;
+    if (next_idx < 0) next_idx += period;
+    frame->cur_idx = next_idx;
+}
+
 typedef void (*NeoAnimationFn)(WS2812_frame_t*, animation_color_t*, void*);
 
 NeoAnimationFn neo_animation = Neo_render_colorFlashing;
@@ -304,6 +330,11 @@ void Neo_loadCommand(uint8_t cmd) {
             leds_frame.frame_step = 1;
             leds_frame.frame_interval_ticks = 50000;
             neo_animation = Neo_render_rainbowBand;
+            break;
+        case NEO_RAINBOW_RANGE:
+            leds_frame.frame_step = 1;
+            leds_frame.frame_interval_ticks = 20 * WS2812_TICKS_PER_MS;
+            neo_animation = Neo_render_rainbowRange;
             break;
         default:
             leds_frame.frame_interval_ticks = 200;
