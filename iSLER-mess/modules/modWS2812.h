@@ -119,7 +119,7 @@ uint32_t neo_solo_colorFade(WS2812_frame_t* fr, animation_color_t* ani, int ledI
     return led_arr[ledIdx].packed;
 }
 
-uint32_t Neo_render_colorFlashing(WS2812_frame_t* fr, animation_color_t* ani, int ledIdx) {
+uint32_t neo_full_colorFlashing(WS2812_frame_t* fr, animation_color_t* ani, int ledIdx) {
     if (systick_handleTimeout(&fr->ref_time, fr->frame_duration)) {
         fr->frame_value += 1;
         RGB_t color = animation_currentColor(ani);
@@ -171,10 +171,10 @@ uint32_t WS2812BLEDCallback(int ledIdx){
             break;
         case NEO_COLOR_FLASHING:
             leds_frame.frame_duration = 10;
-            return Neo_render_colorFlashing(&leds_frame, &color_ani, ledIdx);
+            return neo_full_colorFlashing(&leds_frame, &color_ani, ledIdx);
             break;
         default:
-            return Neo_render_colorFlashing(&leds_frame, &color_ani, ledIdx);
+            return neo_full_colorFlashing(&leds_frame, &color_ani, ledIdx);
     }
 }
 

@@ -253,11 +253,11 @@ void neo_solo_colorFade(WS2812_frame_t* frame, animation_color_t* ani, void* con
     for (uint16_t i = 0; i < fade_pixels; i++) {
         // Clear the trail in place on the frame it advances; otherwise draw it.
         led_arr[led_idx] = faded_color;
-        // Walk the strip with wrap checks instead of dividing each index with modulo.
+        // Walk behind the moving head, wrapping at either end of the strip.
         if (frame->direction)
-            led_idx = (led_idx == 0) ? NR_LEDS - 1 : led_idx - 1;
-        else
             led_idx = (led_idx + 1 == NR_LEDS) ? 0 : led_idx + 1;
+        else
+            led_idx = (led_idx == 0) ? NR_LEDS - 1 : led_idx - 1;
     }
 
     // Once the trail is dim, start it at the next position.
@@ -278,7 +278,7 @@ void neo_solo_colorFade(WS2812_frame_t* frame, animation_color_t* ani, void* con
 
 // NEO_COLOR_FLASHING
 // frame_value: current brightness phase (updated by this renderer).
-void Neo_render_colorFlashing(WS2812_frame_t* frame, animation_color_t* ani, void* context) {
+void neo_full_colorFlashing(WS2812_frame_t* frame, animation_color_t* ani, void* context) {
     (void)context;
     uint8_t phase = frame->frame_value;
     uint8_t edge_dist = (phase < 128) ? phase : (255 - phase);
@@ -457,7 +457,7 @@ void Neo_render_rainbowRange(WS2812_frame_t* frame, animation_color_t* ani, void
 
 typedef void (*NeoAnimationFn)(WS2812_frame_t*, animation_color_t*, void*);
 
-NeoAnimationFn neo_animation = Neo_render_colorFlashing;
+NeoAnimationFn neo_animation = neo_full_colorFlashing;
 
 void Neo_loadAnimation(
     NeoAnimationFn animation, const NeoConfig* animation_config,
