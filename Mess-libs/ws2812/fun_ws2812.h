@@ -6,24 +6,25 @@
 #include "ws2812b_dma_spi_led_driver.h"
 #include "util_colors.h"
 
+#define WS2812_TICKS_PER_MS (FUNCONF_SYSTEM_CORE_CLOCK / 1000u)
+
 typedef struct {
     RGB_t color;
-    uint32_t frame_duration;    // Duration for each frame in ms
+    uint32_t frame_interval_ticks;
     int8_t frame_step;          // Step for moving LEDs
     uint8_t frame_value;        // Value for each frame
-    uint8_t frame_LEN;          // number of LEDs
     uint8_t is_enabled;
     int8_t cycle_count;
 
-    uint8_t prev_index;         // Previous index used
-    uint8_t ref_index;          // Last index used
-    uint32_t ref_time;          // Last time the move was updated
+    uint8_t prev_idx;         // Previous index used
+    uint8_t cur_idx;             // Current LED index
+    uint32_t last_update_ticks;
 } WS2812_frame_t;
 
 typedef struct {
     RGB_t* colors;          // Array of colors to cycle through
     uint8_t num_colors;     // Number of colors in the array
-    uint8_t ref_index;      // Current color index
+    uint8_t color_idx;      // Current color index
 } animation_color_t;
 
 
@@ -46,14 +47,14 @@ Neo_Event_e Neo_Event_list[] = {
 RGB_t led_arr[NR_LEDS] = {0};
 
 WS2812_frame_t leds_frame = {
-    .frame_duration = 70,
+    .frame_interval_ticks = 70u * WS2812_TICKS_PER_MS,
     .frame_step = 1,            // Move one LED at a time
     .frame_value = 0,
     .is_enabled = 0,
 
-    .ref_index = 0,
-    .prev_index = 0,
-    .ref_time = 0,
+    .cur_idx = 0,
+    .prev_idx = 0,
+    .last_update_ticks = 0,
 };
 
 RGB_t color_arr[] = {
@@ -63,108 +64,77 @@ RGB_t color_arr[] = {
 animation_color_t color_ani = {
     .colors = color_arr,
     .num_colors = sizeof(color_arr)/sizeof(RGB_t),
-    .ref_index = 0,
+    .color_idx = 0,
 };
 
-int8_t systick_handleTimeout(uint32_t *ref_time, uint32_t duration) {
-	uint32_t now = millis();
-	if (now - *ref_time > duration) {
-		*ref_time = now;
-		return 1;
-	}
-	return 0;
+void Neo_render_colorChase(WS2812_frame_t* frame, animation_color_t* ani) {
+    for (int i=0; i < NR_LEDS; i++) {
+        led_arr[i] = ani->colors[((i + frame->cur_idx) / 5) % ani->num_colors];
+    }
+    frame->cur_idx += frame->frame_step;
 }
 
-uint32_t Neo_render_colorChase(WS2812_frame_t* fr, animation_color_t* ani, int ledIdx) {
-    if (systick_handleTimeout(&fr->ref_time, fr->frame_duration)) {
-        for (int i=0; i < NR_LEDS; i++) {
-            led_arr[i] = ani->colors[((i + fr->ref_index) / 5) % ani->num_colors];
-        }
+void Neo_render_soloColorChase(WS2812_frame_t* frame, animation_color_t* ani) {
+    led_arr[frame->prev_idx] = COLOR_BLACK;       // Turn off previous LED
+    led_arr[frame->cur_idx] = ani->colors[ani->color_idx];
 
-        fr->ref_index += fr->frame_step;
+    // set previous index
+    frame->prev_idx = frame->cur_idx;
+
+    // update next index
+    uint8_t next_idx = frame->cur_idx + frame->frame_step;
+    frame->cur_idx = next_idx % NR_LEDS;
+
+    if (next_idx >= NR_LEDS) {
+        ani->color_idx = (ani->color_idx + 1) % ani->num_colors;
+    }
+}
+
+void Neo_render_colorFade(WS2812_frame_t* frame, animation_color_t* ani) {
+    // Fade all LEDs slightly
+    for (int i = 0; i < NR_LEDS; i++) {
+        uint8_t diff = frame->cur_idx - i;
+        RGB_t color = ani->colors[ani->color_idx];
+        led_arr[i] = COLOR_DECREMENT(color, diff*49);       // Triangular diff growth
     }
 
-    return led_arr[ledIdx].packed;
+    uint8_t next_increment = frame->cur_idx + frame->frame_step;
+    frame->cur_idx = next_increment % NR_LEDS;
+
+    if (next_increment >= NR_LEDS) {
+        ani->color_idx = (ani->color_idx + 1) % ani->num_colors;
+    }
 }
 
-uint32_t Neo_render_soloColorChase(WS2812_frame_t* fr, animation_color_t* ani, int ledIdx) {
-    if (systick_handleTimeout(&fr->ref_time, fr->frame_duration)) {
-        led_arr[fr->prev_index] = COLOR_BLACK;       // Turn off previous LED
-        led_arr[fr->ref_index] = ani->colors[ani->ref_index];
+void Neo_render_soloColorFade(WS2812_frame_t* frame, animation_color_t* ani) {
+    frame->frame_value += 3;
+    RGB_t color = ani->colors[ani->color_idx];
+    led_arr[frame->cur_idx] = COLOR_SET_BRIGHTNESS(color, frame->frame_value);
 
-        // set previous index
-        fr->prev_index = fr->ref_index;
+    if (frame->frame_value >= 100) {
+        frame->frame_value = 0;
 
-        // update next index
-        uint8_t next_idx = fr->ref_index + fr->frame_step;
-        fr->ref_index = next_idx % NR_LEDS;
+        uint8_t next_idx = frame->cur_idx + frame->frame_step;
+        frame->cur_idx = next_idx % NR_LEDS;
 
         if (next_idx >= NR_LEDS) {
-            ani->ref_index = (ani->ref_index + 1) % ani->num_colors;
+            ani->color_idx = (ani->color_idx + 1) % ani->num_colors;
         }
     }
-
-    return led_arr[ledIdx].packed;
 }
 
-uint32_t Neo_render_colorFade(WS2812_frame_t* fr, animation_color_t* ani, int ledIdx) {
-    if (systick_handleTimeout(&fr->ref_time, fr->frame_duration)) {
-        // Fade all LEDs slightly
-        for (int i = 0; i < NR_LEDS; i++) {
-            uint8_t diff = fr->ref_index - i;
-            RGB_t color = ani->colors[ani->ref_index];
-            led_arr[i] = COLOR_DECREMENT(color, diff*49);       // Triangular diff growth
-        }
+void Neo_render_colorFlashing(WS2812_frame_t* frame, animation_color_t* ani) {
+    frame->frame_value += 1;
+    RGB_t color = ani->colors[ani->color_idx];
 
-        uint8_t next_increment = fr->ref_index + fr->frame_step;
-        fr->ref_index = next_increment % NR_LEDS;
-
-        if (next_increment >= NR_LEDS) {
-            ani->ref_index = (ani->ref_index + 1) % ani->num_colors;
-        }
+    for (int i=0; i < NR_LEDS; i++) {
+        led_arr[i] = COLOR_SET_BRIGHTNESS(color, frame->frame_value);
     }
 
-    return led_arr[ledIdx].packed;
-}
-
-uint32_t Neo_render_soloColorFade(WS2812_frame_t* fr, animation_color_t* ani, int ledIdx) {
-    if (systick_handleTimeout(&fr->ref_time, fr->frame_duration)) {
-        fr->frame_value += 3;
-        RGB_t color = ani->colors[ani->ref_index];
-        led_arr[fr->ref_index] = COLOR_SET_BRIGHTNESS(color, fr->frame_value);
-
-        if (fr->frame_value >= 100) {
-            fr->frame_value = 0;
-
-            uint8_t next_idx = fr->ref_index + fr->frame_step;
-            fr->ref_index = next_idx % NR_LEDS;
-
-            if (next_idx >= NR_LEDS) {
-                ani->ref_index = (ani->ref_index + 1) % ani->num_colors;
-            }
-        }
+    if (frame->frame_value >= 100) {
+        frame->frame_value = 0;
+        ani->color_idx = (ani->color_idx + 1) % ani->num_colors;
     }
-
-    return led_arr[ledIdx].packed;
-}
-
-uint32_t Neo_render_colorFlashing(WS2812_frame_t* fr, animation_color_t* ani, int ledIdx) {
-    if (systick_handleTimeout(&fr->ref_time, fr->frame_duration)) {
-        fr->frame_value += 1;
-        RGB_t color = ani->colors[ani->ref_index];
-
-        for (int i=0; i < NR_LEDS; i++) {
-            led_arr[i] = COLOR_SET_BRIGHTNESS(color, fr->frame_value);
-        }
-
-        if (fr->frame_value >= 100) {
-            fr->frame_value = 0;
-
-            ani->ref_index = (ani->ref_index + 1) % ani->num_colors;
-        }
-    }
-
-    return led_arr[ledIdx].packed;
 }
 
 uint8_t Neo_LedCmd = 0x61;
@@ -174,46 +144,50 @@ void Neo_loadCommand(uint8_t cmd) {
 
     Neo_LedCmd = cmd;
     leds_frame.is_enabled = 1;
-    leds_frame.ref_index = 0;
-    leds_frame.ref_time = millis();
+    leds_frame.cur_idx = 0;
+    leds_frame.last_update_ticks = funSysTick32();
+    leds_frame.frame_interval_ticks = 50000;
 
-    color_ani.ref_index = 0;
+    color_ani.color_idx = 0;
     memset(led_arr, 0, sizeof(led_arr));
 }
 
 uint32_t WS2812BLEDCallback(int ledIdx){
-    leds_frame.frame_duration = 70;
+    uint32_t now = funSysTick32();
 
-    switch (Neo_LedCmd) {
+    if (now - leds_frame.last_update_ticks > leds_frame.frame_interval_ticks) {
+        leds_frame.last_update_ticks = now;
+        switch (Neo_LedCmd) {
         case NEO_COLOR_CHASE:
-            return Neo_render_colorChase(&leds_frame, &color_ani, ledIdx);
+            Neo_render_colorChase(&leds_frame, &color_ani);
             break;
         case NEO_SOLO_COLOR_CHASE:
-            return Neo_render_soloColorChase(&leds_frame, &color_ani, ledIdx);
+            Neo_render_soloColorChase(&leds_frame, &color_ani);
             break;
         case NEO_COLOR_FADE:
-            return Neo_render_colorFade(&leds_frame, &color_ani, ledIdx);
+            Neo_render_colorFade(&leds_frame, &color_ani);
             break;
         case NEO_SOLO_COLOR_FADE:
-            leds_frame.frame_duration = 10;
-            return Neo_render_soloColorFade(&leds_frame, &color_ani, ledIdx);
+            Neo_render_soloColorFade(&leds_frame, &color_ani);
             break;
         case NEO_COLOR_FLASHING:
-            leds_frame.frame_duration = 10;
-            return Neo_render_colorFlashing(&leds_frame, &color_ani, ledIdx);
+            Neo_render_colorFlashing(&leds_frame, &color_ani);
             break;
         default:
-            return Neo_render_colorFlashing(&leds_frame, &color_ani, ledIdx);
+            Neo_render_colorFlashing(&leds_frame, &color_ani);
+        }
     }
+
+    return led_arr[ledIdx].packed;
 }
 
 uint32_t neo_timeRef = 0;
 
-void Neo_task(uint32_t time) {
-    if (time - neo_timeRef < 10) return;
-    neo_timeRef = time;
+void Neo_task(void) {
+    uint32_t now = funSysTick32();
+    if (now - neo_timeRef < 10u * WS2812_TICKS_PER_MS) return;
+    neo_timeRef = now;
 
     if (WS2812BLEDInUse || leds_frame.is_enabled == 0) return;
-
     WS2812BDMAStart(NR_LEDS);
 }

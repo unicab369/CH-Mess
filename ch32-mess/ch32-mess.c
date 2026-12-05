@@ -300,7 +300,7 @@ int main1() {
 			}
 
 		#elif WS2812_ENABLED
-			Neo_task(now);
+			Neo_task();
 
 		#endif
 		

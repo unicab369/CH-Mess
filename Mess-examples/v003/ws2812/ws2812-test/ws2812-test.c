@@ -6,26 +6,32 @@
 
 #define NR_LEDS 24
 
-#include "../../../../Mess-libs/modules/systick_irq.h"
 #include "../../../../Mess-libs/ws2812/fun_ws2812.h"
 
 
 int main(void) {
 	SystemInit();
-	systick_init();
 	WS2812BDMAInit();
 
+	Neo_loadCommand(NEO_SOLO_COLOR_CHASE);
+
 	for (;;) {
-		for (unsigned int i = 0;
-		     i < sizeof(Neo_Event_list) / sizeof(Neo_Event_list[0]);
-		     ++i
-		) {
-			Neo_loadCommand(Neo_Event_list[i]);
-			uint32_t start_time = millis();
-			while ((uint32_t)(millis() - start_time) < 5000) {
-				Neo_task(millis());
-				Delay_Ms(1);
-			}
-		}
+		Neo_task();
+		Delay_Ms(1);
 	}
+
+	// for (;;) {
+	// 	for (unsigned int i = 0;
+	// 	     i < sizeof(Neo_Event_list) / sizeof(Neo_Event_list[0]);
+	// 	     ++i
+	// 	) {
+			// Neo_loadCommand(Neo_Event_list[i]);
+
+	// 		uint32_t start_time = millis();
+	// 		while ((uint32_t)(millis() - start_time) < 5000) {
+	// 			Neo_task(millis());
+	// 			Delay_Ms(1);
+	// 		}
+	// 	}
+	// }
 }

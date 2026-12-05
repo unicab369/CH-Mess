@@ -3,12 +3,10 @@
 
 #include "ch32fun.h"
 #include <string.h>
-#include "../../../../Mess-libs/modules/systick_irq.h"
 #include "../../../../Mess-libs/ws2812/fun_ws2812.h"
 
 int main(void) {
 	SystemInit();
-	systick_init();
 	WS2812BDMAInit();
 
 	for (;;) {
@@ -16,9 +14,9 @@ int main(void) {
 		     i < sizeof(Neo_Event_list) / sizeof(Neo_Event_list[0]);
 		     ++i) {
 			Neo_loadCommand(Neo_Event_list[i]);
-			uint32_t start_time = millis();
-			while ((uint32_t)(millis() - start_time) < 5000) {
-				Neo_task(millis());
+			uint32_t start_time = funSysTick32();
+			while (funSysTick32() - start_time < 5000u * WS2812_TICKS_PER_MS) {
+				Neo_task();
 				Delay_Ms(1);
 			}
 		}
