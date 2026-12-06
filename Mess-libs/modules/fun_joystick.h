@@ -16,8 +16,10 @@ typedef struct {
 volatile uint16_t adc_buffer[ADC_NUMCHLS];
 
 //! Expected funGpioInitAll() before init. Configures the output range and ADC.
-void fun_joystick_setup(joystick_conf *joystick,
-	uint16_t range_min, uint16_t range_max) {
+void fun_joystick_setup(
+	joystick_conf *joystick,
+	uint16_t range_min, uint16_t range_max
+) {
 	if (joystick == NULL) return;
 	joystick->range_min = range_min;
 	joystick->range_max = range_max;
