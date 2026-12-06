@@ -18,6 +18,15 @@ typedef struct {
 } neo_option_t;
 
 typedef struct {
+    RGB_t* colors;          // Array of colors to cycle through
+    uint8_t num_colors;     // Number of colors in the array
+    uint8_t color_idx;      // Current color index
+} animation_color_t;
+
+typedef struct WS2812_frame WS2812_frame_t;
+typedef void (*NeoAnimationFn)(WS2812_frame_t*);
+
+struct WS2812_frame {
     uint32_t frame_interval_ticks;
     uint32_t last_update_ticks;
     int8_t frame_step;          // Step for moving LEDs
@@ -28,17 +37,23 @@ typedef struct {
     uint8_t direction;
     uint8_t cur_idx;            // Current LED index
     const neo_option_t* option; // Pointer to animation-specific settings.
-} WS2812_frame_t;
-
-typedef struct {
-    RGB_t* colors;          // Array of colors to cycle through
-    uint8_t num_colors;     // Number of colors in the array
-    uint8_t color_idx;      // Current color index
-} animation_color_t;
+    animation_color_t* color_state; // Pointer to animation color state.
+    NeoAnimationFn animation;   // Renderer loaded by Neo_loadAnimation.
+};
 
 neo_option_t neo_option = { .param1 = 0, .param2 = 200 };
 
 RGB_t led_arr[NR_LEDS] = {0};
+
+RGB_t color_arr[] = {
+    COLOR_RED_LOW, COLOR_GREEN_LOW, COLOR_BLUE_LOW
+};
+
+animation_color_t color_ani = {
+    .colors = color_arr,
+    .num_colors = sizeof(color_arr)/sizeof(RGB_t),
+    .color_idx = 0,
+};
 
 WS2812_frame_t leds_frame = {
     .frame_interval_ticks = 70u * WS2812_TICKS_PER_MS,
@@ -49,16 +64,7 @@ WS2812_frame_t leds_frame = {
     .cur_idx = 0,
     .last_update_ticks = 0,
     .option = &neo_option,
-};
-
-RGB_t color_arr[] = {
-    COLOR_RED_LOW, COLOR_GREEN_LOW, COLOR_BLUE_LOW
-};
-
-animation_color_t color_ani = {
-    .colors = color_arr,
-    .num_colors = sizeof(color_arr)/sizeof(RGB_t),
-    .color_idx = 0,
+    .color_state = &color_ani,
 };
 
 #if NEO_BENCHMARK
@@ -71,7 +77,7 @@ volatile uint32_t neo_render_calls = 0;
 // frame_step: number of LEDs the pattern shifts each frame.
 // frame_value: number of adjacent LEDs assigned to each color.
 // spacing: number of dark LEDs between color groups.
-void neo_full_colorChase(WS2812_frame_t* frame, animation_color_t* ani) {
+void neo_full_colorChase(WS2812_frame_t* frame) {
     // A group's total repeat width includes its lit LEDs and the dark gap.
     uint16_t group_length = MAX(1, frame->frame_value);
     uint16_t group_period = group_length + frame->spacing;
@@ -84,7 +90,7 @@ void neo_full_colorChase(WS2812_frame_t* frame, animation_color_t* ani) {
         if (group_offset < group_length) {
             // Lit groups cycle through the configured colors.
             uint16_t color_group_idx = pattern_idx / group_period;
-            led_arr[i] = ani->colors[color_group_idx % ani->num_colors];
+            led_arr[i] = frame->color_state->colors[color_group_idx % frame->color_state->num_colors];
         } else {
             // Positions after the lit group are the configured dark spacing.
             led_arr[i] = COLOR_BLACK;
@@ -99,7 +105,7 @@ void neo_full_colorChase(WS2812_frame_t* frame, animation_color_t* ani) {
 // frame_step: number of LEDs the group advances each frame.
 // frame_value: number of LEDs lit in the moving group.
 // spacing: nonzero clears the LED trailing the moving group.
-void neo_partial_colorChase(WS2812_frame_t* frame, animation_color_t* ani) {
+void neo_partial_colorChase(WS2812_frame_t* frame) {
     uint16_t length = frame->frame_value;
 
     // Remove the LED that falls behind the moving group.
@@ -113,14 +119,14 @@ void neo_partial_colorChase(WS2812_frame_t* frame, animation_color_t* ani) {
     // Also clear the tail when spacing explicitly requests a gap.
     if (frame->spacing > 0)
         led_arr[tail_idx] = COLOR_BLACK;
-    led_arr[head_idx] = ani->colors[ani->color_idx];
+    led_arr[head_idx] = frame->color_state->colors[frame->color_state->color_idx];
 
     // update next index
     uint8_t next_idx = frame->cur_idx + frame->frame_step;
     frame->cur_idx = next_idx % NR_LEDS;
 
     if (next_idx >= NR_LEDS) {
-        ani->color_idx = (ani->color_idx + 1) % ani->num_colors;
+        frame->color_state->color_idx = (frame->color_state->color_idx + 1) % frame->color_state->num_colors;
     }
 }
 
@@ -129,8 +135,8 @@ void neo_partial_colorChase(WS2812_frame_t* frame, animation_color_t* ani) {
 // frame_step: number of LEDs the trail advances each frame.
 // frame_value: length of the fading trail in LEDs.
 // spacing: number of dark LEDs between fade groups.
-void neo_full_colorFade(WS2812_frame_t* frame, animation_color_t* ani) {
-    RGB_t color = ani->colors[ani->color_idx];
+void neo_full_colorFade(WS2812_frame_t* frame) {
+    RGB_t color = frame->color_state->colors[frame->color_state->color_idx];
     uint16_t length = MAX(1, MIN(frame->frame_value, NR_LEDS));
     uint16_t max_spacing = (NR_LEDS > length) ? (NR_LEDS - length - 1) : 0;
     uint16_t spacing = MIN(frame->spacing, max_spacing);
@@ -167,8 +173,8 @@ void neo_full_colorFade(WS2812_frame_t* frame, animation_color_t* ani) {
 // direction: selects which way the fading trail moves.
 // frame_step: number of LEDs the trail advances each frame.
 // frame_value: length of the fading trail in LEDs.
-void neo_partial_colorFade(WS2812_frame_t* frame, animation_color_t* ani) {
-    RGB_t color = ani->colors[ani->color_idx];
+void neo_partial_colorFade(WS2812_frame_t* frame) {
+    RGB_t color = frame->color_state->colors[frame->color_state->color_idx];
     uint16_t length = frame->frame_value;
 
     // Clear the LED leaving the tail; direction mirrors its physical index.
@@ -197,7 +203,7 @@ void neo_partial_colorFade(WS2812_frame_t* frame, animation_color_t* ani) {
     frame->cur_idx = next_idx % NR_LEDS;
 
     if (next_idx >= NR_LEDS) {
-        ani->color_idx = (ani->color_idx + 1) % ani->num_colors;
+        frame->color_state->color_idx = (frame->color_state->color_idx + 1) % frame->color_state->num_colors;
     }
 }
 
@@ -206,8 +212,8 @@ void neo_partial_colorFade(WS2812_frame_t* frame, animation_color_t* ani) {
 // frame_step: number of LEDs to advance after each LED fades out.
 // spacing: number of LEDs fading together (0 uses one LED).
 // frame_value: shared brightness of the fading LEDs (updated by this renderer).
-void neo_solo_colorFade(WS2812_frame_t* frame, animation_color_t* ani) {
-    RGB_t color = ani->colors[ani->color_idx];
+void neo_solo_colorFade(WS2812_frame_t* frame) {
+    RGB_t color = frame->color_state->colors[frame->color_state->color_idx];
     uint8_t fade_pixels = frame->spacing;
     fade_pixels = MAX(1, MIN(fade_pixels, NR_LEDS));
 
@@ -236,7 +242,7 @@ void neo_solo_colorFade(WS2812_frame_t* frame, animation_color_t* ani) {
 
         // Change color after the moving LED completes a pass across the strip.
         if (next_idx >= NR_LEDS) {
-            ani->color_idx = (ani->color_idx + 1) % ani->num_colors;
+            frame->color_state->color_idx = (frame->color_state->color_idx + 1) % frame->color_state->num_colors;
         }
     } else {
         // Step toward zero for the next render.
@@ -246,10 +252,10 @@ void neo_solo_colorFade(WS2812_frame_t* frame, animation_color_t* ani) {
 
 // NEO_COLOR_FLASHING
 // frame_value: current brightness phase (updated by this renderer).
-void neo_full_colorFlashing(WS2812_frame_t* frame, animation_color_t* ani) {
+void neo_full_colorFlashing(WS2812_frame_t* frame) {
     uint8_t phase = frame->frame_value;
     uint8_t edge_dist = (phase < 128) ? phase : (255 - phase);
-    RGB_t color = ani->colors[ani->color_idx];
+    RGB_t color = frame->color_state->colors[frame->color_state->color_idx];
 
     RGB_t faded_color = COLOR_SCALE_QUADRATIC(color, (uint16_t)edge_dist << 1);
     for (int i=0; i < NR_LEDS; i++)
@@ -257,7 +263,7 @@ void neo_full_colorFlashing(WS2812_frame_t* frame, animation_color_t* ani) {
 
     frame->frame_value = phase + 3;
     if (frame->frame_value < phase) {
-        ani->color_idx = (ani->color_idx + 1) % ani->num_colors;
+        frame->color_state->color_idx = (frame->color_state->color_idx + 1) % frame->color_state->num_colors;
     }
 }
 
@@ -266,11 +272,11 @@ void neo_full_colorFlashing(WS2812_frame_t* frame, animation_color_t* ani) {
 // frame_step: number of dark LEDs between lit LEDs (0 lights every LED).
 // direction: 0 repeats expansion; 1 repeats contraction.
 // frame_value: current radius, updated on each frame.
-void neo_full_colorExpand(WS2812_frame_t* frame, animation_color_t* ani) {
+void neo_full_colorExpand(WS2812_frame_t* frame) {
     uint16_t center = MIN(frame->cur_idx, NR_LEDS - 1);
     uint16_t max_radius = MAX(center, NR_LEDS - 1 - center);
     uint16_t pixel_stride = MAX(frame->frame_step, 0) + 1;
-    RGB_t color = ani->colors[ani->color_idx];
+    RGB_t color = frame->color_state->colors[frame->color_state->color_idx];
 
     // Clear between cycles before preparing the next expansion or contraction.
     if (frame->frame_value == UINT8_MAX) {
@@ -299,7 +305,7 @@ void neo_full_colorExpand(WS2812_frame_t* frame, animation_color_t* ani) {
     ) {
         // Start a new cycle with the next color after reaching the endpoint.
         frame->frame_value = UINT8_MAX;
-        ani->color_idx = (ani->color_idx + 1) % ani->num_colors;
+        frame->color_state->color_idx = (frame->color_state->color_idx + 1) % frame->color_state->num_colors;
         return;
     }
 
@@ -341,8 +347,7 @@ static inline RGB_t _colorFromHue(uint16_t hue) {
 // frame_step: number of hue steps the gradient scrolls each frame.
 // frame_value: starting hue.
 // spacing: hue range across the strip.
-void neo_full_rainbow(WS2812_frame_t* frame, animation_color_t* ani) {
-    (void)ani;
+void neo_full_rainbow(WS2812_frame_t* frame) {
     const uint16_t width = NR_LEDS > 1 ? NR_LEDS - 1 : 1;
 
     for (uint16_t i = 0; i < NR_LEDS; i++) {
@@ -368,8 +373,7 @@ void neo_full_rainbow(WS2812_frame_t* frame, animation_color_t* ani) {
 // frame_value: starting hue.
 // spacing: hue range across the band.
 // option->param1: band length in LEDs; 0 uses half the strip.
-void neo_partial_rainbow(WS2812_frame_t* frame, animation_color_t* ani) {
-    (void)ani;
+void neo_partial_rainbow(WS2812_frame_t* frame) {
     uint16_t band_length = frame->option->param1;
 
     for (uint16_t i = 0; i < NR_LEDS; i++) {
@@ -409,10 +413,9 @@ void neo_partial_rainbow(WS2812_frame_t* frame, animation_color_t* ani) {
 // spacing: extra dark LEDs between bands.
 // option->param1: band length (0 uses half the strip).
 // option->param2: hue range across each band.
-void neo_full_rainbowBand(WS2812_frame_t* frame, animation_color_t* ani) {
-    (void)ani;
+void neo_full_rainbowBand(WS2812_frame_t* frame) {
     uint16_t length = frame->option->param1;
-    uint16_t period = length +  frame->spacing + 1;
+    uint16_t period = length + frame->spacing + 1;
     uint16_t pattern_idx = frame->cur_idx % period;
 
     // Repeat the hue band and its dark gap across the full strip.
@@ -441,19 +444,15 @@ void neo_full_rainbowBand(WS2812_frame_t* frame, animation_color_t* ani) {
 }
 
 
-typedef void (*NeoAnimationFn)(WS2812_frame_t*, animation_color_t*);
-
-NeoAnimationFn neo_animation = neo_full_colorFlashing;
-
 void Neo_loadAnimation(NeoAnimationFn animation, uint8_t reset_state) {
     if (animation == NULL) return;
-    neo_animation = animation;
+    leds_frame.animation = animation;
     leds_frame.is_enabled = 1;
 
     if (reset_state) {
         leds_frame.cur_idx = 0;
         leds_frame.last_update_ticks = funSysTick32();
-        color_ani.color_idx = 0;
+        leds_frame.color_state->color_idx = 0;
         memset(led_arr, 0, sizeof(led_arr));
     }
 }
@@ -466,8 +465,8 @@ uint32_t WS2812BLEDCallback(int ledIdx){
 #if NEO_BENCHMARK
         uint32_t start_ticks = funSysTick32();
 #endif
-        if (neo_animation != NULL) {
-            neo_animation(&leds_frame, &color_ani);
+        if (leds_frame.animation != NULL) {
+            leds_frame.animation(&leds_frame);
         }
 #if NEO_BENCHMARK
         neo_render_ticks_total += funSysTick32() - start_ticks;
