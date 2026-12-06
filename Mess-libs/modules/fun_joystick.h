@@ -3,10 +3,27 @@
 #include <stdio.h>
 
 #define ADC_NUMCHLS 2
+#define JOYSTICK_ADC_MAX 1023
+#define JOYSTICK_SCALE_SHIFT 16
+
+// Shared X/Y output range and its precomputed ADC conversion scale.
+typedef struct {
+	uint16_t range_min;
+	uint16_t range_max;
+	int64_t scale;
+} joystick_conf;
+
 volatile uint16_t adc_buffer[ADC_NUMCHLS];
 
-//! Expected funGpioInitAll() before init
-void fun_joystick_setup() {
+//! Expected funGpioInitAll() before init. Configures the output range and ADC.
+void fun_joystick_setup(joystick_conf *joystick,
+	uint16_t range_min, uint16_t range_max) {
+	if (joystick == NULL) return;
+	joystick->range_min = range_min;
+	joystick->range_max = range_max;
+	joystick->scale = ((int32_t)range_max - range_min) * (1LL << JOYSTICK_SCALE_SHIFT) /
+						JOYSTICK_ADC_MAX;
+
 	// ADCCLK = 24 MHz => RCC_ADCPRE = 0: divide by 2
 	RCC->CFGR0 &= ~(0x1F<<11);
 
@@ -73,22 +90,19 @@ void fun_joystick_setup() {
 	ADC1->CTLR2 |= ADC_SWSTART;             // start conversion
 }
 
-// Map an ADC value from one range into another, for example 0-1023 to 0-100.
-static inline int32_t fun_joystick_map(
-	int32_t value, int32_t in_min, int32_t in_max,
-	int32_t out_min, int32_t out_max
-) {
-	if (in_min == in_max) return out_min;
-	return (int32_t)(((int64_t)(value - in_min) * (out_max - out_min)) /
-		(in_max - in_min) + out_min);
-}
+// Implement this hook in your application to receive readings for this config.
+void FUN_JOYSTICK_ON_READ(const joystick_conf *jstick, uint16_t x, uint16_t y);
 
-// Implement this hook in your application to receive each joystick reading.
-// X and Y are raw 10-bit ADC values (0-1023); center is about 512.
-void FUN_JOYSTICK_ON_READ(uint16_t x, uint16_t y);
-
-void fun_joystick_task(void) {
-	uint16_t x = adc_buffer[0];
-	uint16_t y = adc_buffer[1];
-	FUN_JOYSTICK_ON_READ(x, y);
+void fun_joystick_task(const joystick_conf *jstick) {
+	if (jstick == NULL) return;
+	uint16_t raw_x = adc_buffer[0];
+	uint16_t raw_y = adc_buffer[1];
+	// Keep the configured maximum exact at full ADC scale.
+	uint16_t x = (raw_x >= JOYSTICK_ADC_MAX) ? jstick->range_max :
+					jstick->range_min + ((int64_t)raw_x * jstick->scale) /
+					(1LL << JOYSTICK_SCALE_SHIFT);
+	uint16_t y = (raw_y >= JOYSTICK_ADC_MAX) ? jstick->range_max :
+					jstick->range_min + ((int64_t)raw_y * jstick->scale) /
+					(1LL << JOYSTICK_SCALE_SHIFT);
+	FUN_JOYSTICK_ON_READ(jstick, x, y);
 }

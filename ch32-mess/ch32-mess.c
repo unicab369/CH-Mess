@@ -88,7 +88,10 @@ void encoder_onChanged(uint8_t position, uint8_t direction) {
 	mngI2c_load_encoder(millis(), position, direction);
 }
 
-void joystick_onChanged(uint16_t x, uint16_t y) {
+joystick_conf joystick_config;
+
+void FUN_JOYSTICK_ON_READ(const joystick_conf *joystick, uint16_t x, uint16_t y) {
+	(void)joystick;
 	mngI2c_load_joystick(millis(), x, y);
 }
 
@@ -228,7 +231,7 @@ int main1() {
 	// fun_encoder_setup(&encoder_a);
 
 	//# ADC - DMA1_CH1: use PA2(CH0) and PA1(CH1)
-	fun_joystick_setup();
+	fun_joystick_setup(&joystick_config, 0, 1023);
 
 	#ifdef SPI_ENABLED
 		//# uses SCK-PC5, MOSI-PC6, MISO-PC7,
@@ -368,7 +371,7 @@ int main1() {
 			session.period_50ms = now;
 
 			// fun_encoder_task(&encoder_a, encoder_onChanged);
-			fun_joystick_task(joystick_onChanged);
+			fun_joystick_task(&joystick_config);
 		}
 
 		session.cycle_count++;
