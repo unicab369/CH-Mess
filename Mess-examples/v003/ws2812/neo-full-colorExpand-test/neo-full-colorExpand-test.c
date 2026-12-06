@@ -13,9 +13,10 @@ int main(void) {
     Neo_loadAnimation(neo_full_colorExpand, 1);
     leds_frame.frame_interval_ticks = 40 * WS2812_TICKS_PER_MS;
     // Advance the expansion radius by two LEDs each frame.
-    leds_frame.frame_step = 2;
+    leds_frame.frame_step = 3;
     // Nonzero spacing fills the skipped radii with the animation color.
     leds_frame.spacing = 1;
+    leds_frame.direction = 1;
     uint8_t toggle = 1;
     leds_frame.frame_value = UINT8_MAX;
     uint32_t last_toggle_ticks = funSysTick32();

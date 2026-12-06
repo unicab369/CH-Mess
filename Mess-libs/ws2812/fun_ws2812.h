@@ -317,6 +317,9 @@ void neo_full_colorExpand(WS2812_frame_t* frame) {
         (frame->direction && radius == 0)
     ) {
         // Start a new cycle with the next color after reaching the endpoint.
+        // Clear the final center LED so the completed contraction is empty.
+        if (frame->direction)
+            led_arr[center] = COLOR_BLACK;
         frame->frame_value = UINT8_MAX;
         frame->color_state->color_idx = (frame->color_state->color_idx + 1) %
                                         frame->color_state->num_colors;
@@ -335,6 +338,7 @@ void neo_full_colorExpand(WS2812_frame_t* frame) {
                                                     : (radius + step);
         // fill gap
         first_radius = (frame->spacing > 0) ? radius + 1 : next_radius;
+        // Include LED 0 on the first step because its origin-only frame was skipped.
         if (radius == 0 && frame->cur_idx == 0) first_radius = 0;
         last_radius = next_radius;
         edge_color = color;
