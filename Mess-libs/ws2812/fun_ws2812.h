@@ -301,7 +301,8 @@ void neo_full_colorExpand(WS2812_frame_t* frame) {
 
     // Show the origin alone between the empty frame and the first radius step.
     if (!frame->direction && frame->frame_value == max_radius + 1) {
-        led_arr[center] = color;
+        // Delay lighting LED 0 until the first expansion step when it is the origin.
+        if (frame->cur_idx != 0) led_arr[center] = color;
         frame->frame_value = 0;
         return;
     }
@@ -330,10 +331,11 @@ void neo_full_colorExpand(WS2812_frame_t* frame) {
         edge_color = COLOR_BLACK;
     } else {
         // Expand by one step, optionally filling every radius along the way.
-        next_radius = (step >= max_radius - radius)
-                    ? max_radius : (radius + step);
+        next_radius = (step >= max_radius - radius) ? max_radius
+                                                    : (radius + step);
         // fill gap
         first_radius = (frame->spacing > 0) ? radius + 1 : next_radius;
+        if (radius == 0 && frame->cur_idx == 0) first_radius = 0;
         last_radius = next_radius;
         edge_color = color;
     }
