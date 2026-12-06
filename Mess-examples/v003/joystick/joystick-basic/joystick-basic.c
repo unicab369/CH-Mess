@@ -1,7 +1,7 @@
 #include "ch32fun.h"
 #include <stdio.h>
 
-#include "../../../Mess-libs/modules/fun_joystick.h"
+#include "../../../../Mess-libs/modules/fun_joystick.h"
 
 joystick_conf joystick_config;
 

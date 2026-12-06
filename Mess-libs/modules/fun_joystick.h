@@ -4,6 +4,7 @@
 #define ADC_NUMCHLS 2
 #define JOYSTICK_ADC_MAX 1023
 #define JOYSTICK_SCALE_SHIFT 16
+#define JOYSTICK_DEFAULT_RANGE_MAX 100
 
 // Shared X/Y output range and its precomputed ADC conversion scale.
 typedef struct {
@@ -20,6 +21,9 @@ void fun_joystick_setup(
 	uint16_t range_min, uint16_t range_max
 ) {
 	if (joystick == NULL) return;
+	// Use the common 0–100 output range when no maximum is provided.
+	if (range_max == 0)
+		range_max = JOYSTICK_DEFAULT_RANGE_MAX;
 	joystick->range_min = range_min;
 	joystick->range_max = range_max;
 	joystick->scale = ((int32_t)range_max - range_min) * (1LL << JOYSTICK_SCALE_SHIFT) /
@@ -98,6 +102,7 @@ void fun_joystick_task(const joystick_conf *jstick) {
 	if (jstick == NULL) return;
 	uint16_t raw_x = adc_buffer[0];
 	uint16_t raw_y = adc_buffer[1];
+
 	// Keep the configured maximum exact at full ADC scale.
 	uint16_t x = (raw_x >= JOYSTICK_ADC_MAX) ? jstick->range_max :
 					jstick->range_min + ((int64_t)raw_x * jstick->scale) /
