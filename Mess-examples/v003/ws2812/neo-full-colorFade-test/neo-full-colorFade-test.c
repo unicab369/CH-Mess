@@ -14,7 +14,7 @@ int main(void) {
     leds_frame.frame_value = 4;
     leds_frame.spacing = 2;
     leds_frame.frame_interval_ticks = 20u * WS2812_TICKS_PER_MS;
-    Neo_loadAnimation(neo_full_colorFade, NULL, 1);
+    Neo_loadAnimation(neo_full_colorFade, 1);
 
     for (;;) {
         Neo_task();

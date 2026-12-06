@@ -10,7 +10,7 @@ int main(void) {
     SystemInit();
     WS2812BDMAInit();
 
-    Neo_loadAnimation(neo_full_colorExpand, NULL, 1);
+    Neo_loadAnimation(neo_full_colorExpand, 1);
     // Leave two dark LEDs between lit points as the expansion grows.
     leds_frame.frame_step = 0;
     leds_frame.frame_interval_ticks = 10 * WS2812_TICKS_PER_MS;

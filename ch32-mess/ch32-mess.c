@@ -246,7 +246,7 @@ int main1() {
 			leds_frame.frame_value = 3;
 			leds_frame.spacing = 0;
 			leds_frame.frame_interval_ticks = 50000;
-			Neo_loadAnimation(neo_full_colorChase, NULL, 1);
+			Neo_loadAnimation(neo_full_colorChase, 1);
 		#endif
 
 		// SPI_init2();

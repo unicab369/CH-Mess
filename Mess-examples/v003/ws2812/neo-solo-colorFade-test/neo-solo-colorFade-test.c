@@ -13,7 +13,7 @@ int main(void) {
 
     leds_frame.spacing = 3;
     leds_frame.frame_interval_ticks = 200;
-    Neo_loadAnimation(neo_solo_colorFade, NULL, 1);
+    Neo_loadAnimation(neo_solo_colorFade, 1);
 
     for (;;) {
         Neo_task();
