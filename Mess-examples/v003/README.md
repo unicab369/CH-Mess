@@ -6,6 +6,8 @@
 | ST7735 display | CS | PD0 |
 | ST7735 display | D/C | PC3 |
 | ST7735 display | RESET | PC4 |
+| Joystick | X / VRx (ADC0) | PA2 |
+| Joystick | Y / VRy (ADC1) | PA1 |
 
 ## CH32V003F4P6 package pin layout
 
@@ -18,8 +20,8 @@ mark/notch is at the top:
  PD5 / UTX              2 -───┤       ├──── 19  PD2 / *SD CS
  PD6 / URX              3 -───┤       ├──── 18  PD1 / SWIO
  PD7 / NRST             4 ────┤       ├──── 17  PC7 / MISO
- PA1 / OSCI / AX        5 ────┤       ├──── 16  PC6 / MOSI
- PA2 / OSCO / AY        6 ────┤       ├──── 15  PC5 / SCK
+ PA1 / OSCI / *JOY-Y    5 ────┤       ├──── 16  PC6 / MOSI
+ PA2 / OSCO / *JOY-X    6 ────┤       ├──── 15  PC5 / SCK
  VSS / GND              7 ────┤       ├──── 14  PC4 / *ST RST
  PD0 / *ST CS           8 ────┤       ├──── 13  PC3 / *ST DC
  VDD / 3V3              9 ────┤       ├──── 12  PC2 / SCL
