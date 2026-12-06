@@ -105,6 +105,42 @@ void neo_full_colorChase(WS2812_frame_t* frame) {
     frame->cur_idx += frame->frame_step;
 }
 
+// direction: selects the end where each moving pixel starts.
+// frame_step: number of LEDs the moving pixel advances each frame.
+// frame_value: number of pixels stacked at the far end.
+void neo_full_colorFill(WS2812_frame_t* frame) {
+    uint16_t stacked = frame->frame_value;
+    // Hold the completed strip for one frame, then clear it and restart.
+    if (stacked >= NR_LEDS) {
+        memset(led_arr, 0, sizeof(led_arr));
+        frame->cur_idx = 0;
+        frame->frame_value = 0;
+        return;
+    }
+
+    RGB_t color = frame->color_state->colors[frame->color_state->color_idx];
+    uint16_t step = MAX(frame->frame_step, 1);
+    uint16_t target = NR_LEDS - 1 - stacked;
+    uint16_t position = MIN(frame->cur_idx, target);
+
+    // Remove only the moving pixel's previous position; parked pixels stay lit.
+    if (position > 0) {
+        uint16_t previous = position - 1 - ((position - 1) % step);
+        uint16_t previous_led = frame->direction ? NR_LEDS - 1 - previous : previous;
+        led_arr[previous_led] = COLOR_BLACK;
+    }
+
+    // Move one pixel toward the next free place beside the parked pixels.
+    led_arr[frame->direction ? NR_LEDS - 1 - position : position] = color;
+
+    if (position == target) {
+        frame->frame_value = stacked + 1;
+        frame->cur_idx = 0;
+    } else {
+        frame->cur_idx = MIN(position + step, target);
+    }
+}
+
 // direction: selects which end of the strip the moving group starts from.
 // frame_step: number of LEDs the group advances each frame.
 // frame_value: number of LEDs lit in the moving group.
