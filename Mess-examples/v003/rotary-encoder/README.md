@@ -11,4 +11,5 @@ the relative position and counter direction over the debug serial output.
 
 Connect the encoder's common pin to GND. Build and flash from this directory
 with `make fl`. The reported counter direction may depend on the encoder's
-orientation and wiring.
+orientation and wiring. Set `encoder.wrap_at_limit` to `0` to stop at the
+signed position limits, or any nonzero value to wrap between them.

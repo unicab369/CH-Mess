@@ -2,11 +2,11 @@
 #include <stdio.h>
 
 typedef struct {
-	uint16_t initial_count;		// initial count
-	uint16_t last_count;		// previous count
-	int8_t relative_pos;
+	uint16_t last_count;		// previous hardware counter value
+	int8_t relative_pos;		// signed position in the range -128..127
 	uint8_t direction;
-	int8_t delta;
+	int16_t delta;
+	uint8_t wrap_at_limit;		// nonzero wraps at the signed position limits
 } encoder_t;
 
 typedef enum {
@@ -94,7 +94,9 @@ void fun_encoder_setup(encoder_t *model) {
 	TIM2->SWEVGR |= TIM_UG;			// initialize timer
 	TIM2->CTLR1 |= TIM_CEN;			// TIM2 Counter Enable
 
-	model->initial_count = TIM2->CNT;
+	model->relative_pos = 0;
+	model->direction = 0;
+	model->delta = 0;
 	model->last_count = TIM2->CNT;
 };
 
@@ -104,13 +106,26 @@ static uint32_t encoder_debounceTime = 0;
 void FUN_ENCODER_ON_READ(const encoder_t *encoder);
 
 void fun_encoder_task(encoder_t *model) {
+	if (model == NULL) return;
 	uint16_t count = TIM2->CNT;
 
 	if (count != model->last_count) {
-		uint8_t wrapped_pos = count - model->initial_count;
-		model->relative_pos = wrapped_pos < 128 ? wrapped_pos : (int16_t)wrapped_pos - 256;
-		model->delta 		= count - model->last_count;
-		model->direction	= model->last_count > count;
+		// Cast the 16-bit timer difference to get movement across counter rollover.
+		int16_t delta = (int16_t)(count - model->last_count);
+		int32_t next_pos = model->relative_pos + delta;
+		model->delta = delta;
+		model->direction = delta < 0;
+
+		if (model->wrap_at_limit > 0) {
+			// Convert the low byte back into the signed -128..127 range.
+			uint8_t wrapped_pos = next_pos;
+			model->relative_pos = (wrapped_pos < 128) ? wrapped_pos
+													: (int16_t)wrapped_pos - 256;
+		} else {
+			if (next_pos > INT8_MAX) next_pos = INT8_MAX;
+			else if (next_pos < INT8_MIN) next_pos = INT8_MIN;
+			model->relative_pos = next_pos;
+		}
 		FUN_ENCODER_ON_READ(model);
 		model->last_count = count;
 	}
