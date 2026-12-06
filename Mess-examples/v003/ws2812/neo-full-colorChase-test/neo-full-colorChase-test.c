@@ -5,7 +5,15 @@
 
 #define NEO_BENCHMARK 1
 #define NR_LEDS 16
-#include "../../../../Mess-libs/ws2812/fun_ws2812_spi.h"
+#define WS2812DMA_IMPLEMENTATION
+#define WSGRB
+#include "ws2812b_dma_spi_led_driver.h"
+#include "../../../../Mess-libs/ws2812/lib_ws2812.h"
+
+uint32_t WS2812BLEDCallback(int ledIdx) {
+    Neo_updateAnimation();
+    return led_arr[ledIdx].packed;
+}
 
 // This example uses its own copy of the default red, green, and blue colors.
 RGB_t color_chase_colors[] = {
@@ -38,6 +46,7 @@ int main(void) {
             last_toggle_ticks = now;
         }
         Neo_task();
+        if (!WS2812BLEDInUse && leds_frame.is_enabled) WS2812BDMAStart(NR_LEDS);
         Delay_Ms(1);
     }
 }

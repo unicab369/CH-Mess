@@ -1,10 +1,15 @@
+#ifndef LIB_WS2812_H
+#define LIB_WS2812_H
+
+// Shared WS2812 color, frame, buffer, and animation-rendering code.
 #include "ch32fun.h"
 #include <stdio.h>
-
-#define WS2812DMA_IMPLEMENTATION
-#define WSGRB // For SK6805-EC15
-#include "ws2812b_dma_spi_led_driver.h"
+#include <string.h>
 #include "util_colors.h"
+
+#ifndef NR_LEDS
+#define NR_LEDS 24
+#endif
 
 #define WS2812_TICKS_PER_MS (FUNCONF_SYSTEM_CORE_CLOCK / 1000u)
 
@@ -586,7 +591,8 @@ void Neo_loadAnimation(NeoAnimationFn animation, uint8_t reset_state) {
     }
 }
 
-uint32_t WS2812BLEDCallback(int ledIdx){
+// Update the shared LED buffer when the configured animation interval elapses.
+void Neo_updateAnimation(void) {
     uint32_t now = funSysTick32();
 
     if (now - leds_frame.last_update_ticks > leds_frame.frame_interval_ticks) {
@@ -602,18 +608,15 @@ uint32_t WS2812BLEDCallback(int ledIdx){
         neo_render_calls++;
 #endif
     }
-
-    return led_arr[ledIdx].packed;
 }
 
+// Advance the shared animation state and print optional renderer benchmarks.
 void Neo_task(void) {
-    static uint32_t last_task_tick = 0;
-    uint32_t now = funSysTick32();
-    if ((now - last_task_tick) < 10 * WS2812_TICKS_PER_MS) return;
-    last_task_tick = now;
+    Neo_updateAnimation();
 
 #if NEO_BENCHMARK
     static uint32_t last_benchmark_tick = 0;
+    uint32_t now = funSysTick32();
     if ((now - last_benchmark_tick) >= 10000000) {
         uint32_t calls = neo_render_calls;
         uint32_t ticks = neo_render_ticks_total;
@@ -627,7 +630,6 @@ void Neo_task(void) {
         last_benchmark_tick = now;
     }
 #endif
-
-    if (WS2812BLEDInUse || leds_frame.is_enabled == 0) return;
-    WS2812BDMAStart(NR_LEDS);
 }
+
+#endif // LIB_WS2812_H

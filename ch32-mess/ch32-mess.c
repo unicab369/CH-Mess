@@ -16,7 +16,17 @@
 #include "../Mess-libs/modules/fun_encoder.h"				// 136 Bytes?
 #include "../Mess-libs/pwm/fun_timPWM.h"					// 224 Bytes?
 #include "../Mess-libs/modules/fun_joystick.h"				// 244 Bytes?
-#include "../Mess-libs/ws2812/fun_ws2812_spi.h"
+#ifdef WS2812_ENABLED
+#define WS2812DMA_IMPLEMENTATION
+#define WSGRB
+#include "ws2812b_dma_spi_led_driver.h"
+#include "../Mess-libs/ws2812/lib_ws2812.h"
+
+uint32_t WS2812BLEDCallback(int ledIdx) {
+	Neo_updateAnimation();
+	return led_arr[ledIdx].packed;
+}
+#endif
 #include "../Mess-libs/usb/fun_usb.h"
 
 #ifdef I2C_SLAVE_ENABLED
@@ -304,6 +314,8 @@ int main1() {
 
 		#elif WS2812_ENABLED
 			Neo_task();
+			if (!WS2812BLEDInUse && leds_frame.is_enabled)
+				WS2812BDMAStart(NR_LEDS);
 
 		#endif
 		
