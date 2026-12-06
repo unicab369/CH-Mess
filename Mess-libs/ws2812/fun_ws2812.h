@@ -275,36 +275,58 @@ void neo_full_colorExpand(WS2812_frame_t* frame, animation_color_t* ani, void* c
     (void)context;
     uint16_t center = MIN(frame->cur_idx, NR_LEDS - 1);
     uint16_t max_radius = MAX(center, NR_LEDS - 1 - center);
+    uint16_t pixel_stride = MAX(frame->frame_step, 0) + 1;
+    RGB_t color = ani->colors[ani->color_idx];
 
-    // Clear the strip between cycles, then restart at the selected end radius.
+    // Clear between cycles before preparing the next expansion or contraction.
     if (frame->frame_value == UINT8_MAX) {
-        memset(led_arr, 0, sizeof(led_arr));
-        frame->frame_value = frame->direction ? max_radius : 0;
+        if (frame->direction) {
+            // Fill the strip's spaced pattern once before contracting.
+            for (uint16_t i = 0; i < NR_LEDS; i++) {
+                uint16_t distance = i > center ? i - center : center - i;
+                led_arr[i] = distance % pixel_stride == 0 ? color : COLOR_BLACK;
+            }
+            frame->frame_value = max_radius;
+        } else {
+            // Clear the strip, then start expansion at the origin LED.
+            memset(led_arr, 0, sizeof(led_arr));
+            led_arr[center] = color;
+            frame->frame_value = 0;
+        }
         return;
     }
 
     uint16_t radius = frame->frame_value;
-    uint16_t pixel_stride = MAX(frame->frame_step, 0) + 1;
-    RGB_t color = ani->colors[ani->color_idx];
-
-    for (uint16_t i = 0; i < NR_LEDS; i++) {
-        // Expand lit points outward, leaving frame_step dark LEDs between them.
-        uint16_t distance = (i > center) ? i - center : center - i;
-        uint8_t is_lit_pixel = distance % pixel_stride == 0;
-        led_arr[i] = (distance <= radius && is_lit_pixel) ? color : COLOR_BLACK;
-    }
+    uint16_t edge_radius;
+    RGB_t edge_color;
 
     if ((!frame->direction && radius >= max_radius) ||
-        (frame->direction && radius == 0)) {
-        // Repeat the selected mode with the next color.
+        (frame->direction && radius == 0)
+    ) {
+        // Start a new cycle with the next color after reaching the endpoint.
         frame->frame_value = UINT8_MAX;
         ani->color_idx = (ani->color_idx + 1) % ani->num_colors;
-    } else if (frame->direction) {
-        // Contract one radius step toward the origin.
+        return;
+    }
+
+    if (frame->direction) {
+        // Contraction removes the current outer pair.
+        edge_radius = radius;
+        edge_color = COLOR_BLACK;
         frame->frame_value = radius - 1;
     } else {
-        // Expand one radius step away from the origin.
-        frame->frame_value = radius + 1;
+        // Expansion adds the next outer pair.
+        edge_radius = radius + 1;
+        edge_color = color;
+        frame->frame_value = edge_radius;
+    }
+
+    // Update only the newly lit or cleared edge pixels.
+    if (edge_radius % pixel_stride == 0) {
+        if (edge_radius <= center)
+            led_arr[center - edge_radius] = edge_color;
+        if (edge_radius <= NR_LEDS - 1 - center)
+            led_arr[center + edge_radius] = edge_color;
     }
 }
 
