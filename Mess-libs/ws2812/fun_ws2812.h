@@ -331,7 +331,7 @@ void neo_full_colorExpand(WS2812_frame_t* frame, animation_color_t* ani, void* c
 }
 
 // Rainbow animations
-static inline RGB_t Neo_colorFromHue(uint16_t hue) {
+static inline RGB_t _colorFromHue(uint16_t hue) {
     uint16_t ramp = hue * 3;
     if (hue < 85) return MAKE_COLOR_RGB(255 - ramp, ramp, 0);
     if (hue < 170) {
@@ -340,40 +340,6 @@ static inline RGB_t Neo_colorFromHue(uint16_t hue) {
     }
     ramp -= 510;
     return MAKE_COLOR_RGB(ramp, 0, 255 - ramp);
-}
-
-// NEO_RAINBOW_BAND
-// direction: selects which end of the strip the band enters from.
-// frame_step: number of LEDs the band advances each frame.
-// hue_range: colors spread across the band; band length is half the strip.
-void Neo_render_rainbowBand(WS2812_frame_t* frame, animation_color_t* ani, void* context) {
-    (void)ani;
-    const NeoConfig* config = (const NeoConfig*)context;
-    const uint16_t band_length = NR_LEDS / 2;
-
-    for (uint16_t i = 0; i < NR_LEDS; i++) {
-        uint16_t led_idx = frame->direction ? NR_LEDS - 1 - i : i;
-        int16_t position = (int16_t)i + band_length - frame->cur_idx;
-        if (position < 0 || position >= band_length) {
-            led_arr[led_idx] = COLOR_BLACK;
-            continue;
-        }
-
-        uint16_t offset = position * config->param2 / (band_length - 1);
-        uint16_t hue = config->param1 + offset;
-        if (hue >= 255) hue -= 255;
-        RGB_t color = Neo_colorFromHue(hue);
-
-        // Fade the first and last two LEDs into the dark background.
-        uint16_t edge = MIN(position, band_length - 1 - position);
-        led_arr[led_idx] = COLOR_SCALE(color, MIN(edge * 128u, 255u));
-    }
-
-    // Move the band off the end, then start it again at the beginning.
-    int16_t next_idx = frame->cur_idx + frame->frame_step;
-    if (next_idx >= NR_LEDS + band_length) next_idx = 0;
-    if (next_idx < 0) next_idx = NR_LEDS + band_length - 1;
-    frame->cur_idx = next_idx;
 }
 
 // NEO_RAINBOW
@@ -393,7 +359,7 @@ void neo_full_rainbow(WS2812_frame_t* frame, animation_color_t* ani, void* conte
         if (hue < 0) hue += 255;
         if (hue >= 255) hue -= 255;
         uint16_t led_idx = frame->direction ? NR_LEDS - 1 - i : i;
-        led_arr[led_idx] = Neo_colorFromHue(hue);
+        led_arr[led_idx] = _colorFromHue(hue);
     }
 
     // Scroll the gradient through the color wheel without reversing direction.
@@ -402,6 +368,42 @@ void neo_full_rainbow(WS2812_frame_t* frame, animation_color_t* ani, void* conte
     if (next_idx < 0) next_idx += 255;
     frame->cur_idx = next_idx;
 }
+
+// NEO_RAINBOW_BAND
+// direction: selects which end of the strip the band enters from.
+// frame_step: number of LEDs the band advances each frame.
+// frame_value: starting hue.
+// spacing: hue range across the band; band length is half the strip.
+void Neo_render_rainbowBand(WS2812_frame_t* frame, animation_color_t* ani, void* context) {
+    (void)ani;
+    (void)context;
+    const uint16_t band_length = NR_LEDS / 2;
+
+    for (uint16_t i = 0; i < NR_LEDS; i++) {
+        uint16_t led_idx = frame->direction ? NR_LEDS - 1 - i : i;
+        int16_t position = (int16_t)i + band_length - frame->cur_idx;
+        if (position < 0 || position >= band_length) {
+            led_arr[led_idx] = COLOR_BLACK;
+            continue;
+        }
+
+        uint16_t offset = position * frame->spacing / (band_length - 1);
+        uint16_t hue = frame->frame_value + offset;
+        if (hue >= 255) hue -= 255;
+        RGB_t color = _colorFromHue(hue);
+
+        // Fade the first and last two LEDs into the dark background.
+        uint16_t edge = MIN(position, band_length - 1 - position);
+        led_arr[led_idx] = COLOR_SCALE(color, MIN(edge * 128u, 255u));
+    }
+
+    // Move the band off the end, then start it again at the beginning.
+    int16_t next_idx = frame->cur_idx + frame->frame_step;
+    if (next_idx >= NR_LEDS + band_length) next_idx = 0;
+    if (next_idx < 0) next_idx = NR_LEDS + band_length - 1;
+    frame->cur_idx = next_idx;
+}
+
 
 // NEO_RAINBOW_RANGE: scroll a full-strip gradient within the selected hues.
 // direction: selects the order of colors along the strip.
@@ -421,7 +423,7 @@ void Neo_render_rainbowRange(WS2812_frame_t* frame, animation_color_t* ani, void
         uint16_t hue = config->param1 + offset;
         if (hue >= 255) hue -= 255;
         uint16_t led_idx = frame->direction ? NR_LEDS - 1 - i : i;
-        led_arr[led_idx] = Neo_colorFromHue(hue);
+        led_arr[led_idx] = _colorFromHue(hue);
     }
 
     int16_t next_idx = frame->cur_idx + frame->frame_step;
