@@ -15,12 +15,16 @@ typedef enum {
 	ENC_0_TO_UINT8_MAX
 } enc_format_t;
 
-// Return raw signed position, or map -128..127 to the requested unsigned range.
+// Return the signed position, or map positive movement from 0..INT8_MAX to an unsigned range.
 int16_t fun_encoder_position(const encoder_t *encoder, enc_format_t format) {
-	if (format == ENC_0_TO_100)
-		return ((int16_t)encoder->relative_pos + 128) * 100 / 255;
-	if (format == ENC_0_TO_UINT8_MAX)
-		return (int16_t)encoder->relative_pos + 128;
+	if (format == ENC_0_TO_100) {
+		if (encoder->relative_pos <= 0) return 0;
+		return (int16_t)encoder->relative_pos * 100 / INT8_MAX;
+	}
+	if (format == ENC_0_TO_UINT8_MAX) {
+		if (encoder->relative_pos <= 0) return 0;
+		return (int16_t)encoder->relative_pos * UINT8_MAX / INT8_MAX;
+	}
 	return encoder->relative_pos;
 }
 

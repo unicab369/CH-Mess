@@ -178,16 +178,19 @@ void ssd1306_reset_progress(
 	if (!progress_state) return;
 	uint8_t progress = *progress_state;
 	if (!progress) return;
+	// The state stores filled pixels along the progress direction, not a percentage.
 	uint8_t last_page, col_end;
 	ssd1306_toggle_invert();
 
 	if (is_landscape) {
+		// Clear the filled vertical columns, clipped by the stored progress length.
 		uint16_t x_end = (uint16_t)x + progress - 1u;
 		for (uint16_t x_pos = x; x_pos <= x_end; ++x_pos)
 			ssd1306_render_verLine((uint8_t)x_pos, y, y + height - 1u, 1);
 		last_page = (y + height - 1u) >> 3;
 		col_end = (uint8_t)(x_end + 1u);
 	} else {
+		// Clear the filled horizontal rows for a portrait progress bar.
 		uint16_t y_end = (uint16_t)y + progress - 1u;
 		for (uint16_t y_pos = y; y_pos <= y_end; ++y_pos)
 			ssd1306_render_horLine((uint8_t)y_pos, x, x + width - 1u);
@@ -195,20 +198,39 @@ void ssd1306_reset_progress(
 		col_end = x + width;
 	}
 
+	// Invert drawing is used above to erase; restore normal drawing afterward.
 	ssd1306_toggle_invert();
 	ssd1306_displayArea(y >> 3, last_page, x, col_end);
+	// A cleared bar has no filled pixels until the next progress update.
 	*progress_state = 0;
+}
+
+// Draw and display the one-pixel outline around a progress bar's fill area.
+void ssd1306_show_progress_outline(uint8_t x, uint8_t y, uint8_t width, uint8_t height) {
+	if (!x || !y || !width || !height || x >= SSD1306_W || y >= SSD1306_H) return;
+
+	uint8_t outline_x = x - 1u;
+	uint8_t outline_y = y - 1u;
+	uint16_t outline_x_end = MIN((uint16_t)x + width, SSD1306_W - 1u);
+	uint16_t outline_y_end = MIN((uint16_t)y + height, SSD1306_H - 1u);
+
+	// render_rect uses width/height as the offset to the final edge, so add one
+	// to each inner dimension to place the border exactly one pixel outside it.
+	ssd1306_render_rect(outline_x, outline_y, width + 1u, height + 1u);
+	ssd1306_displayArea(outline_y >> 3, outline_y_end >> 3,
+						outline_x, outline_x_end + 1u);
 }
 
 // Add and display only new pixels along the selected axis.
 void ssd1306_show_progress(
-	uint8_t x, uint8_t y, uint8_t height, uint8_t width, uint8_t progress,
+	uint8_t x, uint8_t y, uint8_t width, uint8_t height, uint8_t progress,
 	uint8_t is_landscape, uint8_t *progress_state
 ) {
 	if (x >= SSD1306_W || y >= SSD1306_H ||
 		!height || !width || !progress_state
 	) return;
 
+	// Clip the requested bar dimensions to the visible display area.
 	uint16_t max_width = SSD1306_W - x;
 	uint16_t max_height = SSD1306_H - y;
 	if (width > max_width) width = max_width;
@@ -216,17 +238,20 @@ void ssd1306_show_progress(
 
 	uint8_t max_progress = is_landscape ? width : height;
 	if (progress > max_progress) progress = max_progress;
+	// Do nothing if no new pixels need to be added; the state is pixel-based.
 	uint8_t previous = *progress_state;
 	if (progress <= previous) return;
 	*progress_state = progress;
 
 	if (is_landscape) {
+		// Fill only the new vertical columns and send just their display region.
 		uint16_t x_start = (uint16_t)x + previous;
 		uint16_t x_end = (uint16_t)x + progress;
 		for (uint16_t x_pos = x_start; x_pos < x_end; ++x_pos)
 			ssd1306_render_verLine((uint8_t)x_pos, y, y + height - 1u, 1);
 		ssd1306_displayArea(y >> 3, (y + height - 1u) >> 3, (uint8_t)x_start, (uint8_t)x_end);
 	} else {
+		// Fill only the new horizontal rows and send just their display region.
 		uint16_t y_start = (uint16_t)y + previous;
 		uint16_t y_end = (uint16_t)y + progress;
 		for (uint16_t y_pos = y_start; y_pos < y_end; ++y_pos)
@@ -243,7 +268,7 @@ void ssd1306_show_percent(
 	if (percent > 100u) percent = 100u;
 	uint8_t span = is_landscape ? width : height;
 	uint8_t progress = (uint16_t)span * percent / 100u;
-	ssd1306_show_progress(x, y, height, width, progress, is_landscape, progress_state);
+	ssd1306_show_progress(x, y, width, height, progress, is_landscape, progress_state);
 }
 
 // Draw a clipped 2x2 marker with point as its top-left coordinate.
