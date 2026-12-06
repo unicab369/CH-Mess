@@ -423,10 +423,11 @@ void neo_full_rainbowChase(WS2812_frame_t* frame) {
 // option->param1: band length in LEDs; 0 uses half the strip.
 void neo_partial_rainbow(WS2812_frame_t* frame) {
     uint16_t band_length = frame->option->param1;
+    int16_t position_offset = (int16_t)band_length - frame->cur_idx;
 
     for (uint16_t i = 0; i < NR_LEDS; i++) {
         uint16_t led_idx = frame->direction ? (NR_LEDS - 1 - i) : i;
-        int16_t position = (int16_t)i + band_length - frame->cur_idx;
+        int16_t position = i + position_offset;
 
         if (position < 0 || position >= band_length) {
             // Turn off LEDs outside the moving band.
@@ -435,8 +436,7 @@ void neo_partial_rainbow(WS2812_frame_t* frame) {
         }
 
         // Increase the hue from the band's trailing edge to its moving edge.
-        uint16_t offset = position * frame->spacing / band_length;
-        uint16_t hue = frame->frame_value + offset;
+        uint16_t hue = frame->frame_value + position * frame->spacing / band_length;
         if (hue >= 255) hue -= 255;
         RGB_t color = _colorFromHue(hue);
         // Keep the band edges visible while fading them toward the center.
