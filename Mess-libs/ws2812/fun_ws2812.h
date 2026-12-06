@@ -112,7 +112,7 @@ void neo_full_colorChase(WS2812_frame_t* frame) {
 // frame_value: occupied span at the far end, including gaps.
 // range: number of LEDs in each block (0 uses one LED).
 // spacing: number of black LEDs between parked blocks.
-void neo_full_colorFill(WS2812_frame_t* frame) {
+void neo_full_colorStack(WS2812_frame_t* frame) {
     uint16_t occupied = frame->frame_value;
     uint16_t gap = occupied > 0 ? frame->spacing : 0;
 

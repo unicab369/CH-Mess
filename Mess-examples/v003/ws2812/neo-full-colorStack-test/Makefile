@@ -1,5 +1,5 @@
 TARGET_MCU := CH32V003
-TARGET := neo-full-colorFill-test
+TARGET := neo-full-colorStack-test
 
 include ../../../../ch32fun/ch32fun/ch32fun.mk
 

@@ -10,7 +10,7 @@ int main(void) {
     SystemInit();
     WS2812BDMAInit();
 
-    Neo_loadAnimation(neo_full_colorFill, 1);
+    Neo_loadAnimation(neo_full_colorStack, 1);
     leds_frame.frame_interval_ticks = 2000;
     leds_frame.range = 2;
     leds_frame.spacing = 1;
