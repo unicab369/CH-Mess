@@ -38,36 +38,6 @@ typedef struct {
 NeoConfig neo_config = { .param1 = 0, .param2 = 200 };
 
 
-typedef enum {
-    NEO_COLOR_CHASE = 0x01,
-    NEO_SOLO_COLOR_CHASE = 0x02,
-    NEO_COLOR_FADE = 0x03,
-    NEO_SOLO_COLOR_FADE = 0x04,
-    NEO_COLOR_FLASHING = 0x05,
-    NEO_RAINBOW = 0x06,
-    NEO_RAINBOW_BAND = 0x07,
-    NEO_RAINBOW_RANGE = 0x08,
-    NEO_COLOR_FLICKER = 0x09,
-    NEO_LIGHT_BLOB = 0x0A,
-    NEO_REPEATING_COLOR_FADE = 0x0B,
-    NEO_FULL_COLOR_EXPAND = 0x0C,
-} Neo_Event_e;
-
-Neo_Event_e Neo_Event_list[] = {
-    NEO_COLOR_CHASE,
-    NEO_SOLO_COLOR_CHASE,
-    NEO_COLOR_FADE,
-    NEO_SOLO_COLOR_FADE,
-    NEO_COLOR_FLASHING,
-    NEO_RAINBOW,
-    NEO_RAINBOW_BAND,
-    NEO_RAINBOW_RANGE,
-    NEO_COLOR_FLICKER,
-    NEO_LIGHT_BLOB,
-    NEO_REPEATING_COLOR_FADE,
-    NEO_FULL_COLOR_EXPAND
-};
-
 RGB_t led_arr[NR_LEDS] = {0};
 
 WS2812_frame_t leds_frame = {
@@ -299,17 +269,20 @@ void neo_full_colorFlashing(WS2812_frame_t* frame, animation_color_t* ani, void*
 // NEO_FULL_COLOR_EXPAND
 // cur_idx: starting LED on the strip.
 // frame_step: number of dark LEDs between lit LEDs (0 lights every LED).
-// frame_value: current expansion radius, updated until both strip ends are reached.
+// direction: 0 repeats expansion; 1 repeats contraction.
+// frame_value: current radius, updated on each frame.
 void neo_full_colorExpand(WS2812_frame_t* frame, animation_color_t* ani, void* context) {
     (void)context;
-    // 255 marks the reset frame: clear the entire strip before restarting expansion.
+    uint16_t center = MIN(frame->cur_idx, NR_LEDS - 1);
+    uint16_t max_radius = MAX(center, NR_LEDS - 1 - center);
+
+    // Clear the strip between cycles, then restart at the selected end radius.
     if (frame->frame_value == UINT8_MAX) {
         memset(led_arr, 0, sizeof(led_arr));
-        frame->frame_value = 0;
+        frame->frame_value = frame->direction ? max_radius : 0;
         return;
     }
 
-    uint16_t center = MIN(frame->cur_idx, NR_LEDS - 1);
     uint16_t radius = frame->frame_value;
     uint16_t pixel_stride = MAX(frame->frame_step, 0) + 1;
     RGB_t color = ani->colors[ani->color_idx];
@@ -321,14 +294,17 @@ void neo_full_colorExpand(WS2812_frame_t* frame, animation_color_t* ani, void* c
         led_arr[i] = (distance <= radius && is_lit_pixel) ? color : COLOR_BLACK;
     }
 
-    // bound to max radius
-    if (radius < MAX(center, NR_LEDS - 1 - center)) {
-        // Grow one LED farther each frame; frame_step controls only the dark gaps.
-        frame->frame_value = radius + 1;
-    } else {
-        // The expansion reached both ends; blank the strip before restarting.
+    if ((!frame->direction && radius >= max_radius) ||
+        (frame->direction && radius == 0)) {
+        // Repeat the selected mode with the next color.
         frame->frame_value = UINT8_MAX;
         ani->color_idx = (ani->color_idx + 1) % ani->num_colors;
+    } else if (frame->direction) {
+        // Contract one radius step toward the origin.
+        frame->frame_value = radius - 1;
+    } else {
+        // Expand one radius step away from the origin.
+        frame->frame_value = radius + 1;
     }
 }
 
