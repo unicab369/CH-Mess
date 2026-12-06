@@ -1,7 +1,7 @@
 #include "ch32fun.h"
 #include <stdio.h>
 
-#include "../../../Mess-libs/modules/fun_encoder.h"
+#include "../../../../Mess-libs/modules/fun_encoder.h"
 
 encoder_t encoder = {0};
 

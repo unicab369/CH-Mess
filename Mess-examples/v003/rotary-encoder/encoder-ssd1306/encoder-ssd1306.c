@@ -3,11 +3,11 @@
 #include <string.h>
 
 #include "ch32fun.h"
-#include "../../../Mess-libs/i2c/lib_i2c.h"
-#include "../../../Mess-libs/modules/fun_encoder.h"
+#include "../../../../Mess-libs/i2c/lib_i2c.h"
+#include "../../../../Mess-libs/modules/fun_encoder.h"
 
 #define SSD1306_SHARED_FRAME_BUFFER
-#include "../../../Mess-libs/i2c/fun_ssd1306_graphic.h"
+#include "../../../../Mess-libs/i2c/fun_ssd1306_graphic.h"
 
 i2c_device_t display = {
 	.clkr = I2C_CLK_400KHZ,
@@ -21,7 +21,10 @@ uint8_t SSD1306_DATA(uint8_t *data, int length) {
 	return i2c_write_raw(&display, data, (size_t)length);
 }
 
-encoder_t encoder = {0};
+encoder_t encoder = {
+	.wrap_at_limit = 1,
+};
+
 // The progress bar leaves a one-pixel border around its fill area.
 static const uint8_t bar_x = 12, bar_y = 38, bar_width = 90, bar_height = 12;
 static uint8_t bar_progress = 0;
