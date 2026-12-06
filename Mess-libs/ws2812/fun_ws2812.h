@@ -72,7 +72,6 @@ volatile uint32_t neo_render_ticks_total = 0;
 volatile uint32_t neo_render_calls = 0;
 #endif
 
-// NEO_COLOR_CHASE
 // direction: selects which end of the strip the color pattern starts from.
 // frame_step: number of LEDs the pattern shifts each frame.
 // frame_value: number of adjacent LEDs assigned to each color.
@@ -100,7 +99,6 @@ void neo_full_colorChase(WS2812_frame_t* frame) {
     frame->cur_idx += frame->frame_step;
 }
 
-// NEO_SOLO_COLOR_CHASE
 // direction: selects which end of the strip the moving group starts from.
 // frame_step: number of LEDs the group advances each frame.
 // frame_value: number of LEDs lit in the moving group.
@@ -130,7 +128,6 @@ void neo_partial_colorChase(WS2812_frame_t* frame) {
     }
 }
 
-// NEO_REPEATING_COLOR_FADE
 // direction: selects which way the fading trail moves.
 // frame_step: number of LEDs the trail advances each frame.
 // frame_value: length of the fading trail in LEDs.
@@ -169,7 +166,6 @@ void neo_full_colorFade(WS2812_frame_t* frame) {
     frame->cur_idx = (offset + step) % period;
 }
 
-// NEO_COLOR_FADE
 // direction: selects which way the fading trail moves.
 // frame_step: number of LEDs the trail advances each frame.
 // frame_value: length of the fading trail in LEDs.
@@ -207,7 +203,6 @@ void neo_partial_colorFade(WS2812_frame_t* frame) {
     }
 }
 
-// NEO_SOLO_COLOR_FADE
 // direction: selects which end of the strip the fade starts from.
 // frame_step: number of LEDs to advance after each LED fades out.
 // spacing: number of LEDs fading together (0 uses one LED).
@@ -250,7 +245,6 @@ void neo_solo_colorFade(WS2812_frame_t* frame) {
     }
 }
 
-// NEO_COLOR_FLASHING
 // frame_value: current brightness phase (updated by this renderer).
 void neo_full_colorFlashing(WS2812_frame_t* frame) {
     uint8_t phase = frame->frame_value;
@@ -267,7 +261,6 @@ void neo_full_colorFlashing(WS2812_frame_t* frame) {
     }
 }
 
-// NEO_FULL_COLOR_EXPAND
 // cur_idx: starting LED on the strip.
 // frame_step: number of dark LEDs between lit LEDs (0 lights every LED).
 // direction: 0 repeats expansion; 1 repeats contraction.
@@ -342,22 +335,32 @@ static inline RGB_t _colorFromHue(uint16_t hue) {
     return MAKE_COLOR_RGB(ramp, 0, 255 - ramp);
 }
 
-// NEO_RAINBOW
 // direction: selects the order of colors along the strip.
 // frame_step: number of hue steps the gradient scrolls each frame.
 // frame_value: starting hue.
 // spacing: hue range across the strip.
-void neo_full_rainbow(WS2812_frame_t* frame) {
-    const uint16_t width = NR_LEDS > 1 ? NR_LEDS - 1 : 1;
+void neo_full_rainbowMove(WS2812_frame_t* frame) {
+    const uint16_t width = NR_LEDS - 1;
+    uint16_t hue_step = frame->spacing / width;
+    uint16_t hue_remainder = frame->spacing % width;
+    uint16_t hue_offset = 0;
+    uint16_t hue_error = 0;
 
     for (uint16_t i = 0; i < NR_LEDS; i++) {
         // Cover the full selected hue range from one end of the strip to the other.
-        uint16_t offset = i * frame->spacing / width;
-        int16_t hue = frame->frame_value + offset - frame->cur_idx;
+        int16_t hue = frame->frame_value + hue_offset - frame->cur_idx;
         if (hue < 0) hue += 255;
         if (hue >= 255) hue -= 255;
-        uint16_t led_idx = frame->direction ? NR_LEDS - 1 - i : i;
+        uint16_t led_idx = frame->direction ? (width - i) : i;
         led_arr[led_idx] = _colorFromHue(hue);
+
+        // Distribute the remainder so the hue range reaches the strip's far end.
+        hue_offset += hue_step;
+        hue_error += hue_remainder;
+        if (hue_error >= width) {
+            hue_offset++;
+            hue_error -= width;
+        }
     }
 
     // Scroll the gradient through the color wheel without reversing direction.
@@ -367,7 +370,6 @@ void neo_full_rainbow(WS2812_frame_t* frame) {
     frame->cur_idx = next_idx;
 }
 
-// NEO_FULL_RAINBOW_CHASE
 // direction: selects the rainbow's color order along the strip.
 // frame_step: number of LEDs the dimming pattern advances each frame.
 // frame_value: starting hue.
@@ -414,7 +416,6 @@ void neo_full_rainbowChase(WS2812_frame_t* frame) {
     frame->cur_idx = next_idx;
 }
 
-// NEO_RAINBOW_BAND
 // direction: selects which end of the strip the band enters from.
 // frame_step: number of LEDs the band advances each frame.
 // frame_value: starting hue.
@@ -453,7 +454,6 @@ void neo_partial_rainbow(WS2812_frame_t* frame) {
     frame->cur_idx = next_idx;
 }
 
-// NEO_FULL_RAINBOW_BAND
 // direction: selects the order of the repeated bands along the strip.
 // frame_step: number of LEDs the pattern advances each frame.
 // frame_value: starting hue.

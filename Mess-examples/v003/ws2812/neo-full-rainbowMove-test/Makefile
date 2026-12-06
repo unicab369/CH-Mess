@@ -1,5 +1,5 @@
 TARGET_MCU := CH32V003
-TARGET := neo-full-rainbow-test
+TARGET := neo-full-rainbowMove-test
 
 include ../../../../ch32fun/ch32fun/ch32fun.mk
 
