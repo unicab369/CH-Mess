@@ -50,6 +50,7 @@ typedef enum {
     NEO_COLOR_FLICKER = 0x09,
     NEO_LIGHT_BLOB = 0x0A,
     NEO_REPEATING_COLOR_FADE = 0x0B,
+    NEO_FULL_COLOR_EXPAND = 0x0C,
 } Neo_Event_e;
 
 Neo_Event_e Neo_Event_list[] = {
@@ -63,7 +64,8 @@ Neo_Event_e Neo_Event_list[] = {
     NEO_RAINBOW_RANGE,
     NEO_COLOR_FLICKER,
     NEO_LIGHT_BLOB,
-    NEO_REPEATING_COLOR_FADE
+    NEO_REPEATING_COLOR_FADE,
+    NEO_FULL_COLOR_EXPAND
 };
 
 RGB_t led_arr[NR_LEDS] = {0};
@@ -290,6 +292,42 @@ void neo_full_colorFlashing(WS2812_frame_t* frame, animation_color_t* ani, void*
 
     frame->frame_value = phase + 3;
     if (frame->frame_value < phase) {
+        ani->color_idx = (ani->color_idx + 1) % ani->num_colors;
+    }
+}
+
+// NEO_FULL_COLOR_EXPAND
+// cur_idx: starting LED on the strip.
+// frame_step: number of dark LEDs between lit LEDs (0 lights every LED).
+// frame_value: current expansion radius, updated until both strip ends are reached.
+void neo_full_colorExpand(WS2812_frame_t* frame, animation_color_t* ani, void* context) {
+    (void)context;
+    // 255 marks the reset frame: clear the entire strip before restarting expansion.
+    if (frame->frame_value == UINT8_MAX) {
+        memset(led_arr, 0, sizeof(led_arr));
+        frame->frame_value = 0;
+        return;
+    }
+
+    uint16_t center = MIN(frame->cur_idx, NR_LEDS - 1);
+    uint16_t radius = frame->frame_value;
+    uint16_t pixel_stride = MAX(frame->frame_step, 0) + 1;
+    RGB_t color = ani->colors[ani->color_idx];
+
+    for (uint16_t i = 0; i < NR_LEDS; i++) {
+        // Expand lit points outward, leaving frame_step dark LEDs between them.
+        uint16_t distance = (i > center) ? i - center : center - i;
+        uint8_t is_lit_pixel = distance % pixel_stride == 0;
+        led_arr[i] = (distance <= radius && is_lit_pixel) ? color : COLOR_BLACK;
+    }
+
+    // bound to max radius
+    if (radius < MAX(center, NR_LEDS - 1 - center)) {
+        // Grow one LED farther each frame; frame_step controls only the dark gaps.
+        frame->frame_value = radius + 1;
+    } else {
+        // The expansion reached both ends; blank the strip before restarting.
+        frame->frame_value = UINT8_MAX;
         ani->color_idx = (ani->color_idx + 1) % ani->num_colors;
     }
 }
