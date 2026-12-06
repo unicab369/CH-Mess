@@ -373,15 +373,17 @@ void neo_partial_rainbow(WS2812_frame_t* frame, animation_color_t* ani) {
     uint16_t band_length = frame->option->param1;
 
     for (uint16_t i = 0; i < NR_LEDS; i++) {
-        uint16_t led_idx = frame->direction ? NR_LEDS - 1 - i : i;
+        uint16_t led_idx = frame->direction ? (NR_LEDS - 1 - i) : i;
         int16_t position = (int16_t)i + band_length - frame->cur_idx;
+
         if (position < 0 || position >= band_length) {
+            // Turn off LEDs outside the moving band.
             led_arr[led_idx] = COLOR_BLACK;
             continue;
         }
 
-        // Start the hue range at the moving edge and increase toward the trail.
-        uint16_t offset = (band_length - 1 - position) * frame->spacing / band_length;
+        // Increase the hue from the band's trailing edge to its moving edge.
+        uint16_t offset = position * frame->spacing / band_length;
         uint16_t hue = frame->frame_value + offset;
         if (hue >= 255) hue -= 255;
         RGB_t color = _colorFromHue(hue);
