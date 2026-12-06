@@ -6,16 +6,35 @@
 #define NR_LEDS 16
 #include "../../../../Mess-libs/ws2812/fun_ws2812.h"
 
+// This example uses its own copy of the default red, green, and blue colors.
+RGB_t color_chase_colors[] = {
+    COLOR_RED_LOW, COLOR_GREEN_LOW, COLOR_BLUE_LOW
+};
+
 int main(void) {
     SystemInit();
     WS2812BDMAInit();
 
+    // Give the chase its custom color list and number of colors.
+    leds_frame.color_state->colors = color_chase_colors;
+    uint8_t full_color_count = sizeof(color_chase_colors) / sizeof(RGB_t);
+    leds_frame.color_state->num_colors = full_color_count;
+    leds_frame.spacing = 1;
+    leds_frame.frame_value = 3;
+    leds_frame.frame_interval_ticks = 20 * WS2812_TICKS_PER_MS;
+
     Neo_loadAnimation(neo_full_colorChase, 1);
-    leds_frame.spacing = 2;
-    leds_frame.frame_value = 5;
-    leds_frame.frame_interval_ticks = 10 * WS2812_TICKS_PER_MS;
+    uint32_t last_toggle_ticks = funSysTick32();
+    uint8_t toggle = 0;
 
     for (;;) {
+        // Toggle between red only and the full red, green, and blue list.
+        uint32_t now = funSysTick32();
+        if (now - last_toggle_ticks >= 1000u * WS2812_TICKS_PER_MS) {
+            toggle = !toggle;
+            leds_frame.color_state->num_colors = toggle ? 1 : full_color_count;
+            last_toggle_ticks = now;
+        }
         Neo_task();
         Delay_Ms(1);
     }
