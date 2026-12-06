@@ -387,7 +387,6 @@ void neo_partial_rainbow(WS2812_frame_t* frame, animation_color_t* ani) {
         uint16_t hue = frame->frame_value + offset;
         if (hue >= 255) hue -= 255;
         RGB_t color = _colorFromHue(hue);
-
         // Keep the band edges visible while fading them toward the center.
         uint16_t edge = MIN(position, band_length - 1 - position);
         uint16_t brightness = MIN(64u + edge * 64u, 255u);
@@ -406,28 +405,28 @@ void neo_partial_rainbow(WS2812_frame_t* frame, animation_color_t* ani) {
 // NEO_FULL_RAINBOW_BAND
 // direction: selects the order of the repeated bands along the strip.
 // frame_step: number of LEDs the pattern advances each frame.
-// frame_value: starting hue; spacing: hue range across each band.
+// frame_value: starting hue.
+// spacing: extra dark LEDs between bands.
 // option->param1: band length (0 uses half the strip).
-// option->param2: extra dark LEDs between bands.
+// option->param2: hue range across each band.
 void neo_full_rainbowBand(WS2812_frame_t* frame, animation_color_t* ani) {
     (void)ani;
     uint16_t length = frame->option->param1;
-    uint16_t gap = frame->option->param2;
-    uint16_t period = length + gap + 1;
+    uint16_t period = length +  frame->spacing + 1;
     uint16_t pattern_idx = frame->cur_idx % period;
 
     // Repeat the hue band and its dark gap across the full strip.
     for (uint16_t i = 0; i < NR_LEDS; i++) {
-        uint16_t led_idx = frame->direction ? i : NR_LEDS - 1 - i;
+        uint16_t led_idx = frame->direction ? i : (NR_LEDS - 1 - i);
 
         if (pattern_idx >= length) {
             led_arr[led_idx] = COLOR_BLACK;
         } else {
-            uint16_t band_pos = pattern_idx;
-            uint16_t hue = frame->frame_value + band_pos * frame->spacing / length;
+            uint16_t hue_offset = pattern_idx * frame->option->param2 / length;
+            uint16_t hue = frame->frame_value + hue_offset;
             if (hue >= 255) hue -= 255;
             RGB_t color = _colorFromHue(hue);
-            uint16_t edge = MIN(band_pos, length - 1 - band_pos);
+            uint16_t edge = MIN(pattern_idx, length - 1 - pattern_idx);
             uint16_t brightness = MIN(64u + edge * 64u, 255u);
             led_arr[led_idx] = COLOR_SCALE(color, brightness);
         }
