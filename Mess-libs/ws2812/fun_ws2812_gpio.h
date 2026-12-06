@@ -13,20 +13,16 @@
 #include "ch32fun.h"
 #include <stdio.h>
 
-
-#define NR_LEDS 160
+#define NR_LEDS 24
 static int pin_number;
 #define BITS_PER_LED 24
 #define TIME_SLICES_PER_BIT 4 // 4 is more reliable, 3 has less overhead.
-
-
 
 static int frame = 0;
 uint16_t phases[NR_LEDS];
 
 // return the color (GRB) for each LED
-uint32_t ComputeLED( uint32_t ledno )
-{
+uint32_t ComputeLED( uint32_t ledno ) {
 	static const unsigned char sintable[] = {
 		0x80, 0x83, 0x86, 0x89, 0x8c, 0x8f, 0x92, 0x95, 0x99, 0x9c, 0x9f, 0xa2, 0xa5, 0xa8, 0xab, 0xad, 
 		0xb0, 0xb3, 0xb6, 0xb9, 0xbc, 0xbe, 0xc1, 0xc4, 0xc6, 0xc9, 0xcb, 0xce, 0xd0, 0xd3, 0xd5, 0xd7, 
@@ -93,34 +89,34 @@ uint32_t ComputeLED( uint32_t ledno )
 		return fire;
 }
 
+// Return one packed GRB color for the requested LED index.
+typedef uint32_t (*fun_ws2812_gpio_callback_t)(uint32_t ledno);
+static fun_ws2812_gpio_callback_t ws2812_gpio_callback = ComputeLED;
+
 // We fill the BSHR value associated with each timeslice.
-void FillLED( uint32_t * buffer )
-{
+void FillLED( uint32_t * buffer ) {
 	static int ledno;
 	uint32_t hi = 1<<(pin_number);
 	uint32_t lo = 1<<(pin_number+16);
 
-	if( ledno >= NR_LEDS )
-	{
+	if( ledno >= NR_LEDS ) {
 		uint32_t * be = buffer + (BITS_PER_LED * TIME_SLICES_PER_BIT);
-		do
-		{
+		do {
 			buffer[0] = lo;
 			buffer++;
 		} while( buffer != be );
 		ledno++;
+
 		if( ledno > NR_LEDS + 3 ) ledno = 0;
 	}
-	else
-	{
-		int32_t led_color = ComputeLED( ledno );
+	else {
+		int32_t led_color = ws2812_gpio_callback(ledno);
 
 		// Force into signed bit.
 		led_color <<= 8;
 
 		uint32_t * be = buffer + (BITS_PER_LED * TIME_SLICES_PER_BIT);
-		do
-		{
+		do {
 			uint32_t val = ( led_color < 0 ) ? hi : lo;
 			led_color<<=1;
 
@@ -140,6 +136,7 @@ void FillLED( uint32_t * buffer )
 			#error Not sure how to use this number of bits.
 #endif
 		} while( buffer != be );
+
 		if( ledno == 0 ) frame++;
 		ledno++;
 	}
@@ -151,40 +148,35 @@ static uint32_t memory_buffer[BITS_PER_LED * TIME_SLICES_PER_BIT * 2]; //2 LEDs 
 // The DMA has an interrupt when the buffer is half full, or when it's done.
 // That way we can choose to fill the part of the buffer that is not currently being output.
 void DMA1_Channel2_IRQHandler( void ) __attribute__((interrupt)) __attribute__((section(".srodata")));
-void DMA1_Channel2_IRQHandler( void )
-{
-	const int halfsamps = sizeof(memory_buffer)/sizeof(memory_buffer[0])/2;
-
+void DMA1_Channel2_IRQHandler( void ) {
+	const int halfsamps = sizeof(memory_buffer) / sizeof(memory_buffer[0]) / 2;
 	volatile int intfr = DMA1->INTFR;
-	do
-	{
+
+	do {
 		DMA1->INTFCR = DMA1_IT_GL2;
 
 		// Gets called at the end-of-a frame.
-		if( intfr & DMA1_IT_TC2 )
-		{
-			uint32_t * mbb = (uint32_t*)( memory_buffer + halfsamps );
-			FillLED( mbb );
+		if (intfr & DMA1_IT_TC2) {
+			FillLED((uint32_t *)(memory_buffer + halfsamps));
 		}
-
 		// Gets called halfway through the frame
-		if( intfr & DMA1_IT_HT2 )
-		{
-			uint32_t * mbb = (uint32_t*)( memory_buffer );
-			FillLED( mbb );
+		if (intfr & DMA1_IT_HT2) {
+			FillLED((uint32_t *)memory_buffer);
 		}
 		intfr = DMA1->INTFR;
-	} while( intfr );
+	} while (intfr);
 }
 
 // const int gpio_pin = PD0;
 static GPIO_TypeDef *gpio_port;
 
-int fun_gpio_ws2812_setup(const int gpio_pin) {
+int fun_gpio_ws2812_setup(const int gpio_pin,
+                          fun_ws2812_gpio_callback_t callback) {
 	int i;
 	// Use the requested GPIO for both pin setup and DMA writes to its BSHR register.
 	gpio_port = GpioOf(gpio_pin);
 	pin_number = gpio_pin & 0xf;
+	ws2812_gpio_callback = callback ? callback : ComputeLED;
 
 	// Enable DMA
 	RCC->AHBPCENR = RCC_AHBPeriph_SRAM | RCC_AHBPeriph_DMA1;
@@ -192,7 +184,6 @@ int fun_gpio_ws2812_setup(const int gpio_pin) {
 	// Enable Timer 1
 	RCC->APB2PCENR |= RCC_APB2Periph_TIM1 | RCC_APB2Periph_GPIOA |
 	                  RCC_APB2Periph_GPIOC | RCC_APB2Periph_GPIOD;
-
 
 	// GPIO D0 Output (where we are connecting our LED)
 	funPinMode( gpio_pin, GPIO_CFGLR_OUT_10Mhz_PP );

@@ -4,7 +4,7 @@
 
 int main(void) {
     SystemInit();
-    fun_gpio_ws2812_setup(PC6);
+    fun_gpio_ws2812_setup(PC6, 0);
 
     for (;;) {
         Delay_Ms(100);
