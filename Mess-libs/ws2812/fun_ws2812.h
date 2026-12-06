@@ -109,12 +109,15 @@ void neo_full_colorChase(WS2812_frame_t* frame) {
 
 // direction: selects the end where each moving block starts.
 // frame_step: number of LEDs the block advances each frame.
-// frame_value: number of pixels stacked at the far end.
+// frame_value: occupied span at the far end, including gaps.
 // range: number of LEDs in each block (0 uses one LED).
+// spacing: number of black LEDs between parked blocks.
 void neo_full_colorFill(WS2812_frame_t* frame) {
-    uint16_t stacked = frame->frame_value;
-    // Hold the completed strip for one frame, then clear it and restart.
-    if (stacked >= NR_LEDS) {
+    uint16_t occupied = frame->frame_value;
+    uint16_t gap = occupied > 0 ? frame->spacing : 0;
+
+    // Clear when there is no room for another block beyond the next gap.
+    if (occupied >= NR_LEDS || gap >= NR_LEDS - occupied) {
         memset(led_arr, 0, sizeof(led_arr));
         frame->cur_idx = 0;
         frame->frame_value = 0;
@@ -122,9 +125,9 @@ void neo_full_colorFill(WS2812_frame_t* frame) {
     }
 
     RGB_t color = frame->color_state->colors[frame->color_state->color_idx];
-    uint16_t step = frame->frame_step;
-    uint16_t block_size = MIN(MAX(frame->range, 1), NR_LEDS - stacked);
-    uint16_t target = NR_LEDS - stacked - block_size;
+    uint16_t step = MAX(frame->frame_step, 1);
+    uint16_t block_size = MIN(MAX(frame->range, 1), NR_LEDS - occupied - gap);
+    uint16_t target = NR_LEDS - occupied - gap - block_size;
     uint16_t position = MIN(frame->cur_idx, target);
 
     // Remove only the block's previous position; parked blocks stay lit.
@@ -146,7 +149,7 @@ void neo_full_colorFill(WS2812_frame_t* frame) {
     }
 
     if (position == target) {
-        frame->frame_value = stacked + block_size;
+        frame->frame_value = occupied + gap + block_size;
         frame->cur_idx = 0;
     } else {
         frame->cur_idx = MIN(position + step, target);
