@@ -44,8 +44,15 @@ int main(void) {
             leds_frame.color_state->num_colors = toggle ? 1 : full_color_count;
             last_toggle_ticks = now;
         }
-        Neo_task();
-        if (!WS2812BLEDInUse && leds_frame.is_enabled) WS2812BDMAStart(NR_LEDS);
+        // Leave enough time for the previous DMA frame and LED reset period to finish.
+        static uint32_t last_dma_start_ticks = 0;
+        uint32_t dma_now = funSysTick32();
+        if (!WS2812BLEDInUse && leds_frame.is_enabled &&
+            dma_now - last_dma_start_ticks >= 10u * WS2812_TICKS_PER_MS) {
+            Neo_task();
+            WS2812BDMAStart(NR_LEDS);
+            last_dma_start_ticks = dma_now;
+        }
         Delay_Ms(1);
     }
 }

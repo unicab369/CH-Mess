@@ -591,34 +591,31 @@ void Neo_loadAnimation(NeoAnimationFn animation, uint8_t reset_state) {
     }
 }
 
-// Update the shared LED buffer when the configured animation interval elapses.
+// Return the already-rendered pixel. Keep animation rendering out of the DMA
+// callback so the LED buffer cannot change while a frame is being transmitted.
 uint32_t Neo_updateAnimation(uint32_t ledIdx) {
     if (ledIdx >= NR_LEDS) return 0;
+    return led_arr[ledIdx].packed;
+}
 
+// Advance the animation from the main loop, before starting another DMA frame.
+void Neo_task(void) {
     uint32_t now = funSysTick32();
-
-    if (now - leds_frame.last_update_ticks > leds_frame.frame_interval_ticks) {
+    if (leds_frame.is_enabled && leds_frame.animation != NULL &&
+        now - leds_frame.last_update_ticks > leds_frame.frame_interval_ticks) {
         leds_frame.last_update_ticks = now;
 #if NEO_BENCHMARK
         uint32_t start_ticks = funSysTick32();
 #endif
-        if (leds_frame.animation != NULL) {
-            leds_frame.animation(&leds_frame);
-        }
+        leds_frame.animation(&leds_frame);
 #if NEO_BENCHMARK
         neo_render_ticks_total += funSysTick32() - start_ticks;
         neo_render_calls++;
 #endif
     }
 
-    return led_arr[ledIdx].packed;
-}
-
-// Advance the shared animation state and print optional renderer benchmarks.
-void Neo_task(void) {
 #if NEO_BENCHMARK
     static uint32_t last_benchmark_tick = 0;
-    uint32_t now = funSysTick32();
     if ((now - last_benchmark_tick) >= 10000000) {
         uint32_t calls = neo_render_calls;
         uint32_t ticks = neo_render_ticks_total;

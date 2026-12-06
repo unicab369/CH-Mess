@@ -315,9 +315,15 @@ int main1() {
 			}
 
 		#elif WS2812_ENABLED
-			Neo_task();
-			if (!WS2812BLEDInUse && leds_frame.is_enabled)
+			// Let the previous DMA frame and LED reset period finish before restarting.
+			static uint32_t last_dma_start_ticks = 0;
+			uint32_t dma_now = funSysTick32();
+			if (!WS2812BLEDInUse && leds_frame.is_enabled &&
+				dma_now - last_dma_start_ticks >= 10u * WS2812_TICKS_PER_MS) {
+				Neo_task();
 				WS2812BDMAStart(NR_LEDS);
+				last_dma_start_ticks = dma_now;
+			}
 
 		#endif
 		
