@@ -616,8 +616,6 @@ uint32_t Neo_updateAnimation(uint32_t ledIdx) {
 
 // Advance the shared animation state and print optional renderer benchmarks.
 void Neo_task(void) {
-    Neo_updateAnimation(0);
-
 #if NEO_BENCHMARK
     static uint32_t last_benchmark_tick = 0;
     uint32_t now = funSysTick32();

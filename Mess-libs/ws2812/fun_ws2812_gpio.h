@@ -14,10 +14,10 @@
 #include <stdio.h>
 
 #define NR_LEDS 24
-static int pin_number;
 #define BITS_PER_LED 24
 #define TIME_SLICES_PER_BIT 4 // 4 is more reliable, 3 has less overhead.
 
+static int pin_number;
 static int frame = 0;
 uint16_t phases[NR_LEDS];
 
@@ -81,12 +81,15 @@ uint32_t ComputeLED( uint32_t ledno ) {
 	uint8_t index = (phases[ledno])>>8;
 	uint8_t rsbase = sintable[index];
 	uint8_t rs = rsbase>>3;
-	uint32_t fire = ((huetable[(rs+190)&0xff]>>1)<<0) | ((huetable[(rs+30)&0xff])<<8) | ((huetable[(rs+0)]>>1)<<16);
-	uint32_t ice  = 0x00007f | ((rsbase>>1)<<8) | ((rsbase>>1)<<16);
+
 	if( ( ( ledno + frame ) & 0xfff ) > 0x800 )
-		return ice;
+		// ice
+		return 0x00007f | ((rsbase>>1)<<8) | ((rsbase>>1)<<16);
 	else
-		return fire;
+		// fire
+		return ((huetable[(rs+190)&0xff]>>1)<<0) |
+				((huetable[(rs+30)&0xff])<<8) |
+				((huetable[(rs+0)]>>1)<<16);
 }
 
 // Return one packed GRB color for the requested LED index.
