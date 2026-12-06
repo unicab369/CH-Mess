@@ -11,4 +11,4 @@ starting over. The example displays a horizontal bar at the top and a vertical
 bar below it.
 
 The bar is drawn with `ssd1306_render_rect()` and displayed through the
-SSD1306 I2C library. Build and flash from this directory with `make flash`.
+SSD1306 I2C library. Build and flash from this directory with `make fl`.

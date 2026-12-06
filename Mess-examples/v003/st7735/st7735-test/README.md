@@ -15,4 +15,4 @@ rectangles, and a filled triangle. It uses SPI1 on PC5/PC6.
 | VCC | 3.3 V |
 | GND | GND |
 
-Build and flash from this directory with `make flash`.
+Build and flash from this directory with `make fl`.

@@ -25,4 +25,4 @@ at the top of the y-axis.
 | VCC | 3.3 V |
 | GND | GND |
 
-Build and flash from this directory with `make flash`.
+Build and flash from this directory with `make fl`.

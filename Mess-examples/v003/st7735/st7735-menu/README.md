@@ -16,4 +16,4 @@ screen and reports average ticks and estimated redraws per second every 250 ms.
 | VCC | 3.3 V |
 | GND | GND |
 
-Build and flash from this directory with `make flash`.
+Build and flash from this directory with `make fl`.

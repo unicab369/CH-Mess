@@ -12,4 +12,4 @@ The library's default I2C pins are PC2 for SCL and PC1 for SDA.
 | VCC | 3.3 V |
 | GND | GND |
 
-Build and flash from this directory with `make flash`.
+Build and flash from this directory with `make fl`.

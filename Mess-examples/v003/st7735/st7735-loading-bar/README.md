@@ -19,4 +19,4 @@ draws only the columns whose color needs to change.
 | VCC | 3.3 V |
 | GND | GND |
 
-Build and flash from this directory with `make flash`.
+Build and flash from this directory with `make fl`.

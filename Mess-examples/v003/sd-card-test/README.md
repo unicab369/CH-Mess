@@ -13,5 +13,5 @@ card.
 | VCC | 3.3 V |
 | GND | GND |
 
-Build and flash from this directory with `make flash`. The example prints
+Build and flash from this directory with `make fl`. The example prints
 status over the usual ch32fun debug output.

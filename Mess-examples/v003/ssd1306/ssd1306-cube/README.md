@@ -5,4 +5,4 @@ It uses fixed-point rotation and `ssd1306_render_line()` to draw the cube's twel
 Every 32 frames, it prints separate average SysTick counts for rendering into the framebuffer
 and transferring the frame to the OLED.
 
-Build and flash from this directory with `make flash`.
+Build and flash from this directory with `make fl`.
