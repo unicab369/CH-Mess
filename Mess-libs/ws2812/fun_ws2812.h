@@ -330,68 +330,6 @@ void neo_full_colorExpand(WS2812_frame_t* frame, animation_color_t* ani, void* c
     }
 }
 
-// NEO_COLOR_FLICKER
-// Random colors fade independently on each LED; frame settings do not affect the pattern.
-void Neo_render_colorFlicker(WS2812_frame_t* frame, animation_color_t* ani, void* context) {
-    (void)frame;
-    (void)ani;
-    (void)context;
-    static uint32_t random_state = 0xA5C39E17u;
-    static RGB_t target[NR_LEDS];
-    static uint8_t frames_left[NR_LEDS];
-
-    for (uint16_t i = 0; i < NR_LEDS; i++) {
-        if (frames_left[i] == 0) {
-            random_state ^= random_state << 13;
-            random_state ^= random_state >> 17;
-            random_state ^= random_state << 5;
-            RGB_t color = MAKE_COLOR_RGB(random_state >> 16, random_state >> 8, random_state);
-            uint16_t brightness = 64u + (((random_state >> 24) * 3u) >> 2);
-            target[i] = COLOR_SCALE(color, brightness);
-            frames_left[i] = 4u + (random_state & 7u);
-        }
-        frames_left[i]--;
-
-        // Blend toward each LED's target instead of jumping to it.
-        led_arr[i].R = (3u * led_arr[i].R + target[i].R) >> 2;
-        led_arr[i].G = (3u * led_arr[i].G + target[i].G) >> 2;
-        led_arr[i].B = (3u * led_arr[i].B + target[i].B) >> 2;
-    }
-}
-
-// NEO_LIGHT_BLOB
-// A random colored blob fades in and out; frame settings do not affect the pattern.
-void Neo_render_lightBlob(WS2812_frame_t* frame, animation_color_t* ani, void* context) {
-    (void)frame;
-    (void)ani;
-    (void)context;
-    static uint32_t random_state = 0x73A91C5Du;
-    static uint8_t phase = 0;
-    static uint16_t center;
-    static uint8_t radius;
-    static RGB_t color;
-
-    // Pick a new location and color only when the previous blob has faded out.
-    if (phase == 0) {
-        random_state ^= random_state << 13;
-        random_state ^= random_state >> 17;
-        random_state ^= random_state << 5;
-        center = random_state % NR_LEDS;
-        radius = 2u + ((random_state >> 8) % 3u);
-        color = MAKE_COLOR_RGB(random_state >> 16, random_state >> 8, random_state);
-    }
-
-    uint16_t fade = phase < 128 ? phase * 2u : (255u - phase) * 2u;
-    for (uint16_t i = 0; i < NR_LEDS; i++) {
-        uint16_t distance = i > center ? i - center : center - i;
-        uint16_t brightness = distance <= radius
-                            ? fade * (radius + 1u - distance) / (radius + 1u)
-                            : 0;
-        led_arr[i] = COLOR_SCALE(color, brightness);
-    }
-    phase += 8;
-}
-
 // Rainbow animations
 static inline RGB_t Neo_colorFromHue(uint16_t hue) {
     uint16_t ramp = hue * 3;
@@ -441,16 +379,17 @@ void Neo_render_rainbowBand(WS2812_frame_t* frame, animation_color_t* ani, void*
 // NEO_RAINBOW
 // direction: selects the order of colors along the strip.
 // frame_step: number of hue steps the gradient scrolls each frame.
-// hue_range: hue span shown across the full strip at one moment.
-void Neo_render_rainbow(WS2812_frame_t* frame, animation_color_t* ani, void* context) {
+// frame_value: starting hue.
+// spacing: hue range across the strip.
+void neo_full_rainbow(WS2812_frame_t* frame, animation_color_t* ani, void* context) {
     (void)ani;
-    const NeoConfig* config = (const NeoConfig*)context;
+    (void)context;
     const uint16_t width = NR_LEDS > 1 ? NR_LEDS - 1 : 1;
 
     for (uint16_t i = 0; i < NR_LEDS; i++) {
         // Cover the full selected hue range from one end of the strip to the other.
-        uint16_t offset = i * config->param2 / width;
-        int16_t hue = config->param1 + offset - frame->cur_idx;
+        uint16_t offset = i * frame->spacing / width;
+        int16_t hue = frame->frame_value + offset - frame->cur_idx;
         if (hue < 0) hue += 255;
         if (hue >= 255) hue -= 255;
         uint16_t led_idx = frame->direction ? NR_LEDS - 1 - i : i;
