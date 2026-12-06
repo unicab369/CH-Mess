@@ -29,7 +29,7 @@ int main(void) {
 		"HOME", "STATUS", "SENSORS", "BATTERY", "TEMPERATURE",
 		"FIRMWARE", "DIAGNOSTICS", "ABOUT",
 	};
-	T_Menu menus[] = {
+	menu_t menus[] = {
 		{
 			.items = items,
 			.total_count = sizeof(items) / sizeof(items[0]),
@@ -48,7 +48,7 @@ int main(void) {
 
 	uint8_t active_menu = 0;
 	uint8_t completed_rounds = 0;
-	T_Menu *menu = &menus[active_menu];
+	menu_t *menu = &menus[active_menu];
 
 	SystemInit();
 	if (i2c_init(&display) != I2C_OK || i2c_ping(display.addr) != I2C_OK) {

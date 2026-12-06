@@ -43,10 +43,10 @@ typedef struct {
 	uint8_t start_page;   // First SSD1306 page used by the menu window.
 	uint8_t position;     // Index of the currently selected menu item.
 	uint8_t scroll_page;  // Page offset used to scroll the visible menu window.
-} T_Menu;
+} menu_t;
 
 static void _render_menu_window(
-	const T_Menu *menu, uint8_t first_item, uint8_t first_row, uint8_t row_count
+	const menu_t *menu, uint8_t first_item, uint8_t first_row, uint8_t row_count
 ) {
 	for (uint8_t row = 0; row < row_count; ++row) {
 		char line[SSD1306_STR_SIZE + 1u];
@@ -67,7 +67,7 @@ static void _render_menu_window(
 	}
 }
 
-void ssd1306_display_menu(T_Menu *menu) {
+void ssd1306_display_menu(menu_t *menu) {
 	if (!menu || !menu->items || !menu->total_count) {
 		if (menu) menu->visible_count = 0;
 		return;
@@ -97,7 +97,7 @@ void ssd1306_display_menu(T_Menu *menu) {
 }
 
 // Move by an item offset; the position stays within the menu bounds.
-void ssd1306_menu_move(T_Menu *menu, int8_t offset) {
+void ssd1306_menu_move(menu_t *menu, int8_t offset) {
 	// A menu with no visible rows has nothing to update.
 	if (!menu || !menu->visible_count) return;
 	uint8_t visible_count = menu->visible_count;
@@ -169,6 +169,25 @@ void ssd1306_menu_move(T_Menu *menu, int8_t offset) {
 		ssd1306_displayArea(exposed_page, exposed_page, 0, SSD1306_W);
 	if (new_page != exposed_page)
 		ssd1306_displayArea(new_page, new_page, 0, 5);
+}
+
+// Move the selection with wraparound at either end of the menu.
+void ssd1306_menu_move_wrap(menu_t *menu, int16_t steps) {
+	if (!menu || !menu->total_count || !menu->visible_count || !steps) return;
+
+	// Keep ordinary adjacent moves on the incremental rendering path.
+	if ((steps == 1 && menu->position < menu->total_count - 1u) ||
+		(steps == -1 && menu->position > 0)) {
+		ssd1306_menu_move(menu, (int8_t)steps);
+		return;
+	}
+
+	// Wrap or skip multiple items, then redraw the menu once.
+	int32_t new_position = ((int32_t)menu->position + steps) % menu->total_count;
+	if (new_position < 0) new_position += menu->total_count;
+	if (new_position == menu->position) return;
+	menu->position = (uint8_t)new_position;
+	ssd1306_display_menu(menu);
 }
 
 void ssd1306_reset_progress(
