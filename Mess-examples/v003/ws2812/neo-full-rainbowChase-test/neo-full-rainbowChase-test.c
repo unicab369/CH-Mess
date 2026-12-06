@@ -10,8 +10,7 @@
 #include "../../../../Mess-libs/ws2812/lib_ws2812.h"
 
 uint32_t WS2812BLEDCallback(int ledIdx) {
-    Neo_updateAnimation();
-    return led_arr[ledIdx].packed;
+    return Neo_updateAnimation(ledIdx);
 }
 
 int main(void) {

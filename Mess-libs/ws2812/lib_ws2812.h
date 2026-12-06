@@ -592,7 +592,9 @@ void Neo_loadAnimation(NeoAnimationFn animation, uint8_t reset_state) {
 }
 
 // Update the shared LED buffer when the configured animation interval elapses.
-void Neo_updateAnimation(void) {
+uint32_t Neo_updateAnimation(uint32_t ledIdx) {
+    if (ledIdx >= NR_LEDS) return 0;
+
     uint32_t now = funSysTick32();
 
     if (now - leds_frame.last_update_ticks > leds_frame.frame_interval_ticks) {
@@ -608,11 +610,13 @@ void Neo_updateAnimation(void) {
         neo_render_calls++;
 #endif
     }
+
+    return led_arr[ledIdx].packed;
 }
 
 // Advance the shared animation state and print optional renderer benchmarks.
 void Neo_task(void) {
-    Neo_updateAnimation();
+    Neo_updateAnimation(0);
 
 #if NEO_BENCHMARK
     static uint32_t last_benchmark_tick = 0;
