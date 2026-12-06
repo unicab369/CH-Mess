@@ -14,7 +14,7 @@ int main(void) {
     neo_option.param1 = 4; // Band length in LEDs.
     neo_option.param2 = 100; // Hue range across each band.
     leds_frame.spacing = 1; // Extra dark LEDs between bands.
-    leds_frame.frame_interval_ticks = 10u * WS2812_TICKS_PER_MS;
+    leds_frame.frame_interval_ticks = 20u * WS2812_TICKS_PER_MS;
 
     for (;;) {
         Neo_task();

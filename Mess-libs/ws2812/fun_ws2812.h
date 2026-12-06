@@ -464,6 +464,7 @@ void neo_full_rainbowBand(WS2812_frame_t* frame) {
     uint16_t length = frame->option->param1;
     uint16_t period = length + frame->spacing + 1;
     uint16_t pattern_idx = frame->cur_idx % period;
+    uint16_t hue_step = frame->option->param2 / length;
 
     // Repeat the hue band and its dark gap across the full strip.
     for (uint16_t i = 0; i < NR_LEDS; i++) {
@@ -472,8 +473,7 @@ void neo_full_rainbowBand(WS2812_frame_t* frame) {
         if (pattern_idx >= length) {
             led_arr[led_idx] = COLOR_BLACK;
         } else {
-            uint16_t hue_offset = pattern_idx * frame->option->param2 / length;
-            uint16_t hue = frame->frame_value + hue_offset;
+            uint16_t hue = frame->frame_value + pattern_idx * hue_step;
             if (hue >= 255) hue -= 255;
             RGB_t color = _colorFromHue(hue);
             uint16_t edge = MIN(pattern_idx, length - 1 - pattern_idx);
