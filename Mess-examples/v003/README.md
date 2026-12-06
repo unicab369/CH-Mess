@@ -8,6 +8,8 @@
 | ST7735 display | RESET | PC4 |
 | Joystick | X / VRx (ADC0) | PA2 |
 | Joystick | Y / VRy (ADC1) | PA1 |
+| Rotary encoder | A / CLK (TIM2_CH1/ETR) | PD4 |
+| Rotary encoder | B / DT (TIM2_CH2) | PD3 |
 
 ## CH32V003F4P6 package pin layout
 

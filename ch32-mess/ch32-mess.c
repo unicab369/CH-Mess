@@ -227,7 +227,7 @@ int main1() {
 	// fun_timPWM_reload(&pwm_CH1c);
 
 	//# TIM2: uses PD4(CH1) and PD3(CH2)
-	// Encoder_t encoder_a = { 0, 0, 0 };
+	// encoder_t encoder_a = { 0, 0, 0 };
 	// fun_encoder_setup(&encoder_a);
 
 	//# ADC - DMA1_CH1: use PA2(CH0) and PA1(CH1)

@@ -4,11 +4,10 @@
 typedef struct {
 	uint16_t initial_count;		// initial count
 	uint16_t last_count;		// previous count
-	int8_t delta;
 	uint8_t relative_pos;
 	uint8_t direction;
-} Encoder_t;
-
+	int8_t delta;
+} encoder_t;
 
 //# Timer 2 pin mappings by AFIO->PCFR1
 /*	00	AFIO_PCFR1_TIM2_REMAP_NOREMAP
@@ -34,7 +33,7 @@ typedef struct {
 */
 
 //! Expected funGpioInitAll() before init
-void fun_encoder_setup(Encoder_t *model) {
+void fun_encoder_setup(encoder_t *model) {
 	RCC->APB1PCENR |= RCC_APB1Periph_TIM2;
 
 	//! TIM2 remap mode
@@ -82,14 +81,17 @@ void fun_encoder_setup(Encoder_t *model) {
 
 static uint32_t encoder_debounceTime = 0;
 
-void fun_encoder_task(Encoder_t *model, void (*handler)(uint8_t, uint8_t)) {
+// Implement this interface in the application to receive encoder changes.
+void FUN_ENCODER_ON_READ(const encoder_t *encoder);
+
+void fun_encoder_task(encoder_t *model) {
 	uint16_t count = TIM2->CNT;
 
 	if (count != model->last_count) {
 		model->relative_pos = count - model->initial_count;
 		model->delta 		= count - model->last_count;
 		model->direction	= model->last_count > count;
-		handler(model->relative_pos, model->direction);
+		FUN_ENCODER_ON_READ(model);
 		model->last_count = count;
 	}
 }
