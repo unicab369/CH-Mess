@@ -367,6 +367,53 @@ void neo_full_rainbow(WS2812_frame_t* frame) {
     frame->cur_idx = next_idx;
 }
 
+// NEO_FULL_RAINBOW_CHASE
+// direction: selects the rainbow's color order along the strip.
+// frame_step: number of LEDs the dimming pattern advances each frame.
+// frame_value: starting hue.
+// spacing: hue range across the stationary rainbow.
+// option->param1: repeat period in LEDs; 0 uses a six-LED period.
+// Periods shorter than the dimming notch repeat only the first part of the notch.
+void neo_full_rainbowChase(WS2812_frame_t* frame) {
+    static const uint16_t dim_levels[] = {64, 0, 64};
+    const uint16_t width = NR_LEDS - 1;
+    uint16_t pattern_period = frame->option->param1;
+    uint16_t pattern_idx = frame->cur_idx % pattern_period;
+    uint16_t hue_step = frame->spacing / width;
+    uint16_t hue_remainder = frame->spacing % width;
+    uint16_t hue_offset = 0;
+    uint16_t hue_error = 0;
+
+    for (uint16_t i = 0; i < NR_LEDS; i++) {
+        // Keep the rainbow fixed; only the dimming pattern moves.
+        uint16_t hue = frame->frame_value + hue_offset;
+        if (hue >= 255) hue -= 255;
+        RGB_t color = _colorFromHue(hue);
+        uint16_t led_idx = frame->direction ? i : (NR_LEDS - 1 - i);
+
+        // Use the dim levels for the three-pixel notch; the rest stay full brightness.
+        uint16_t brightness = (pattern_idx < 3) ? dim_levels[pattern_idx] : 256;
+        led_arr[led_idx] = COLOR_SCALE(color, brightness);
+
+        // Distribute the remainder so the hue range reaches the strip's far end.
+        hue_offset += hue_step;
+        hue_error += hue_remainder;
+        if (hue_error >= width) {
+            hue_offset++;
+            hue_error -= width;
+        }
+
+        pattern_idx++;
+        if (pattern_idx == pattern_period) pattern_idx = 0;
+    }
+
+    // Advance the dimming pattern without changing the rainbow hues.
+    int16_t next_idx = frame->cur_idx + frame->frame_step;
+    next_idx %= pattern_period;
+    if (next_idx < 0) next_idx += pattern_period;
+    frame->cur_idx = next_idx;
+}
+
 // NEO_RAINBOW_BAND
 // direction: selects which end of the strip the band enters from.
 // frame_step: number of LEDs the band advances each frame.
