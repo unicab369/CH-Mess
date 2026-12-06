@@ -6,7 +6,8 @@
 encoder_t encoder = {0};
 
 void FUN_ENCODER_ON_READ(const encoder_t *encoder) {
-	printf("Position: %u, counter: %s\n", encoder->relative_pos,
+	int16_t position = fun_encoder_position(encoder, ENC_0_TO_100);
+	printf("Position: %d/100, counter: %s\n", position,
 				encoder->direction ? "decreasing" : "increasing");
 }
 

@@ -4,10 +4,25 @@
 typedef struct {
 	uint16_t initial_count;		// initial count
 	uint16_t last_count;		// previous count
-	uint8_t relative_pos;
+	int8_t relative_pos;
 	uint8_t direction;
 	int8_t delta;
 } encoder_t;
+
+typedef enum {
+	ENC_RAW,
+	ENC_0_TO_100,
+	ENC_0_TO_UINT8_MAX
+} enc_format_t;
+
+// Return raw signed position, or map -128..127 to the requested unsigned range.
+int16_t fun_encoder_position(const encoder_t *encoder, enc_format_t format) {
+	if (format == ENC_0_TO_100)
+		return ((int16_t)encoder->relative_pos + 128) * 100 / 255;
+	if (format == ENC_0_TO_UINT8_MAX)
+		return (int16_t)encoder->relative_pos + 128;
+	return encoder->relative_pos;
+}
 
 //# Timer 2 pin mappings by AFIO->PCFR1
 /*	00	AFIO_PCFR1_TIM2_REMAP_NOREMAP
@@ -88,7 +103,8 @@ void fun_encoder_task(encoder_t *model) {
 	uint16_t count = TIM2->CNT;
 
 	if (count != model->last_count) {
-		model->relative_pos = count - model->initial_count;
+		uint8_t wrapped_pos = count - model->initial_count;
+		model->relative_pos = wrapped_pos < 128 ? wrapped_pos : (int16_t)wrapped_pos - 256;
 		model->delta 		= count - model->last_count;
 		model->direction	= model->last_count > count;
 		FUN_ENCODER_ON_READ(model);
