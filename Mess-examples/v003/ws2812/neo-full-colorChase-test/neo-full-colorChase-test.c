@@ -19,9 +19,10 @@ int main(void) {
     leds_frame.color_state->colors = color_chase_colors;
     uint8_t full_color_count = sizeof(color_chase_colors) / sizeof(RGB_t);
     leds_frame.color_state->num_colors = full_color_count;
+    neo_option.param1 = 50; // Brightness of lit LEDs next to black gaps.
     leds_frame.spacing = 1;
-    leds_frame.frame_value = 3;
-    leds_frame.frame_interval_ticks = 20 * WS2812_TICKS_PER_MS;
+    leds_frame.frame_value = 5; // number of adjacent LEDs assigned to each color.
+    leds_frame.frame_interval_ticks = 15 * WS2812_TICKS_PER_MS;
 
     Neo_loadAnimation(neo_full_colorChase, 1);
     uint32_t last_toggle_ticks = funSysTick32();

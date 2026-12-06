@@ -10,7 +10,7 @@ int main(void) {
     SystemInit();
     WS2812BDMAInit();
 
-    neo_option.param1 = 2; // Repeat the dimming segment every two LEDs.
+    neo_option.param1 = 6; // Repeat the dimming segment every six LEDs.
     leds_frame.spacing = 150; // Hue range across the strip.
     leds_frame.frame_interval_ticks = 20u * WS2812_TICKS_PER_MS;
     Neo_loadAnimation(neo_full_rainbowChase, 1);

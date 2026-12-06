@@ -76,6 +76,7 @@ volatile uint32_t neo_render_calls = 0;
 // frame_step: number of LEDs the pattern shifts each frame.
 // frame_value: number of adjacent LEDs assigned to each color.
 // spacing: number of dark LEDs between color groups.
+// option->param1: brightness of the lit LEDs next to black gaps (0-255).
 void neo_full_colorChase(WS2812_frame_t* frame) {
     // A group's total repeat width includes its lit LEDs and the dark gap.
     uint16_t group_length = MAX(1, frame->frame_value);
@@ -88,8 +89,13 @@ void neo_full_colorChase(WS2812_frame_t* frame) {
 
         if (group_offset < group_length) {
             // Lit groups cycle through the configured colors.
-            uint16_t color_group_idx = pattern_idx / group_period;
-            led_arr[i] = frame->color_state->colors[color_group_idx % frame->color_state->num_colors];
+            RGB_t color = frame->color_state->colors[
+                (pattern_idx / group_period) % frame->color_state->num_colors
+            ];
+            uint8_t next_to_gap = frame->spacing > 0 &&
+                                (group_offset == 0 || group_offset == group_length - 1);
+            led_arr[i] = next_to_gap ? COLOR_SCALE(color, frame->option->param1)
+                                    : color;
         } else {
             // Positions after the lit group are the configured dark spacing.
             led_arr[i] = COLOR_BLACK;
@@ -375,7 +381,6 @@ void neo_full_rainbowMove(WS2812_frame_t* frame) {
 // frame_value: starting hue.
 // spacing: hue range across the stationary rainbow.
 // option->param1: repeat period in LEDs; 0 uses a six-LED period.
-// Periods shorter than the dimming notch repeat only the first part of the notch.
 void neo_full_rainbowChase(WS2812_frame_t* frame) {
     static const uint16_t dim_levels[] = {64, 0, 64};
     const uint16_t width = NR_LEDS - 1;
