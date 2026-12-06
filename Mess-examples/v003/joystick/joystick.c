@@ -4,7 +4,9 @@
 #include "../../../Mess-libs/modules/fun_joystick.h"
 
 void FUN_JOYSTICK_ON_READ(uint16_t x, uint16_t y) {
-    printf("X: %u  Y: %u\n", x, y);
+    int32_t x_percent = fun_joystick_map(x, 0, 1023, 0, 100);
+    int32_t y_percent = fun_joystick_map(y, 0, 1023, 0, 100);
+    printf("X: %ld%%  Y: %ld%%\n", (long)x_percent, (long)y_percent);
 }
 
 int main(void) {

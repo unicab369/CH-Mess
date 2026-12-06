@@ -73,11 +73,22 @@ void fun_joystick_setup() {
 	ADC1->CTLR2 |= ADC_SWSTART;             // start conversion
 }
 
-// Implement this hook to receive each joystick reading.
+// Map an ADC value from one range into another, for example 0-1023 to 0-100.
+static inline int32_t fun_joystick_map(
+	int32_t value, int32_t in_min, int32_t in_max,
+	int32_t out_min, int32_t out_max
+) {
+	if (in_min == in_max) return out_min;
+	return (int32_t)(((int64_t)(value - in_min) * (out_max - out_min)) /
+		(in_max - in_min) + out_min);
+}
+
+// Implement this hook in your application to receive each joystick reading.
+// X and Y are raw 10-bit ADC values (0-1023); center is about 512.
 void FUN_JOYSTICK_ON_READ(uint16_t x, uint16_t y);
 
 void fun_joystick_task(void) {
-	uint16_t x = 10 * ((adc_buffer[0] + 5) / 10); // round to nearest 10
-	uint16_t y = 10 * ((adc_buffer[1] + 5) / 10); // round to nearest 10
+	uint16_t x = adc_buffer[0];
+	uint16_t y = adc_buffer[1];
 	FUN_JOYSTICK_ON_READ(x, y);
 }
