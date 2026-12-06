@@ -4,7 +4,7 @@
 
 #define NEO_BENCHMARK 1
 #define NR_LEDS 16
-#include "../../../../Mess-libs/ws2812/fun_ws2812.h"
+#include "../../../../Mess-libs/ws2812/fun_ws2812_spi.h"
 
 int main(void) {
     SystemInit();

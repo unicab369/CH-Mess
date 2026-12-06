@@ -1,10 +1,11 @@
-// Connect the WS2812 data input to PC6 and share ground with the CH32V003.
+// CH32V003 SPI1 pins: NSS=PC4, SCK=PC5, MOSI=PC6, MISO=PC7.
+// WS2812 wiring: connect DIN to MOSI/PC6 and connect grounds; NSS, SCK, and MISO are unused.
 #include "ch32fun.h"
 #include <string.h>
 
 #define NEO_BENCHMARK 1
 #define NR_LEDS 16
-#include "../../../../Mess-libs/ws2812/fun_ws2812.h"
+#include "../../../../Mess-libs/ws2812/fun_ws2812_spi.h"
 
 // This example uses its own copy of the default red, green, and blue colors.
 RGB_t color_chase_colors[] = {

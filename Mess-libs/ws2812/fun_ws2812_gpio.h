@@ -1,3 +1,4 @@
+// Based on the DMA GPIO WS2812 example from ch32fun.
 // DMA GPIO Output Example - this one showing output
 // of a bitsream to a ws2812b LED on port PD0 -- note
 // that this could be any port.  Also note, that this
@@ -14,7 +15,7 @@
 
 
 #define NR_LEDS 160
-const int pin_number = 0;
+static int pin_number;
 #define BITS_PER_LED 24
 #define TIME_SLICES_PER_BIT 4 // 4 is more reliable, 3 has less overhead.
 
@@ -147,10 +148,10 @@ void FillLED( uint32_t * buffer )
 
 static uint32_t memory_buffer[BITS_PER_LED * TIME_SLICES_PER_BIT * 2]; //2 LEDs worth.
 
-// The DMA has an interrupt when the buffer is half full, or when it's done. 
+// The DMA has an interrupt when the buffer is half full, or when it's done.
 // That way we can choose to fill the part of the buffer that is not currently being output.
 void DMA1_Channel2_IRQHandler( void ) __attribute__((interrupt)) __attribute__((section(".srodata")));
-void DMA1_Channel2_IRQHandler( void ) 
+void DMA1_Channel2_IRQHandler( void )
 {
 	const int halfsamps = sizeof(memory_buffer)/sizeof(memory_buffer[0])/2;
 
@@ -165,7 +166,7 @@ void DMA1_Channel2_IRQHandler( void )
 			uint32_t * mbb = (uint32_t*)( memory_buffer + halfsamps );
 			FillLED( mbb );
 		}
-		
+
 		// Gets called halfway through the frame
 		if( intfr & DMA1_IT_HT2 )
 		{
@@ -177,16 +178,20 @@ void DMA1_Channel2_IRQHandler( void )
 }
 
 // const int gpio_pin = PD0;
-GPIO_TypeDef * const gpio_port = GPIOD;
+static GPIO_TypeDef *gpio_port;
 
 int fun_gpio_ws2812_setup(const int gpio_pin) {
 	int i;
+	// Use the requested GPIO for both pin setup and DMA writes to its BSHR register.
+	gpio_port = GpioOf(gpio_pin);
+	pin_number = gpio_pin & 0xf;
 
 	// Enable DMA
 	RCC->AHBPCENR = RCC_AHBPeriph_SRAM | RCC_AHBPeriph_DMA1;
 
 	// Enable Timer 1
-	RCC->APB2PCENR |= RCC_APB2Periph_TIM1;
+	RCC->APB2PCENR |= RCC_APB2Periph_TIM1 | RCC_APB2Periph_GPIOA |
+	                  RCC_APB2Periph_GPIOC | RCC_APB2Periph_GPIOD;
 
 
 	// GPIO D0 Output (where we are connecting our LED)
@@ -202,7 +207,7 @@ int fun_gpio_ws2812_setup(const int gpio_pin) {
 	DMA1_Channel2->CNTR = sizeof(memory_buffer) / sizeof(memory_buffer[0]);
 	DMA1_Channel2->MADDR = (uint32_t)memory_buffer;
 	DMA1_Channel2->PADDR = (uint32_t)&gpio_port->BSHR;
-	DMA1_Channel2->CFGR = 
+	DMA1_Channel2->CFGR =
 		DMA_CFGR1_DIR |                      // MEM2PERIPHERAL
 		DMA_CFGR1_PL |                       // High priority.
 		DMA_CFGR1_MSIZE_1 |                  // 32-bit memory
@@ -227,7 +232,7 @@ int fun_gpio_ws2812_setup(const int gpio_pin) {
 
 	// Timer 1 setup.
 	// Timer 1 is what will trigger the DMA, Channel 2 engine.
-	TIM1->PSC = 0x0000;                      // Prescaler 
+	TIM1->PSC = 0x0000;                      // Prescaler
 #if TIME_SLICES_PER_BIT == 4
 	TIM1->ATRLR = 15;                        // Auto Reload - sets period (48MHz / (15+1) = 3MHz) valid divisors = 11-20
 #elif TIME_SLICES_PER_BIT == 3
