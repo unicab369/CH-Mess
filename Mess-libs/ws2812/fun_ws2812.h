@@ -421,7 +421,7 @@ void neo_full_rainbowChase(WS2812_frame_t* frame) {
 // frame_value: starting hue.
 // spacing: hue range across the band.
 // option->param1: band length in LEDs; 0 uses half the strip.
-void neo_partial_rainbow(WS2812_frame_t* frame) {
+void neo_partial_rainbowChase(WS2812_frame_t* frame) {
     uint16_t band_length = frame->option->param1;
     int16_t position_offset = (int16_t)band_length - frame->cur_idx;
 
