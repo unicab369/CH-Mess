@@ -35,6 +35,7 @@ struct WS2812_frame {
 
     uint8_t is_enabled;
     uint8_t direction;
+    uint8_t animation_state;    // Small per-animation phase flag.
     uint8_t cur_idx;            // Current LED index
     const neo_option_t* option; // Pointer to animation-specific settings.
     animation_color_t* color_state; // Pointer to animation color state.
@@ -268,35 +269,45 @@ void neo_full_colorFlashing(WS2812_frame_t* frame) {
 }
 
 // cur_idx: starting LED on the strip.
-// frame_step: number of dark LEDs between lit LEDs (0 lights every LED).
+// frame_step: radius advance per frame.
+// spacing: 0 leaves skipped radii black; nonzero fills them with the animation color.
 // direction: 0 repeats expansion; 1 repeats contraction.
 // frame_value: current radius, updated on each frame.
 void neo_full_colorExpand(WS2812_frame_t* frame) {
     uint16_t center = MIN(frame->cur_idx, NR_LEDS - 1);
     uint16_t max_radius = MAX(center, NR_LEDS - 1 - center);
-    uint16_t pixel_stride = MAX(frame->frame_step, 0) + 1;
+    uint16_t step = MAX(frame->frame_step, 1);
+    uint8_t fill_gaps = frame->spacing > 0;
     RGB_t color = frame->color_state->colors[frame->color_state->color_idx];
 
-    // Clear between cycles before preparing the next expansion or contraction.
+    // Start expansion from a blank strip or contraction from a filled strip.
     if (frame->frame_value == UINT8_MAX) {
         if (frame->direction) {
-            // Fill the strip's spaced pattern once before contracting.
+            // Prepare the spaced or solid strip before contracting.
             for (uint16_t i = 0; i < NR_LEDS; i++) {
                 uint16_t distance = i > center ? i - center : center - i;
-                led_arr[i] = distance % pixel_stride == 0 ? color : COLOR_BLACK;
+                led_arr[i] = fill_gaps || distance % step == 0 || distance == max_radius
+                           ? color : COLOR_BLACK;
             }
             frame->frame_value = max_radius;
         } else {
-            // Clear the strip, then start expansion at the origin LED.
+            // Leave the first frame of the next expansion completely empty.
             memset(led_arr, 0, sizeof(led_arr));
-            led_arr[center] = color;
             frame->frame_value = 0;
         }
+        frame->animation_state = 0;
         return;
     }
 
     uint16_t radius = frame->frame_value;
-    uint16_t edge_radius;
+    // Show the origin alone for one frame after the empty reset frame.
+    if (!frame->direction && radius == 0 && frame->animation_state == 0) {
+        led_arr[center] = color;
+        frame->animation_state = 1;
+        return;
+    }
+    uint16_t first_radius;
+    uint16_t last_radius;
     RGB_t edge_color;
 
     if ((!frame->direction && radius >= max_radius) ||
@@ -304,24 +315,31 @@ void neo_full_colorExpand(WS2812_frame_t* frame) {
     ) {
         // Start a new cycle with the next color after reaching the endpoint.
         frame->frame_value = UINT8_MAX;
+        frame->animation_state = 0;
         frame->color_state->color_idx = (frame->color_state->color_idx + 1) % frame->color_state->num_colors;
         return;
     }
 
     if (frame->direction) {
-        // Contraction removes the current outer pair.
-        edge_radius = radius;
+        // Contract by one step, clearing the radius range that falls behind.
+        uint16_t next_radius = radius > step ? radius - step : 0;
+        first_radius = next_radius + 1;
+        last_radius = radius;
         edge_color = COLOR_BLACK;
-        frame->frame_value = radius - 1;
+        frame->frame_value = next_radius;
     } else {
-        // Expansion adds the next outer pair.
-        edge_radius = radius + 1;
+        // Expand by one step, optionally filling every radius along the way.
+        uint16_t next_radius = step >= max_radius - radius
+                             ? max_radius : radius + step;
+        first_radius = fill_gaps ? radius + 1 : next_radius;
+        last_radius = next_radius;
         edge_color = color;
-        frame->frame_value = edge_radius;
+        frame->frame_value = next_radius;
     }
 
-    // Update only the newly lit or cleared edge pixels.
-    if (edge_radius % pixel_stride == 0) {
+    // Update only the newly lit or cleared edge pixels for each radius in the step.
+    for (uint16_t edge_radius = first_radius; edge_radius <= last_radius; edge_radius++) {
+        // Skip the left side when the radius would extend before LED 0.
         if (edge_radius <= center)
             led_arr[center - edge_radius] = edge_color;
         if (edge_radius <= NR_LEDS - 1 - center)
@@ -504,6 +522,7 @@ void Neo_loadAnimation(NeoAnimationFn animation, uint8_t reset_state) {
     if (reset_state) {
         leds_frame.cur_idx = 0;
         leds_frame.last_update_ticks = funSysTick32();
+        leds_frame.animation_state = 0;
         leds_frame.color_state->color_idx = 0;
         memset(led_arr, 0, sizeof(led_arr));
     }

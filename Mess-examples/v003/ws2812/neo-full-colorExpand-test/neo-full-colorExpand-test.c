@@ -11,10 +11,13 @@ int main(void) {
     WS2812BDMAInit();
 
     Neo_loadAnimation(neo_full_colorExpand, 1);
-    // Leave two dark LEDs between lit points as the expansion grows.
-    leds_frame.frame_step = 0;
-    leds_frame.frame_interval_ticks = 10 * WS2812_TICKS_PER_MS;
+    // Advance the expansion radius by three LEDs each frame.
+    leds_frame.frame_step = 1;
+    // Nonzero spacing fills the skipped radii with the animation color.
+    // leds_frame.spacing = 1;
+    leds_frame.frame_interval_ticks = 50 * WS2812_TICKS_PER_MS;
     leds_frame.cur_idx = NR_LEDS / 2 - 1;
+    // leds_frame.cur_idx = 0;
 
     for (;;) {
         Neo_task();
