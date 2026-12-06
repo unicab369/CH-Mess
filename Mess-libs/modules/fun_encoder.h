@@ -15,16 +15,26 @@ typedef enum {
 	ENC_0_TO_UINT8_MAX
 } enc_format_t;
 
-// Return the signed position, or map positive movement from 0..INT8_MAX to an unsigned range.
+// Return raw position, or map it to an unsigned range according to the wrap mode.
 int16_t fun_encoder_position(const encoder_t *encoder, enc_format_t format) {
-	if (format == ENC_0_TO_100) {
-		if (encoder->relative_pos <= 0) return 0;
-		return (int16_t)encoder->relative_pos * 100 / INT8_MAX;
+	if (format == ENC_RAW)
+		return encoder->relative_pos;
+	int16_t position = encoder->relative_pos;
+	int16_t max_position = INT8_MAX;
+
+	if (encoder->wrap_at_limit > 0) {
+		// Shift -128..127 to 0..255 so the displayed value continues after wrapping.
+		position += 128;
+		max_position = UINT8_MAX;
+	} else if (position < 0) {
+		// In hard-stop mode, negative movement stays at the minimum display value.
+		position = 0;
 	}
-	if (format == ENC_0_TO_UINT8_MAX) {
-		if (encoder->relative_pos <= 0) return 0;
-		return (int16_t)encoder->relative_pos * UINT8_MAX / INT8_MAX;
-	}
+
+	if (format == ENC_0_TO_100)
+		return position * 100 / max_position;
+	if (format == ENC_0_TO_UINT8_MAX)
+		return position * UINT8_MAX / max_position;
 	return encoder->relative_pos;
 }
 
@@ -94,7 +104,7 @@ void fun_encoder_setup(encoder_t *model) {
 	TIM2->SWEVGR |= TIM_UG;			// initialize timer
 	TIM2->CTLR1 |= TIM_CEN;			// TIM2 Counter Enable
 
-	model->relative_pos = 0;
+	model->relative_pos = model->wrap_at_limit > 0 ? INT8_MIN : 0;
 	model->direction = 0;
 	model->delta = 0;
 	model->last_count = TIM2->CNT;
