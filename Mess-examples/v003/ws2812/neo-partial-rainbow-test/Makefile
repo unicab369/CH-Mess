@@ -1,5 +1,5 @@
 TARGET_MCU := CH32V003
-TARGET := neo-rainbowBand-test
+TARGET := neo-partial-rainbow-test
 
 include ../../../../ch32fun/ch32fun/ch32fun.mk
 

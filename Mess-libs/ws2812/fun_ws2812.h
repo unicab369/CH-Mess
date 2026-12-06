@@ -374,7 +374,7 @@ void neo_full_rainbow(WS2812_frame_t* frame, animation_color_t* ani, void* conte
 // frame_step: number of LEDs the band advances each frame.
 // frame_value: starting hue.
 // spacing: hue range across the band; band length is half the strip.
-void Neo_render_rainbowBand(WS2812_frame_t* frame, animation_color_t* ani, void* context) {
+void neo_partial_rainbow(WS2812_frame_t* frame, animation_color_t* ani, void* context) {
     (void)ani;
     (void)context;
     const uint16_t band_length = NR_LEDS / 2;

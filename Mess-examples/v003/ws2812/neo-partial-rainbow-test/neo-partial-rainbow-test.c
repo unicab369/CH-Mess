@@ -10,8 +10,7 @@ int main(void) {
     SystemInit();
     WS2812BDMAInit();
 
-    Neo_loadAnimation(Neo_render_rainbowBand, NULL, 1);
-    leds_frame.frame_value = 0;
+    Neo_loadAnimation(neo_partial_rainbow, NULL, 1);
     leds_frame.spacing = 200;
     leds_frame.frame_interval_ticks = 10u * WS2812_TICKS_PER_MS;
 
