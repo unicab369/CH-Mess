@@ -31,6 +31,7 @@ struct WS2812_frame {
     uint32_t last_update_ticks;
     int8_t frame_step;          // Step for moving LEDs
     uint8_t frame_value;        // Value for each frame
+    uint8_t range;              // LEDs in each moving block
     uint8_t spacing;            // Dark LEDs between color groups
 
     uint8_t is_enabled;
@@ -59,6 +60,7 @@ WS2812_frame_t leds_frame = {
     .frame_interval_ticks = 70u * WS2812_TICKS_PER_MS,
     .frame_step = 1,            // Move one LED at a time
     .frame_value = 1,
+    .range = 1,
     .is_enabled = 0,
 
     .cur_idx = 0,
@@ -105,9 +107,10 @@ void neo_full_colorChase(WS2812_frame_t* frame) {
     frame->cur_idx += frame->frame_step;
 }
 
-// direction: selects the end where each moving pixel starts.
-// frame_step: number of LEDs the moving pixel advances each frame.
+// direction: selects the end where each moving block starts.
+// frame_step: number of LEDs the block advances each frame.
 // frame_value: number of pixels stacked at the far end.
+// range: number of LEDs in each block (0 uses one LED).
 void neo_full_colorFill(WS2812_frame_t* frame) {
     uint16_t stacked = frame->frame_value;
     // Hold the completed strip for one frame, then clear it and restart.
@@ -119,22 +122,31 @@ void neo_full_colorFill(WS2812_frame_t* frame) {
     }
 
     RGB_t color = frame->color_state->colors[frame->color_state->color_idx];
-    uint16_t step = MAX(frame->frame_step, 1);
-    uint16_t target = NR_LEDS - 1 - stacked;
+    uint16_t step = frame->frame_step;
+    uint16_t block_size = MIN(MAX(frame->range, 1), NR_LEDS - stacked);
+    uint16_t target = NR_LEDS - stacked - block_size;
     uint16_t position = MIN(frame->cur_idx, target);
 
-    // Remove only the moving pixel's previous position; parked pixels stay lit.
+    // Remove only the block's previous position; parked blocks stay lit.
     if (position > 0) {
         uint16_t previous = position - 1 - ((position - 1) % step);
-        uint16_t previous_led = frame->direction ? NR_LEDS - 1 - previous : previous;
-        led_arr[previous_led] = COLOR_BLACK;
+
+        for (uint16_t i = 0; i < block_size; i++) {
+            uint16_t led_idx = previous + i;
+            uint16_t physical_idx = frame->direction ? (NR_LEDS - 1 - led_idx) : led_idx;
+            led_arr[physical_idx] = COLOR_BLACK;
+        }
     }
 
-    // Move one pixel toward the next free place beside the parked pixels.
-    led_arr[frame->direction ? NR_LEDS - 1 - position : position] = color;
+    // Move the block toward the next free place beside the parked blocks.
+    for (uint16_t i = 0; i < block_size; i++) {
+        uint16_t led_idx = position + i;
+        uint16_t physical_idx = frame->direction ? (NR_LEDS - 1 - led_idx) : led_idx;
+        led_arr[physical_idx] = color;
+    }
 
     if (position == target) {
-        frame->frame_value = stacked + 1;
+        frame->frame_value = stacked + block_size;
         frame->cur_idx = 0;
     } else {
         frame->cur_idx = MIN(position + step, target);
