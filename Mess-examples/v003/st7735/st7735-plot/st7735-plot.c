@@ -5,8 +5,8 @@
 #include "../../../../Mess-libs/spi/spi_port.h"
 #include "../../../../Mess-libs/spi/fun_st7735.h"
 
-#define TFT_CS    PA1
-#define TFT_DC    PD4
+#define TFT_CS    PD0
+#define TFT_DC    PA1
 #define TFT_RESET PA2
 
 static const uint8_t plot_values[] = {

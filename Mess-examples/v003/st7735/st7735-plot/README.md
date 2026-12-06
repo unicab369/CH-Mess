@@ -17,8 +17,8 @@ at the top of the y-axis.
 | --- | --- |
 | SCL / SCK | PC5 |
 | SDA / MOSI | PC6 |
-| CS | PA1 |
-| DC / A0 | PD4 |
+| CS | PD0 |
+| DC / A0 | PA1 |
 | RES / RESET | PA2 |
 | MISO / SDO | Not used |
 | LED / BL | 3.3 V (or board's backlight supply) |

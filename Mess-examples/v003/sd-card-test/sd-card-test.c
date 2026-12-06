@@ -4,7 +4,7 @@
 
 #include "ch32fun.h"
 
-#define SD_CARD_CS_PIN PD3
+#define SD_CARD_CS_PIN PD2
 #define SPI_CS_HIGH() funDigitalWrite(SD_CARD_CS_PIN, FUN_HIGH)
 #define SPI_CS_LOW()  funDigitalWrite(SD_CARD_CS_PIN, FUN_LOW)
 

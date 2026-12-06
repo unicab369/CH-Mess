@@ -18,7 +18,6 @@ typedef enum {
     BTN_LONGPRESS = 0x03
 } Button_Event_e;
 
-
 typedef struct {
     uint8_t pin;
     uint8_t btn_state;
@@ -34,7 +33,7 @@ void _reset_timers(uint8_t newState, Button_t *model) {
 }
 
 void fun_button_setup(Button_t *model) {
-    if (model->pin == 0xFF) return; 
+    if (model->pin == 0xFF) return;
 
     model->btn_state = BUTTON_IDLE;
     model->debounce_time = 0;
@@ -58,7 +57,7 @@ void fun_button_task(uint32_t time, Button_t *model, void (*handler)(int, uint32
     case BUTTON_IDLE:
         if (read == 0) {
             model->press_time = time;
-            _reset_timers(BTN_DOWN, model);      // First Press  
+            _reset_timers(BTN_DOWN, model);      // First Press
         }
         break;
 
@@ -70,7 +69,7 @@ void fun_button_task(uint32_t time, Button_t *model, void (*handler)(int, uint32
             // Long press detection
             uint32_t press_duration = time - model->press_time;
             if (press_duration > TICK_LONG_PRESS_DUR) {
-            handler(BTN_LONGPRESS, press_duration - TICK_LONG_PRESS_DUR);
+                handler(BTN_LONGPRESS, press_duration - TICK_LONG_PRESS_DUR);
             }
         }
         break;
