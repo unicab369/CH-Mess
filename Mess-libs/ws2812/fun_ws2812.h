@@ -38,7 +38,6 @@ typedef struct {
 
 neo_option_t neo_option = { .param1 = 0, .param2 = 200 };
 
-
 RGB_t led_arr[NR_LEDS] = {0};
 
 WS2812_frame_t leds_frame = {
@@ -367,10 +366,11 @@ void neo_full_rainbow(WS2812_frame_t* frame, animation_color_t* ani) {
 // direction: selects which end of the strip the band enters from.
 // frame_step: number of LEDs the band advances each frame.
 // frame_value: starting hue.
-// spacing: hue range across the band; band length is half the strip.
+// spacing: hue range across the band.
+// option->param1: band length in LEDs; 0 uses half the strip.
 void neo_partial_rainbow(WS2812_frame_t* frame, animation_color_t* ani) {
     (void)ani;
-    const uint16_t band_length = NR_LEDS / 2;
+    uint16_t band_length = frame->option->param1;
 
     for (uint16_t i = 0; i < NR_LEDS; i++) {
         uint16_t led_idx = frame->direction ? NR_LEDS - 1 - i : i;
@@ -380,20 +380,24 @@ void neo_partial_rainbow(WS2812_frame_t* frame, animation_color_t* ani) {
             continue;
         }
 
-        uint16_t offset = position * frame->spacing / (band_length - 1);
+        // Start the hue range at the moving edge and increase toward the trail.
+        uint16_t offset = (band_length - 1 - position) * frame->spacing / band_length;
         uint16_t hue = frame->frame_value + offset;
         if (hue >= 255) hue -= 255;
         RGB_t color = _colorFromHue(hue);
 
-        // Fade the first and last two LEDs into the dark background.
+        // Keep the band edges visible while fading them toward the center.
         uint16_t edge = MIN(position, band_length - 1 - position);
-        led_arr[led_idx] = COLOR_SCALE(color, MIN(edge * 128u, 255u));
+        uint16_t brightness = MIN(64u + edge * 64u, 255u);
+        led_arr[led_idx] = COLOR_SCALE(color, brightness);
     }
 
     // Move the band off the end, then start it again at the beginning.
     int16_t next_idx = frame->cur_idx + frame->frame_step;
-    if (next_idx >= NR_LEDS + band_length) next_idx = 0;
-    if (next_idx < 0) next_idx = NR_LEDS + band_length - 1;
+    if (next_idx >= NR_LEDS + band_length)
+        next_idx = 0;
+    if (next_idx < 0)
+        next_idx = NR_LEDS + band_length - 1;
     frame->cur_idx = next_idx;
 }
 
