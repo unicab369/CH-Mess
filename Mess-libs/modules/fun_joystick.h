@@ -73,18 +73,11 @@ void fun_joystick_setup() {
 	ADC1->CTLR2 |= ADC_SWSTART;             // start conversion
 }
 
-uint32_t joystick_timeRef = 0;
+// Implement this hook to receive each joystick reading.
+void FUN_JOYSTICK_ON_READ(uint16_t x, uint16_t y);
 
-void fun_joystick_task(void (*handler)(uint16_t, uint16_t)) {
-	uint16_t x = 10 * ((adc_buffer[0] + 5) / 10);		// round to nearest 10
-	uint16_t y = 10 * ((adc_buffer[1] + 5) / 10);		// round to nearest 10
-	handler(x, y);
-	// handler(adc_buffer[0], adc_buffer[1]);
-}
-
-void fun_joystick_timerTask(uint32_t time, void (*handler)(uint16_t, uint16_t)) {
-	if (time - joystick_timeRef < 100) return;
-    joystick_timeRef = time;
-
-	fun_joystick_task(handler);
+void fun_joystick_task(void) {
+	uint16_t x = 10 * ((adc_buffer[0] + 5) / 10); // round to nearest 10
+	uint16_t y = 10 * ((adc_buffer[1] + 5) / 10); // round to nearest 10
+	FUN_JOYSTICK_ON_READ(x, y);
 }

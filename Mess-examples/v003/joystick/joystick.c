@@ -3,7 +3,7 @@
 
 #include "../../../Mess-libs/modules/fun_joystick.h"
 
-static void print_joystick(uint16_t x, uint16_t y) {
+void FUN_JOYSTICK_ON_READ(uint16_t x, uint16_t y) {
     printf("X: %u  Y: %u\n", x, y);
 }
 
@@ -12,8 +12,13 @@ int main(void) {
     funGpioInitAll();
     fun_joystick_setup();
 
+    uint32_t last_read_ticks = funSysTick32();
     for (;;) {
-        fun_joystick_task(print_joystick);
-        Delay_Ms(100);
+        uint32_t now = funSysTick32();
+
+        if (now - last_read_ticks >= 100 * DELAY_MS_TIME) {
+            fun_joystick_task();
+            last_read_ticks = now;
+        }
     }
 }
