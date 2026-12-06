@@ -12,8 +12,8 @@ draws only the columns whose color needs to change.
 | SCL / SCK | PC5 |
 | SDA / MOSI | PC6 |
 | CS | PD0 |
-| DC / A0 | PA1 |
-| RES / RESET | PA2 |
+| DC / A0 | PC3 |
+| RES / RESET | PC4 |
 | MISO / SDO | Not used |
 | LED / BL | 3.3 V (or board's backlight supply) |
 | VCC | 3.3 V |

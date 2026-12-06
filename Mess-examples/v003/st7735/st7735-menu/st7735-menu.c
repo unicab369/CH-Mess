@@ -6,8 +6,8 @@
 #include "../../../../Mess-libs/spi/fun_st7735.h"
 
 #define TFT_CS    PD0
-#define TFT_DC    PA1
-#define TFT_RESET PA2
+#define TFT_DC    PC3
+#define TFT_RESET PC4
 
 static const char *const menu_items[] = {
 	"Status",

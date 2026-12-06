@@ -8,8 +8,8 @@ rectangles, and a filled triangle. It uses SPI1 on PC5/PC6.
 | SCL / SCK | PC5 |
 | SDA / MOSI | PC6 |
 | CS | PD0 |
-| DC / A0 | PA1 |
-| RES / RESET | PA2 |
+| DC / A0 | PC3 |
+| RES / RESET | PC4 |
 | MISO / SDO | Not used |
 | LED / BL | 3.3 V (or board's backlight supply) |
 | VCC | 3.3 V |
