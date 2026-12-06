@@ -404,33 +404,6 @@ void neo_partial_rainbow(WS2812_frame_t* frame, animation_color_t* ani) {
 }
 
 
-// NEO_RAINBOW_RANGE: scroll a full-strip gradient within the selected hues.
-// direction: selects the order of colors along the strip.
-// frame_step: number of LED positions the gradient scrolls each frame.
-// hue_range: limits the colors to a rising and falling gradient.
-void Neo_render_rainbowRange(WS2812_frame_t* frame, animation_color_t* ani) {
-    (void)ani;
-    const neo_option_t* option = frame->option;
-    const uint16_t width = NR_LEDS > 1 ? NR_LEDS - 1 : 1;
-    const uint16_t period = 2u * width;
-
-    for (uint16_t i = 0; i < NR_LEDS; i++) {
-        // A rising and falling gradient joins smoothly as it scrolls.
-        uint16_t position = (i + period - frame->cur_idx) % period;
-        uint16_t distance = position <= width ? position : period - position;
-        uint16_t offset = distance * option->param2 / width;
-        uint16_t hue = option->param1 + offset;
-        if (hue >= 255) hue -= 255;
-        uint16_t led_idx = frame->direction ? NR_LEDS - 1 - i : i;
-        led_arr[led_idx] = _colorFromHue(hue);
-    }
-
-    int16_t next_idx = frame->cur_idx + frame->frame_step;
-    if (next_idx >= period) next_idx -= period;
-    if (next_idx < 0) next_idx += period;
-    frame->cur_idx = next_idx;
-}
-
 typedef void (*NeoAnimationFn)(WS2812_frame_t*, animation_color_t*);
 
 NeoAnimationFn neo_animation = neo_full_colorFlashing;
