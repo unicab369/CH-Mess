@@ -61,6 +61,50 @@ int16_t fun_encoder_position(const encoder_t *encoder, enc_format_t format) {
 		D5		T2CH4_		//! UART_RX
 */
 
+//# Timer 1 pin mappings by AFIO->PCFR1
+// UART TX/RX use PD5/PD6 and are not moved by these TIM1 remaps.
+/*  00  AFIO_PCFR1_TIM1_REMAP_NOREMAP
+		C5		T1ETR		//! SPI-SCK
+		D2		T1CH1
+		A1		T1CH2
+		C3		T1CH3		//! ST7735-D/C
+		C4		T1CH4		//! ST7735-RESET
+		C2		T1BKIN		//! I2C-SCL
+		D0		T1CH1N		//! ST7735-CS
+		A2		T1CH2N
+		D1		T1CH3N
+	01  AFIO_PCFR1_TIM1_REMAP_PARTIALREMAP1
+		C5		T1ETR		//! SPI-SCK
+		C6		T1CH1		//! SPI-MOSI
+		C7		T1CH2		//! SPI-MISO
+		C0		T1CH3
+		D3		T1CH4		//! Encoder-B (TIM2 default mapping)
+		C1		T1BKIN		//! I2C-SDA
+		C3		T1CH1N		//! ST7735-D/C
+		C4		T1CH2N		//! ST7735-RESET
+		D1		T1CH3N
+	10  AFIO_PCFR1_TIM1_REMAP_PARTIALREMAP2
+		D4		T1ETR
+		D2		T1CH1
+		A1		T1CH2
+		C3		T1CH3		//! ST7735-D/C
+		C4		T1CH4		//! ST7735-RESET
+		C2		T1BKIN		//! I2C-SCL
+		D0		T1CH1N		//! ST7735-CS
+		A2		T1CH2N
+		D1		T1CH3N
+	11  AFIO_PCFR1_TIM1_REMAP_FULLREMAP
+		C2		T1ETR		//! I2C-SCL
+		C4		T1CH1		//! ST7735-RESET
+		C7		T1CH2		//! SPI-MISO
+		C5		T1CH3		//! SPI-SCK
+		D4		T1CH4
+		C1		T1BKIN		//! I2C-SDA
+		C3		T1CH1N		//! ST7735-D/C
+		D2		T1CH2N
+		C6		T1CH3N		//! SPI-MOSI
+*/
+
 //! Expected funGpioInitAll() before init
 void fun_encoder_setup(encoder_t *model) {
 	RCC->APB1PCENR |= RCC_APB1Periph_TIM2;

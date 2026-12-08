@@ -1,5 +1,5 @@
 let columns = [
-  '#', 'Part No.', 'Freq', 'Flash', 'SRAM', 'VDD MIN', 'VDD MAX', 'GPIO',
+  '#', 'Part No.', 'Freq', 'SRAM', 'Flash', 'VDD MIN', 'VDD MAX', 'GPIO',
   'SPI', 'IIC', 'UART', 'RTC', 'IIS', 'CAN', 'USB2.0', 'Features', 'Package'
 ];
 
@@ -27,7 +27,7 @@ let sortColumn = null;
 let sortDirection = 1;
 const defaultVisibleColumns = new Set([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 16]);
 const visibleColumns = new Set(defaultVisibleColumns);
-const columnWidths = [38, 82, 62, 70, 52, 62, 62, 56, 54, 54, 54, 54, 54, 54, 96, 72, 100];
+const columnWidths = [38, 82, 62, 52, 70, 62, 62, 56, 54, 54, 54, 54, 54, 54, 96, 72, 100];
 
 function parseCSV(text) {
   const rows = [];
@@ -141,7 +141,7 @@ function buildColumnPicker() {
 
 function applyColumnVisibility() {
   const widths = activeDataset === 'Price'
-    ? [38, 90, 112, 90, 70, 70]
+    ? [38, 90, 112, 112, 90, 70, 70]
     : columnWidths;
   const visibleWidth = columns.reduce((total, _, index) => total + (visibleColumns.has(index) ? widths[index] : 0), 0);
   table.style.width = `${visibleWidth}px`;
@@ -168,8 +168,13 @@ function render() {
   if (sortColumn !== null) filtered.sort((a, b) => {
     const left = a[sortColumn] || '';
     const right = b[sortColumn] || '';
-    const leftNumber = Number.parseFloat(left.replace(/[^\d.]/g, ''));
-    const rightNumber = Number.parseFloat(right.replace(/[^\d.]/g, ''));
+    const priceSort = activeDataset === 'Price' && sortColumn === 2;
+    const leftNumber = priceSort
+      ? Number.parseFloat(left.match(/\d+(?:\.\d+)?/)?.[0])
+      : Number.parseFloat(left.replace(/[^\d.]/g, ''));
+    const rightNumber = priceSort
+      ? Number.parseFloat(right.match(/\d+(?:\.\d+)?/)?.[0])
+      : Number.parseFloat(right.replace(/[^\d.]/g, ''));
     const comparison = Number.isNaN(leftNumber) || Number.isNaN(rightNumber)
       ? left.localeCompare(right, undefined, { numeric: true, sensitivity: 'base' })
       : leftNumber - rightNumber;
@@ -225,12 +230,13 @@ async function loadChips(datasetName = activeDataset) {
   try {
     const isPrice = datasetName === 'Price';
     columns = isPrice
-      ? ['#', 'Part No.', 'Price', 'Freq', 'Flash', 'SRAM']
-      : ['#', 'Part No.', 'Freq', 'Flash', 'SRAM', 'VDD MIN', 'VDD MAX', 'GPIO', 'SPI', 'IIC', 'UART', 'RTC', 'IIS', 'CAN', 'USB2.0', 'Features', 'Package'];
+      ? ['#', 'Part No.', 'Price', 'Price 2', 'Freq', 'SRAM', 'Flash']
+      : ['#', 'Part No.', 'Freq', 'SRAM', 'Flash', 'VDD MIN', 'VDD MAX', 'GPIO', 'SPI', 'IIC', 'UART', 'RTC', 'IIS', 'CAN', 'USB2.0', 'Features', 'Package'];
     visibleColumns.clear();
     (isPrice ? columns.map((_, index) => index) : defaultVisibleColumns).forEach((index) => visibleColumns.add(index));
     packageFilter.closest('.filter-wrap').hidden = isPrice;
     columnPicker.hidden = isPrice;
+    document.querySelector('.catalog').classList.toggle('price-view', isPrice);
     document.querySelector('.catalog').setAttribute('aria-label', isPrice ? 'Chip prices' : 'CH32 chip table');
     const csvText = document.querySelector(datasets[datasetName])?.textContent;
     if (!csvText?.trim()) throw new Error(`Embedded ${datasetName} data is missing.`);
@@ -266,7 +272,7 @@ function switchDataset(datasetName) {
   });
   search.value = '';
   packageFilter.value = '';
-  sortColumn = null;
+  sortColumn = datasetName === 'Price' ? 2 : null;
   sortDirection = 1;
   loadChips(datasetName);
 }

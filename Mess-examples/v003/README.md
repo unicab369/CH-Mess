@@ -34,4 +34,3 @@ mark/notch is at the top:
 ```
 
 see the [CH32V003 datasheet pinout](https://ch32-riscv-ug.github.io/CH32V003/datasheet_en/CH32V003DS0.PDF#page=12).
-
