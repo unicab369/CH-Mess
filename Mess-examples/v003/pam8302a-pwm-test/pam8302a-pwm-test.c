@@ -39,7 +39,7 @@ static void play_note(uint16_t frequency_hz) {
 	TIM1->CCER |= TIM_CC1E;
 }
 
-// 47KOhm from PD2 to A+, A- to GND. 100nF Cap from A+ to GND.
+	// 47 kΩ from PD2 to A+, A− to GND, and 100 nF from A+ to GND.
 int main(void) {
 	SystemInit();
 	funGpioInitAll();

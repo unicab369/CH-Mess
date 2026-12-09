@@ -7,7 +7,7 @@ onboard input coupling capacitors, such as the Adafruit board.
 
 | Connection | Wire to |
 | --- | --- |
-| CH32V003 PD2 | 47 kΩ resistor, then PAM8302A A+ |
+| CH32V003 PD2 / TIM1_CH1 | 47 kΩ resistor, then PAM8302A A+ |
 | PAM8302A A+ | 2.2 kΩ resistor to GND |
 | PAM8302A A+ | 100 nF capacitor to GND |
 | PAM8302A A− | GND |
