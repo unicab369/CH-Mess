@@ -27,7 +27,7 @@ let sortColumn = null;
 let sortDirection = 1;
 const defaultVisibleColumns = new Set([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 16]);
 const visibleColumns = new Set(defaultVisibleColumns);
-const columnWidths = [38, 82, 62, 52, 70, 62, 62, 56, 54, 54, 54, 54, 54, 54, 96, 72, 100];
+const columnWidths = [38, 82, 62, 52, 52, 62, 62, 56, 42, 42, 42, 42, 54, 54, 96, 72, 100];
 
 function parseCSV(text) {
   const rows = [];
@@ -141,7 +141,7 @@ function buildColumnPicker() {
 
 function applyColumnVisibility() {
   const widths = activeDataset === 'Price'
-    ? [38, 90, 112, 112, 90, 70, 70]
+    ? [38, 90, 102, 102, 62, 70, 94]
     : columnWidths;
   const visibleWidth = columns.reduce((total, _, index) => total + (visibleColumns.has(index) ? widths[index] : 0), 0);
   table.style.width = `${visibleWidth}px`;
