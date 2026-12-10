@@ -1,6 +1,8 @@
 #ifndef FUN_BUZZER_H
 #define FUN_BUZZER_H
 
+// TIM1 generates the PWM tone on the buzzer output pin.
+// TIM2 times pitch changes and beep pauses, then advances playback by interrupt.
 #include "ch32fun.h"
 
 // PWM buzzer output uses TIM1 channel 4, mapped to PD3 with partial remap 1.
@@ -29,9 +31,8 @@ static uint32_t fun_buzzer_sweep_duration_us;
 static uint32_t fun_buzzer_pair_pause_us;
 
 static uint16_t fun_buzzer_sweep_half_period_us(uint16_t index) {
-	uint32_t t = index;
 	return FUN_BUZZER_SWEEP_START_US +
-		((FUN_BUZZER_SWEEP_END_US - FUN_BUZZER_SWEEP_START_US) * t * t) /
+		((FUN_BUZZER_SWEEP_END_US - FUN_BUZZER_SWEEP_START_US) * index * index) /
 		(FUN_BUZZER_SWEEP_CYCLES * FUN_BUZZER_SWEEP_CYCLES);
 }
 
@@ -47,6 +48,7 @@ void buzzer_start(void) {
 	TIM1->ATRLR = period_us;  // Set the timer period, which determines the PWM pitch.
 	TIM1->CH4CVR = (period_us * FUN_BUZZER_PWM_DUTY_PERCENT) / 100u; // Set duty cycle.
 	TIM1->SWEVGR = TIM_UG; // Load the new period and duty values immediately.
+
 	TIM2->ATRLR = FUN_BUZZER_SWEEP_STEP_US - 1u; // Schedule the first pitch update.
 	TIM2->CNT = 0; // Start that interval from zero.
 	TIM2->INTFR = ~TIM_UIF; // Clear a stale update flag before playback starts.
@@ -83,7 +85,7 @@ void TIM2_IRQHandler(void) {
 			fun_buzzer_pause_chunk_us = fun_buzzer_pause_remaining_us > FUN_BUZZER_MAX_TIMER_INTERVAL_US
 				? FUN_BUZZER_MAX_TIMER_INTERVAL_US
 				: fun_buzzer_pause_remaining_us;
-			TIM2->ATRLR = fun_buzzer_pause_chunk_us - 1u;
+			TIM2->ATRLR = fun_buzzer_pause_chunk_us;
 			TIM2->CNT = 0;
 			return;
 		}
@@ -97,7 +99,7 @@ void TIM2_IRQHandler(void) {
 		TIM1->CH4CVR = (period_us * FUN_BUZZER_PWM_DUTY_PERCENT) / 100u;
 		TIM1->SWEVGR = TIM_UG;
 		TIM1->CCER |= TIM_CC4E;
-		TIM2->ATRLR = FUN_BUZZER_SWEEP_STEP_US - 1u;
+		TIM2->ATRLR = FUN_BUZZER_SWEEP_STEP_US;
 		TIM2->CNT = 0;
 		return;
 	}
@@ -118,7 +120,7 @@ void TIM2_IRQHandler(void) {
 		fun_buzzer_pause_chunk_us = fun_buzzer_pause_remaining_us > FUN_BUZZER_MAX_TIMER_INTERVAL_US
 			? FUN_BUZZER_MAX_TIMER_INTERVAL_US
 			: fun_buzzer_pause_remaining_us;
-		TIM2->ATRLR = fun_buzzer_pause_chunk_us - 1u;
+		TIM2->ATRLR = fun_buzzer_pause_chunk_us;
 		TIM2->CNT = 0;
 		return;
 	}
@@ -129,14 +131,14 @@ void TIM2_IRQHandler(void) {
 	TIM1->ATRLR = period_us; // Set the timer period for this pitch step.
 	TIM1->CH4CVR = (period_us * FUN_BUZZER_PWM_DUTY_PERCENT) / 100u;
 	TIM1->SWEVGR = TIM_UG;
-	TIM2->ATRLR = FUN_BUZZER_SWEEP_STEP_US - 1u;
+	TIM2->ATRLR = FUN_BUZZER_SWEEP_STEP_US;
 	TIM2->CNT = 0;
 }
 
 void fun_buzzer_pwm_init(void) {
 	fun_buzzer_sweep_duration_us = FUN_BUZZER_SWEEP_CYCLES * FUN_BUZZER_SWEEP_STEP_US;
-	fun_buzzer_pair_pause_us = FUN_BUZZER_PAIR_PERIOD_US -
-		(2u * fun_buzzer_sweep_duration_us) - FUN_BUZZER_PAIR_GAP_US;
+	fun_buzzer_pair_pause_us = FUN_BUZZER_PAIR_PERIOD_US - (2u * fun_buzzer_sweep_duration_us) -
+								FUN_BUZZER_PAIR_GAP_US;
 
 	RCC->APB2PCENR |= RCC_APB2Periph_TIM1 | RCC_APB2Periph_AFIO; // Enable TIM1 and AFIO.
 	RCC->APB2PRSTR |= RCC_APB2Periph_TIM1; // Reset TIM1 before configuring it.

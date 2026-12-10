@@ -1,5 +1,5 @@
 #include "ch32fun.h"
-#include "../../../Mess-libs/modules/fun_buzzer.h"
+#include "../../../../Mess-libs/modules/fun_buzzer.h"
 
 #define BUZZER_PIN PD3
 
