@@ -9,9 +9,9 @@
 
 typedef struct {
 	volatile uint8_t pulse_count;
-	uint16_t pulse_ms;
-	uint16_t pulse_spacing_ms;
-	uint16_t repeat_delay_ms;
+	volatile uint16_t pulse_ms;
+	volatile uint16_t pulse_spacing_ms;
+	volatile uint16_t repeat_delay_ms;
 	volatile uint8_t pulses_remaining;
 	volatile uint8_t led_is_on;
 } fun_led_config_t;
@@ -52,7 +52,7 @@ void TIM2_IRQHandler(void) {
 // Configure an active-high LED and start its repeating pulse pattern on TIM2.
 void fun_led_setup(uint8_t pin, fun_led_config_t *config) {
 	if (!config || !config->pulse_count || !config->pulse_ms ||
-		!config->pulse_spacing_ms || !config->repeat_delay_ms
+		!config->repeat_delay_ms
     ) return;
 
 	fun_led_pin = pin;

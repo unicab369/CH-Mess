@@ -1,5 +1,6 @@
 #include "ch32fun.h"
 #include "../../../../Mess-libs/modules/fun_led.h"
+#include <stdio.h>
 
 #define LED_PIN PD4
 // Keep each pulse-count pattern active for this long before advancing.
@@ -18,15 +19,26 @@ int main(void) {
 	funGpioInitAll();
 	// Configure PD4 and let the library's TIM2 interrupt run the pulse pattern.
 	fun_led_setup(LED_PIN, &blink);
-
-	// Keep one pulse per group for five seconds, then switch to two.
-	Delay_Ms(CYCLE_DURATION_MS);
-	blink.pulse_count = 2;
+	printf("1 pulse per group\n");
 
 	// Keep two pulses per group for another five seconds, then switch to three.
 	Delay_Ms(CYCLE_DURATION_MS);
 	blink.pulse_count = 3;
+	printf("3 pulses per group\n");
 
-	// TIM2 continues repeating three-pulse groups while main waits here.
+	// After six seconds, switch to a one-second on/off blink.
+	Delay_Ms(CYCLE_DURATION_MS);
+	blink.pulse_count = 1;
+	blink.pulse_ms = 1000;
+	blink.repeat_delay_ms = 1000;
+	printf("1 second on, 1 second off\n");
+
+	Delay_Ms(CYCLE_DURATION_MS);
+	blink.pulse_count = 1;
+	blink.pulse_ms = 100;
+	blink.repeat_delay_ms = 100;
+	printf("100 ms on, 100 ms off\n");
+
+	// TIM2 continues repeating the final pattern while main waits here.
 	for (;;) {}
 }
