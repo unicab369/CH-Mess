@@ -8,16 +8,16 @@
 #define FUN_LED_TIMER_PRESCALER (FUNCONF_SYSTEM_CORE_CLOCK / FUN_LED_TIMER_TICK_HZ - 1u)
 
 typedef struct {
+	uint8_t pin;
 	volatile uint8_t pulse_count;
 	volatile uint16_t pulse_ms;
 	volatile uint16_t pulse_spacing_ms;
 	volatile uint16_t repeat_delay_ms;
 	volatile uint8_t pulses_remaining;
 	volatile uint8_t led_is_on;
-} fun_led_config_t;
+} pulse_t;
 
-static volatile uint8_t fun_led_pin;
-static fun_led_config_t *fun_led_config;
+static pulse_t *fun_led_config;
 
 void TIM2_IRQHandler(void) __attribute__((interrupt));
 void TIM2_IRQHandler(void) {
@@ -28,14 +28,14 @@ void TIM2_IRQHandler(void) {
 
 		if (fun_led_config->led_is_on) {
 			// End the current pulse and count it; choose an inter-pulse gap or repeat delay.
-			funDigitalWrite(fun_led_pin, FUN_LOW);
+			funDigitalWrite(fun_led_config->pin, FUN_LOW);
 			fun_led_config->led_is_on = 0;
 			fun_led_config->pulses_remaining--;
 			interval_ms = fun_led_config->pulses_remaining ? fun_led_config->pulse_spacing_ms
                                                         : fun_led_config->repeat_delay_ms;
 		} else {
 			// Start the next pulse, reloading the configured count after a repeat delay.
-			funDigitalWrite(fun_led_pin, FUN_HIGH);
+			funDigitalWrite(fun_led_config->pin, FUN_HIGH);
 			fun_led_config->led_is_on = 1;
 			if (!fun_led_config->pulses_remaining)
 				fun_led_config->pulses_remaining = fun_led_config->pulse_count;
@@ -49,17 +49,16 @@ void TIM2_IRQHandler(void) {
 }
 
 // Configure an active-high LED and start its repeating pulse pattern on TIM2.
-void fun_led_setup(uint8_t pin, fun_led_config_t *config) {
+void fun_led_pulse_setup(pulse_t *config) {
 	if (!config || !config->pulse_count || !config->pulse_ms ||
 		!config->repeat_delay_ms
     ) return;
 
-	fun_led_pin = pin;
 	fun_led_config = config;
 	config->pulses_remaining = config->pulse_count;
 	config->led_is_on = 1;
-	funPinMode(pin, GPIO_CFGLR_OUT_10Mhz_PP);
-	funDigitalWrite(pin, FUN_HIGH);
+	funPinMode(config->pin, GPIO_CFGLR_OUT_10Mhz_PP);
+	funDigitalWrite(config->pin, FUN_HIGH);
 
 	RCC->APB1PCENR |= RCC_APB1Periph_TIM2; // Supply the peripheral clock to TIM2.
 	RCC->APB1PRSTR |= RCC_APB1Periph_TIM2; // Hold TIM2 in reset to clear old settings.
