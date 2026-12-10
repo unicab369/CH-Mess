@@ -18,34 +18,39 @@ typedef struct {
 } pulse_t;
 
 static pulse_t *fun_led_config;
+static void (*fun_led_callback)(void);
+
+static void fun_led_tim2_callback(void) {
+	if (!(TIM2->INTFR & TIM_UIF)) return;
+	// Clear TIM2's update flag before scheduling the next interval.
+	TIM2->INTFR = (uint16_t)~TIM_UIF;
+
+	uint32_t interval_ms;
+	if (fun_led_config->led_is_on) {
+		// End this pulse and choose the inter-pulse gap or repeat delay.
+		funDigitalWrite(fun_led_config->pin, FUN_LOW);
+		fun_led_config->led_is_on = 0;
+		fun_led_config->pulses_remaining--;
+		interval_ms = fun_led_config->pulses_remaining
+			? fun_led_config->pulse_spacing_ms
+			: fun_led_config->repeat_delay_ms;
+	} else {
+		// Start a pulse and reload the count after the repeat delay.
+		funDigitalWrite(fun_led_config->pin, FUN_HIGH);
+		fun_led_config->led_is_on = 1;
+		if (!fun_led_config->pulses_remaining)
+			fun_led_config->pulses_remaining = fun_led_config->pulse_count;
+		interval_ms = fun_led_config->pulse_ms;
+	}
+
+	// Load the selected duration and restart TIM2 from zero.
+	TIM2->ATRLR = (uint16_t)(interval_ms * (FUN_LED_TIMER_TICK_HZ / 1000u));
+	TIM2->CNT = 0;
+}
 
 void TIM2_IRQHandler(void) __attribute__((interrupt));
 void TIM2_IRQHandler(void) {
-	if (TIM2->INTFR & TIM_UIF) {
-		// Clear TIM2's update flag before scheduling the next interval.
-		TIM2->INTFR = (uint16_t)~TIM_UIF;
-		uint32_t interval_ms;
-
-		if (fun_led_config->led_is_on) {
-			// End the current pulse and count it; choose an inter-pulse gap or repeat delay.
-			funDigitalWrite(fun_led_config->pin, FUN_LOW);
-			fun_led_config->led_is_on = 0;
-			fun_led_config->pulses_remaining--;
-			interval_ms = fun_led_config->pulses_remaining ? fun_led_config->pulse_spacing_ms
-                                                        : fun_led_config->repeat_delay_ms;
-		} else {
-			// Start the next pulse, reloading the configured count after a repeat delay.
-			funDigitalWrite(fun_led_config->pin, FUN_HIGH);
-			fun_led_config->led_is_on = 1;
-			if (!fun_led_config->pulses_remaining)
-				fun_led_config->pulses_remaining = fun_led_config->pulse_count;
-			interval_ms = fun_led_config->pulse_ms;
-		}
-
-		// Load the selected duration and restart TIM2 counting from zero.
-		TIM2->ATRLR = (uint16_t)(interval_ms * (FUN_LED_TIMER_TICK_HZ / 1000u));
-		TIM2->CNT = 0;
-	}
+	if (fun_led_callback) fun_led_callback();
 }
 
 // Configure an active-high LED and start its repeating pulse pattern on TIM2.
@@ -54,11 +59,13 @@ void fun_led_pulse_setup(pulse_t *config) {
 		!config->repeat_delay_ms
     ) return;
 
+    funPinMode(config->pin, GPIO_CFGLR_OUT_10Mhz_PP);
+	funDigitalWrite(config->pin, FUN_LOW);
+
 	fun_led_config = config;
+	fun_led_callback = fun_led_tim2_callback;
 	config->pulses_remaining = config->pulse_count;
 	config->led_is_on = 1;
-	funPinMode(config->pin, GPIO_CFGLR_OUT_10Mhz_PP);
-	funDigitalWrite(config->pin, FUN_HIGH);
 
 	RCC->APB1PCENR |= RCC_APB1Periph_TIM2; // Supply the peripheral clock to TIM2.
 	RCC->APB1PRSTR |= RCC_APB1Periph_TIM2; // Hold TIM2 in reset to clear old settings.
