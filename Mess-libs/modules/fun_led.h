@@ -31,9 +31,8 @@ void TIM2_IRQHandler(void) {
 			funDigitalWrite(fun_led_pin, FUN_LOW);
 			fun_led_config->led_is_on = 0;
 			fun_led_config->pulses_remaining--;
-			interval_ms = fun_led_config->pulses_remaining
-                        ? fun_led_config->pulse_spacing_ms
-                        : fun_led_config->repeat_delay_ms;
+			interval_ms = fun_led_config->pulses_remaining ? fun_led_config->pulse_spacing_ms
+                                                        : fun_led_config->repeat_delay_ms;
 		} else {
 			// Start the next pulse, reloading the configured count after a repeat delay.
 			funDigitalWrite(fun_led_pin, FUN_HIGH);
