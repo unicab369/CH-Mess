@@ -9,6 +9,7 @@ static fade_t fade = {
 	.pin = PD4,
 	.fade_duration_ms = 1000,
 	.repeat_spacing_ms = 1000,
+	.max_brightness = 50,
 };
 
 int main(void) {

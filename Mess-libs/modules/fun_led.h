@@ -11,23 +11,24 @@
 #define FUN_LED_PWM_PERIOD_TICKS (FUNCONF_SYSTEM_CORE_CLOCK / FUN_LED_PWM_FREQUENCY_HZ)
 
 typedef struct {
-	uint8_t pin;
-	volatile uint8_t pulse_count;
-	volatile uint16_t pulse_ms;
-	volatile uint16_t pulse_spacing_ms;
-	volatile uint16_t repeat_delay_ms;
-	volatile uint8_t pulses_remaining;
-	volatile uint8_t led_is_on;
+	uint8_t pin;                          // GPIO output for the LED.
+	volatile uint8_t pulse_count;         // Number of pulses in each group.
+	volatile uint16_t pulse_ms;           // LED on-time for each pulse.
+	volatile uint16_t pulse_spacing_ms;   // Off-time between pulses in a group.
+	volatile uint16_t repeat_delay_ms;    // Off-time after the last pulse.
+	volatile uint8_t pulses_remaining;    // Runtime count of pulses left in this group.
+	volatile uint8_t led_is_on;           // Runtime LED state: nonzero when on.
 } pulse_t;
 
 typedef struct {
-	uint8_t pin;
-	volatile uint16_t fade_duration_ms;
-	uint16_t repeat_spacing_ms;
-	volatile uint8_t fade_level;
-	volatile uint8_t rising;
-	volatile uint32_t fade_tick_count;
-	volatile uint32_t pause_tick_count;
+	uint8_t pin;                          // GPIO pin with the PWM LED output.
+	volatile uint16_t fade_duration_ms;   // Time for one fade direction, up or down.
+	uint16_t repeat_spacing_ms;           // Pause at minimum brightness before fading up.
+	volatile uint8_t max_brightness;      // Peak PWM duty as a percentage from 0 to 100.
+	volatile uint8_t fade_level;          // Current gamma curve level from 0 to 100.
+	volatile uint8_t rising;              // Nonzero while brightness is increasing.
+	volatile uint32_t fade_tick_count;    // PWM periods counted toward the next fade step.
+	volatile uint32_t pause_tick_count;   // PWM periods left in the repeat pause.
 } fade_t;
 
 static pulse_t *fun_led_pulse;
@@ -87,8 +88,9 @@ static void fun_led_dimming_cb(void) {
 	}
 
 	// Apply a squared duty curve for a smoother-looking fade.
-	TIM2->CH1CVR = (FUN_LED_PWM_PERIOD_TICKS * (uint32_t)fun_led_dimming->fade_level *
+	uint32_t duty = (FUN_LED_PWM_PERIOD_TICKS * (uint32_t)fun_led_dimming->fade_level *
 		fun_led_dimming->fade_level) / (FUN_LED_FADE_LEVEL_MAX * FUN_LED_FADE_LEVEL_MAX);
+	TIM2->CH1CVR = duty * fun_led_dimming->max_brightness / 100u;
 }
 
 void TIM2_IRQHandler(void) __attribute__((interrupt));
