@@ -1,5 +1,5 @@
 TARGET_MCU := CH32V003
-TARGET := led-pwm-basic
+TARGET := led-pwm-pulse
 
 include ../../../../ch32fun/ch32fun/ch32fun.mk
 
