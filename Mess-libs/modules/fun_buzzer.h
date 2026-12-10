@@ -5,28 +5,41 @@
 // TIM2 times pitch changes and beep pauses, then advances playback by interrupt.
 #include "ch32fun.h"
 
+#ifndef MIN
+#define MIN(a, b) ((a) < (b) ? (a) : (b))
+#endif
+
 // PWM buzzer output uses TIM1 channel 4, mapped to PD3 with partial remap 1.
 #define FUN_BUZZER_PWM_PIN PD3
 
-// Sweep pitch upward from a longer PWM period to a shorter one.
+// More cycles make the sweep smoother and longer; fewer make it shorter/coarser.
 #define FUN_BUZZER_SWEEP_CYCLES 70u
+// Larger starts lower the sweep's starting pitch; smaller starts raise it.
 #define FUN_BUZZER_SWEEP_START_US 500u
+// Larger ends lower the sweep's ending pitch; smaller ends raise it.
 #define FUN_BUZZER_SWEEP_END_US 2300u
+// Larger values make each glide slower; smaller values make it faster.
 #define FUN_BUZZER_SWEEP_STEP_US 2000u
+// Larger values leave more silence between beep pairs; smaller values repeat sooner.
 #define FUN_BUZZER_PAIR_PERIOD_US 3000000u
+// Larger values lengthen the silence between the two sweeps in a pair.
 #define FUN_BUZZER_PAIR_GAP_US 250000u
+// Limits each TIM2 wait chunk; changing it affects timing granularity, not pitch.
 #define FUN_BUZZER_MAX_TIMER_INTERVAL_US 60000u
+// Higher rate raises pitch for fixed periods; keep matched to the TIM1 clock.
 #define FUN_BUZZER_PWM_TIMER_HZ 1000000u
-#define FUN_BUZZER_PWM_DUTY_PERCENT 50u
+// Higher duty generally sounds louder; lower duty sounds quieter.
+#define FUN_BUZZER_PWM_DUTY_PERCENT 10u
+// Higher rate shortens sweep and pause timing unless calculations change too.
 #define FUN_BUZZER_TIM2_TICK_HZ 1000000u
 
 static volatile uint8_t fun_buzzer_running;
 static volatile uint8_t fun_buzzer_in_pause;
 // 0 means the next sweep is the first of a pair; 1 means it is the second.
 static volatile uint8_t fun_buzzer_beeps_in_pair;
-static volatile uint16_t fun_buzzer_sweep_index;
-static volatile uint32_t fun_buzzer_pause_remaining_us;
-static volatile uint16_t fun_buzzer_pause_chunk_us;
+static volatile uint16_t sweep_idx;
+static volatile uint32_t pause_us;
+static volatile uint16_t pause_chunk_us;
 static uint32_t fun_buzzer_sweep_duration_us;
 static uint32_t fun_buzzer_pair_pause_us;
 
@@ -42,7 +55,7 @@ void buzzer_start(void) {
 	fun_buzzer_running = 1;
 	fun_buzzer_in_pause = 0;
 	fun_buzzer_beeps_in_pair = 0;
-	fun_buzzer_sweep_index = 0;
+	sweep_idx = 0;
 	uint16_t half_period_us = fun_buzzer_sweep_half_period_us(0);
 	uint16_t period_us = 2u * half_period_us;
 	TIM1->ATRLR = period_us;  // Set the timer period, which determines the PWM pitch.
@@ -79,20 +92,18 @@ void TIM2_IRQHandler(void) {
 
 	if (fun_buzzer_in_pause) {
 		// Finish the silent gap in chunks, then begin the next sweep.
-		fun_buzzer_pause_remaining_us -= fun_buzzer_pause_chunk_us;
-		if (fun_buzzer_pause_remaining_us > 0) {
+		pause_us -= pause_chunk_us;
+		if (pause_us > 0) {
 			// TIM2 is 16-bit, so split long pauses into smaller intervals.
-			fun_buzzer_pause_chunk_us = fun_buzzer_pause_remaining_us > FUN_BUZZER_MAX_TIMER_INTERVAL_US
-				? FUN_BUZZER_MAX_TIMER_INTERVAL_US
-				: fun_buzzer_pause_remaining_us;
-			TIM2->ATRLR = fun_buzzer_pause_chunk_us;
+			pause_chunk_us = MIN(pause_us, FUN_BUZZER_MAX_TIMER_INTERVAL_US);
+			TIM2->ATRLR = pause_chunk_us;
 			TIM2->CNT = 0;
 			return;
 		}
 
 		fun_buzzer_in_pause = 0;
-		fun_buzzer_pause_remaining_us = 0;
-		fun_buzzer_sweep_index = 0;
+		pause_us = 0;
+		sweep_idx = 0;
 		uint16_t half_period_us = fun_buzzer_sweep_half_period_us(0);
 		uint16_t period_us = 2u * half_period_us;
 		TIM1->ATRLR = period_us; // Set the timer period for the first sweep pitch.
@@ -104,29 +115,29 @@ void TIM2_IRQHandler(void) {
 		return;
 	}
 
-	if (fun_buzzer_sweep_index + 1u >= FUN_BUZZER_SWEEP_CYCLES) {
+	if (sweep_idx + 1u >= FUN_BUZZER_SWEEP_CYCLES) {
 		TIM1->CCER &= ~TIM_CC4E;
 		fun_buzzer_in_pause = 1;
+
 		if (fun_buzzer_beeps_in_pair == 0) {
 			// First sweep ended: wait briefly before the second one.
 			fun_buzzer_beeps_in_pair = 1;
-			fun_buzzer_pause_remaining_us = FUN_BUZZER_PAIR_GAP_US;
+			pause_us = FUN_BUZZER_PAIR_GAP_US;
 		} else {
 			// Second sweep ended: pause until the next pair boundary.
 			fun_buzzer_beeps_in_pair = 0;
-			fun_buzzer_pause_remaining_us = fun_buzzer_pair_pause_us;
+			pause_us = fun_buzzer_pair_pause_us;
 		}
+
 		// Start this silent gap in a chunk that fits TIM2's 16-bit counter.
-		fun_buzzer_pause_chunk_us = fun_buzzer_pause_remaining_us > FUN_BUZZER_MAX_TIMER_INTERVAL_US
-			? FUN_BUZZER_MAX_TIMER_INTERVAL_US
-			: fun_buzzer_pause_remaining_us;
-		TIM2->ATRLR = fun_buzzer_pause_chunk_us;
+		pause_chunk_us = MIN(pause_us, FUN_BUZZER_MAX_TIMER_INTERVAL_US);
+		TIM2->ATRLR = pause_chunk_us;
 		TIM2->CNT = 0;
 		return;
 	}
 
-	fun_buzzer_sweep_index++;
-	uint16_t half_period_us = fun_buzzer_sweep_half_period_us(fun_buzzer_sweep_index);
+	sweep_idx++;
+	uint16_t half_period_us = fun_buzzer_sweep_half_period_us(sweep_idx);
 	uint16_t period_us = 2u * half_period_us;
 	TIM1->ATRLR = period_us; // Set the timer period for this pitch step.
 	TIM1->CH4CVR = (period_us * FUN_BUZZER_PWM_DUTY_PERCENT) / 100u;
@@ -145,7 +156,7 @@ void fun_buzzer_pwm_init(void) {
 	RCC->APB2PRSTR &= ~RCC_APB2Periph_TIM1; // Release TIM1 from reset.
 	// With TIM1 partial remap 1, PD3 carries TIM1_CH4.
 	AFIO->PCFR1 = (AFIO->PCFR1 & ~AFIO_PCFR1_TIM1_REMAP) |
-		AFIO_PCFR1_TIM1_REMAP_PARTIALREMAP1;
+					AFIO_PCFR1_TIM1_REMAP_PARTIALREMAP1;
 	funPinMode(FUN_BUZZER_PWM_PIN, GPIO_CFGLR_OUT_10Mhz_AF_PP);
 
 	// Run TIM1 at approximately 1 MHz; changing its period changes the pitch.
