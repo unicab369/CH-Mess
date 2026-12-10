@@ -1,4 +1,6 @@
 #include "ch32fun.h"
+#include <stdio.h>
+#include "../../../../Mess-libs/modules/systick_irq.h"
 
 // #define IR_USE_NEC_PROTOCOL
 #define IR_USE_TIM1_PWM
@@ -15,7 +17,7 @@ static inline void PWM_OFF(void) { TIM1->CCER &= ~TIM_CC1NE; }
 
 u8 irSender_pin;
 
-_irSender_init(u8 pin) {
+u8 _irSender_init(u8 pin) {
 	irSender_pin = pin;
 
 	#ifdef IR_USE_TIM1_PWM
@@ -23,20 +25,19 @@ _irSender_init(u8 pin) {
 
 		// Enable TIM1
 		RCC->APB2PCENR |= RCC_APB2Periph_TIM1;
-			
+
 		// Reset TIM1 to init all regs
 		RCC->APB2PRSTR |= RCC_APB2Periph_TIM1;
 		RCC->APB2PRSTR &= ~RCC_APB2Periph_TIM1;
-		
+
 		// PWM settings
-		TIM1->PSC = 0x0000;			// Prescaler 
+		TIM1->PSC = 0x0000;			// Prescaler
 		TIM1->ATRLR = 1263;			// PWM period: 48Mhz/38kHz = 1263
 		TIM1->CH1CVR = 632;			// PWM duty cycle: 50% = 1263/2
 		TIM1->SWEVGR |= TIM_UG;		// Reload immediately
 
 		// CH1 Mode is output, PWM1 (CC1S = 00, OC1M = 110)
 		TIM1->CHCTLR1 |= TIM_OC1M_2 | TIM_OC1M_1;
-		
 		TIM1->BDTR |= TIM_MOE;		// Enable TIM1 outputs
 		TIM1->CTLR1 |= TIM_CEN;		// Enable TIM1
 
@@ -99,7 +100,7 @@ void _irSender_sendNEC_blocking(u8* data, u8 len) {
 		for (int i = 7; i >= 0; i--) {
 			u8 bit = (data[k] >> i) & 1;		// MSB first
 			u32 space = bit ? NEC_LOGIC_1_WIDTH_US : NEC_LOGIC_0_WIDTH_US;
-			
+
 			//! NEC protocol start with a pulse
 			//! and use the PWM's OFF state spacing for LOGICAL value
 			_IR_carrier_pulse(NEC_LOGIC_0_WIDTH_US);
@@ -127,7 +128,7 @@ void _send_Custom_Byte(u8 data) {
 		} else {
 			Delay_Us(space);
 		}
-		
+
 		state = !state;
 	}
 }
@@ -168,7 +169,7 @@ int main() {
 	systick_init();			//! REQUIRED for millis()
 	Delay_Ms(100);
 	funGpioInitAll();
-	
+
 	printf("\r\nIR Sender Basic Test\r\n");
 	u8 mode = _irSender_init(IR_SENDER_PIN);
 	printf("Mode: %s\r\n", mode ? "PWM" : "Manual GPIO");
@@ -179,16 +180,15 @@ int main() {
 		if ((millis() - moment) > 3000) {
 			u32 ref = millis();
 
-			static u8 data_out[] = { 0x00, 0xFF, 0xAA, 0x11 };
-
 			#ifdef IR_USE_NEC_PROTOCOL
-				_irSender_sendNEC_blocking(data_out, 4);	
+				static u8 data_out[] = { 0x00, 0xFF, 0xAA, 0x11 };
+				_irSender_sendNEC_blocking(data_out, 4);
 			#else
 				// _irSend_Custom_TestData();
 				_irSend_Custom_TestString();
 			#endif
 
-			printf("messages in %d ms\r\n", millis() - ref);
+			printf("messages in %lu ms\r\n", (unsigned long)(millis() - ref));
 			moment = millis();
 		}
 	}

@@ -26,6 +26,5 @@ int main(void) {
 
 	for (;;) {
 		// TIM2 handles PWM and fade timing without main-loop work.
-		__WFI();
 	}
 }
