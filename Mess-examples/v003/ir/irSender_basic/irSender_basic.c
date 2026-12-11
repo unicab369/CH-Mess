@@ -2,14 +2,12 @@
 #include <stdio.h>
 #include "../../../../Mess-libs/modules/systick_irq.h"
 
-// #define IR_USE_NEC_PROTOCOL
+#define IR_USE_NEC_PROTOCOL
 #define IR_USE_TIM1_PWM
 
 #define IR_SENDER_PIN PD0
 
 // Enable/disable PWM carrier
-static inline void PWM_ON(void)  { TIM1->CCER |=  TIM_CC1NE; }
-static inline void PWM_OFF(void) { TIM1->CCER &= ~TIM_CC1NE; }
 
 //! ####################################
 //! SETUP FUNCTION
@@ -69,11 +67,11 @@ void _IR_carrier_pulse(u32 duration_us) {
 	// the pulse has duration the same as NEC_LOGIC_0_WIDTH_US
 	#ifdef IR_USE_TIM1_PWM
 		//# Start CH1N output
-		PWM_ON();
+		TIM1->CCER |= TIM_CC1NE; // Enable the IR carrier.
 		Delay_Us(duration_us);
 
 		//# Stop CH1N output
-		PWM_OFF();
+		TIM1->CCER &= ~TIM_CC1NE; // Disable the IR carrier.
 	#else
 		u16 carrier_cycles = duration_us / (IR_CARRIER_HALF_PERIOD_US * 2);
 
@@ -150,13 +148,15 @@ void _irSend_Custom_TestData() {
 	_IR_carrier_pulse(NfS_LOGIC_0_WIDTH_US);
 }
 
+u8 data[] = "ST HELLO WOLRD 123456";
+
 void _irSend_Custom_TestString() {
 	_IR_carrier_pulse(3000);
 	Delay_Us(3000);
 
-	u8 data[] = "ST HELLO WOLRD 12345678901234567890123456890";
+	u16 data_len = sizeof(data) - 1u; // Exclude the string's terminating NUL byte.
 
-	for (int i = 0; i < sizeof(data); i++) {
+	for (u16 i = 0; i < data_len; i++) {
 		_send_Custom_Byte(data[i]);
 	}
 
@@ -173,6 +173,15 @@ int main() {
 	printf("\r\nIR Sender Basic Test\r\n");
 	u8 mode = _irSender_init(IR_SENDER_PIN);
 	printf("Mode: %s\r\n", mode ? "PWM" : "Manual GPIO");
+
+	u16 data_len = sizeof(data) - 1u; // Exclude the string's terminating NUL byte.
+
+	// Print each byte MSB-first, showing zero bits as dots, before transmitting it.
+	for (u16 i = 0; i < data_len; i++) {
+		for (int bit = 7; bit >= 0; bit--)
+			putchar((data[i] & (1u << bit)) ? '1' : '.');
+		printf("  %c\n", data[i]);
+	}
 
 	u32 moment = millis();
 

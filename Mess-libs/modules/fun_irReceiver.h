@@ -19,8 +19,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-#include "fun_base.h"
-#include "fun_crc.h"
+#include "fun_utilities.h"
 
 #define IR_RECEIVER_TIMEOUT_US 300000	// 300ms
 
@@ -79,14 +78,14 @@ void fun_irReceiver_init(IR_Receiver_t* model) {
 	funPinMode(model->pin, GPIO_CFGLR_IN_PUPD);
 	funDigitalWrite(model->pin, 1);
 
-	if (model-> LOGICAL_1_US < 250 || model->LOGICAL_0_US < 250 
+	if (model-> LOGICAL_1_US < 250 || model->LOGICAL_0_US < 250
 		|| model->START_SIGNAL_THRESHOLD_US < 500
 	) {
 		model->LOGICAL_1_US = IR_NEC_LOGICAL_1_US;
 		model->LOGICAL_0_US = IR_NEC_LOGICAL_0_US;
 		model->START_SIGNAL_THRESHOLD_US = IR_NEC_START_SIGNAL_THRESHOLD_US;
 	}
-	
+
 	//! restart states
 	model->bit_idx = 0,
 	model->prev_state = 0,
@@ -129,7 +128,7 @@ void fun_irReceiver_task(IR_Receiver_t* model) {
 
 		//# STEP 1: Filter out high thresholds
 		// NEC protocol uses the PWM's OFF state spacing for LOGICAL value
-		u8 valid_signal = (elapsed < model->START_SIGNAL_THRESHOLD_US) && 
+		u8 valid_signal = (elapsed < model->START_SIGNAL_THRESHOLD_US) &&
 						(model->LOGICAL_1_US != IR_NEC_LOGICAL_1_US || !new_state);
 
 		if (valid_signal) {

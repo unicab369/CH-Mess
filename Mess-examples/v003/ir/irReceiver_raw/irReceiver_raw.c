@@ -1,6 +1,14 @@
-#include "../../../Mess-libs/modules/fun_irReceiver.h"
+#include "../../../../Mess-libs/modules/systick_irq.h"
+#include "../../../../Mess-libs/modules/fun_irReceiver.h"
 
 #define IR_RECEIVER_PIN PD2
+// NEC sender bit timings; use these while IR_USE_NEC_PROTOCOL is enabled.
+#define IR_LOGICAL_1_US IR_NEC_LOGICAL_1_US
+#define IR_LOGICAL_0_US IR_NEC_LOGICAL_0_US
+// For the custom sender protocol, use its 550 us and 300 us bit timings instead.
+// #define IR_LOGICAL_1_US 550u
+// #define IR_LOGICAL_0_US 300u
+#define IR_START_SIGNAL_THRESHOLD_US IR_NEC_START_SIGNAL_THRESHOLD_US
 
 #define IR_RECEIVER_PULSES_LEN 400
 
@@ -27,6 +35,7 @@ void _irReceiver_processBuffer2(IR_Receiver_t *model) {
 				"", "idx", "Value", "Bit", "Delta_1", "Delta_0", "diff");
 
 		u16 word = 0x0000;
+		u8 data_bit_idx = 0;
 
 		for (u16 i = 0; i < receive_buf_idx; i++) {
 			s16 value = receive_buf[i];
@@ -35,21 +44,23 @@ void _irReceiver_processBuffer2(IR_Receiver_t *model) {
 			u16 delta_diff = ABS(delta_1 - delta_0);
 			int bit = delta_1 < delta_0;
 
-			// find how close the value is to it's 
-			const char *bitStr = bit ? "1" : ".";
+			// NEC data is encoded by the space after each mark; marks are ignored.
+			const char *bitStr = (i & 1u) ? (bit ? "1" : ".") : "-";
 			const char *maxStr = UTIL_minMax_getStr(&minMax, value);
 
 			//! print out the values
 			printf("%5s %3d | %7d | %3s | %7d | %7d | %7d \n",
 				maxStr, i, value, bitStr, delta_1, delta_0, delta_diff);
 
-			//! printout words
-			u32 bit_pos = 15 - (i & 0x0F);  	// &0x0F is %16
-			if (bit) word |= 1 << bit_pos;		// MSB first (reversed)
-
-			if (bit_pos == 0) {
-				printf("0x%04X ", word);
-				word = 0x0000;		// reset word
+			//! Assemble each word from 16 spaces, one space per NEC data bit.
+			if (i & 1u) {
+				u8 bit_pos = 15u - (data_bit_idx & 0x0Fu);
+				if (bit) word |= 1u << bit_pos;
+				data_bit_idx++;
+				if ((data_bit_idx & 0x0Fu) == 0) {
+					printf("0x%04X ", word);
+					word = 0x0000;
+				}
 			}
 
 			// separator
@@ -132,8 +143,8 @@ int main() {
 
 	IR_Receiver_t receiver = {
 		.pin = IR_RECEIVER_PIN,
-		.IR_MODE = 0				// NEC protocol
-		// .IR_MODE = 1				// NfS protocol
+		// .IR_MODE = 0				// NEC protocol
+		.IR_MODE = 1				// NfS protocol
 	};
 
 	fun_irReceiver_init(&receiver);

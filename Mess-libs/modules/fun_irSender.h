@@ -58,8 +58,6 @@ typedef struct {
 } IR_Sender_t;
 
 // Enable/disable PWM carrier
-static inline void PWM_ON(void)  { TIM1->CCER |=  TIM_CC1NE; }
-static inline void PWM_OFF(void) { TIM1->CCER &= ~TIM_CC1NE; }
 
 //! ####################################
 //! SETUP FUNCTION
@@ -70,11 +68,11 @@ u8 fun_irSender_init(IR_Sender_t *model) {
 
 	// Enable TIM1
 	RCC->APB2PCENR |= RCC_APB2Periph_TIM1;
-		
+
 	// Reset TIM1 to init all regs
 	RCC->APB2PRSTR |= RCC_APB2Periph_TIM1;
 	RCC->APB2PRSTR &= ~RCC_APB2Periph_TIM1;
-	
+
 	// PWM settings
 	TIM1->PSC = 0x0000;			// Prescaler 
 	TIM1->ATRLR = 1263;			// PWM period: 48Mhz/38kHz = 1263
@@ -83,7 +81,7 @@ u8 fun_irSender_init(IR_Sender_t *model) {
 
 	// CH1 Mode is output, PWM1 (CC1S = 00, OC1M = 110)
 	TIM1->CHCTLR1 |= TIM_OC1M_2 | TIM_OC1M_1;
-	
+
 	TIM1->BDTR |= TIM_MOE;		// Enable TIM1 outputs
 	TIM1->CTLR1 |= TIM_CEN;		// Enable TIM1
 
@@ -144,20 +142,20 @@ void fun_irSender_asyncTask(IR_Sender_t *model) {
 
 				//! NEC protocol uses the PWM's OFF state spacing for LOGICAL value
 				if (model->LOGICAL_1_US == NEC_LOGICAL_1_US) {
-					PWM_ON();
+					TIM1->CCER |= TIM_CC1NE; // Enable the IR carrier.
 					Delay_Us(model->LOGICAL_0_US);
-					PWM_OFF();
+					TIM1->CCER &= ~TIM_CC1NE; // Disable the IR carrier.
 				}
 				//! Custom protocol uses any of the PWM states for LOGICAL value
 				else {
 					if (model->logic_output == 0) {
-						PWM_ON();
+						TIM1->CCER |= TIM_CC1NE; // Enable the IR carrier.
 					} else {
-						PWM_OFF();
+						TIM1->CCER &= ~TIM_CC1NE; // Disable the IR carrier.
 					}
 					model->logic_output = !model->logic_output;
 				}
-			
+
 				//! ORDER DOES MATTER. requires new micros() bc carrier pulse is blocking
 				model->time_ref = micros();
 				// Bypass for STEP 4 - use for debugging only
@@ -170,24 +168,24 @@ void fun_irSender_asyncTask(IR_Sender_t *model) {
 			}
 			else {
 				//# STEP 4: DONE - terminating signal
-				PWM_ON();
+				TIM1->CCER |= TIM_CC1NE; // Enable the IR carrier.
 				Delay_Us(model->LOGICAL_0_US);
-				PWM_OFF();
+				TIM1->CCER &= ~TIM_CC1NE; // Disable the IR carrier.
 				model->state = IR_Idle;
 			}
 			break;
 
 		case IR_Start_Pulse:
 			//# STEP 1: Begin start_pulse
-			PWM_ON();
+			TIM1->CCER |= TIM_CC1NE; // Enable the IR carrier.
 			model->state = IR_Start_Pulse_Burst;
 			model->time_ref = micros();
 			break;
-		
+
 		case IR_Start_Pulse_Burst:
 			//# end the Start_Pulses - 9000us (for NEC)
 			if (elapsed > model->START_HI_US) {
-				PWM_OFF();
+				TIM1->CCER &= ~TIM_CC1NE; // Disable the IR carrier.
 				model->state = IR_Start_Pulse_Space;
 				model->time_ref = micros();
 			}
@@ -198,7 +196,7 @@ void fun_irSender_asyncTask(IR_Sender_t *model) {
 			if (elapsed > model->START_LO_US) {
 				model->state = IR_Data_Pulse;
 				model->time_ref = micros();
-				
+
 				model->remaining_data_bits = IR_DATA_BITs_LEN;	// reload remaining data bits
 				model->logical_spacing = 0;
 				model->buffer_idx = 0;
@@ -220,11 +218,11 @@ void _IR_carrier_pulse(u32 duration_us) {
 	// the pulse has duration the same as NEC_LOGIC_0_WIDTH_US
 	#ifdef IR_USE_TIM1_PWM
 		//# Start CH1N output
-		PWM_ON();
+		TIM1->CCER |= TIM_CC1NE; // Enable the IR carrier.
 		Delay_Us(duration_us);
 
 		//# Stop CH1N output
-		PWM_OFF();
+		TIM1->CCER &= ~TIM_CC1NE; // Disable the IR carrier.
 	#else
 		u16 carrier_cycles = duration_us / (IR_CARRIER_HALF_PERIOD_US * 2);
 
@@ -255,7 +253,7 @@ void _IR_send_custom_Byte(IR_Sender_t *model, u8 data) {
 		} else {
 			Delay_Us(space);
 		}
-		
+
 		state = !state;
 	}
 }
