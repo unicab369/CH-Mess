@@ -357,7 +357,11 @@ uint8_t ssd1306_render_wrapped_str(
 			if (break_at) chars = break_at - 1u;
 		}
 
-		ssd1306_render_str_line(str, start_page + pages_written, x, spacing);
+		// Terminate this line at the wrap point so the renderer cannot draw the next word here.
+		char line[SSD1306_STR_SIZE + 1u];
+		memcpy(line, str, chars);
+		line[chars] = '\0';
+		ssd1306_render_str_line(line, start_page + pages_written, x, spacing);
 		str += chars;
 		pages_written++;
 	}
