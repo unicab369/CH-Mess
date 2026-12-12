@@ -5,6 +5,12 @@
 #include <stdint.h>
 #include <stdio.h>
 
+#ifndef MIN
+#define MIN(a, b) ((a) < (b) ? (a) : (b))
+#endif
+#ifndef MAX
+#define MAX(a, b) ((a) > (b) ? (a) : (b))
+#endif
 
 typedef struct {
     u32 count;
@@ -13,28 +19,28 @@ typedef struct {
     u16 time_min;
 } Cycle_Info_t;
 
-void UTIL_cycleInfo_clear(Cycle_Info_t *info) {
-    info->count = 0;
-    info->limit_counter = 0;
-    info->time_max = 0;
-    info->time_min = 0xFFFF;
+void UTIL_cycleInfo_clear(Cycle_Info_t *bench) {
+    bench->count = 0;
+    bench->limit_counter = 0;
+    bench->time_max = 0;
+    bench->time_min = 0xFFFF;
 }
 
-void UTIL_cycleInfo_flush(Cycle_Info_t *info) {
+void UTIL_cycleInfo_flush(Cycle_Info_t *bench) {
     printf("Cycle count: %ld, max/min: %ld/%d us, lim_counter: %ld\n",
-            info->count, info->time_max, info->time_min, info->limit_counter);
-    UTIL_cycleInfo_clear(info);
+            bench->count, bench->time_max, bench->time_min, bench->limit_counter);
+    UTIL_cycleInfo_clear(bench);
 }
 
-void UTIL_cycleInfo_update(Cycle_Info_t *info, u32 elapsed) {
-    info->count++;
-    if (elapsed > info->time_max) info->time_max = elapsed;
-    if (elapsed < info->time_min) info->time_min = elapsed;
+void UTIL_cycleInfo_update(Cycle_Info_t *bench, u32 elapsed) {
+    bench->count++;
+    if (elapsed > bench->time_max) bench->time_max = elapsed;
+    if (elapsed < bench->time_min) bench->time_min = elapsed;
 }
 
-void UTIL_cycleInfo_updateWithLimit(Cycle_Info_t *info, u32 elapsed, u32 limit) {
-    UTIL_cycleInfo_update(info, elapsed);
-    if (elapsed < limit) info->limit_counter++;
+void UTIL_cycleInfo_updateWithLimit(Cycle_Info_t *bench, u32 elapsed, u32 limit) {
+    UTIL_cycleInfo_update(bench, elapsed);
+    if (elapsed < limit) bench->limit_counter++;
 }
 
 typedef struct {
@@ -68,4 +74,47 @@ void UTIL_DebugBuffer_addValue(Debug_Buffer_t *model, u16 value) {
     model->buf_idx++;
 }
 
+
+
+#ifndef BENCHMARK_PREFIX_WIDTH
+#define BENCHMARK_PREFIX_WIDTH 32u
+#endif
+
+typedef struct {
+    u32 start_ticks;
+    u32 total_ticks;
+    u32 min_ticks;
+    u32 max_ticks;
+    u32 count;
+} benchmark_t;
+
+void util_benchmark_begin(benchmark_t *bench) {
+    bench->start_ticks = SysTick->CNT;
+}
+
+void util_benchmark_clear(benchmark_t *bench) {
+    bench->start_ticks = 0;
+    bench->total_ticks = 0;
+    bench->min_ticks = UINT32_MAX;
+    bench->max_ticks = 0;
+    bench->count = 0;
+}
+
+void util_benchmark_update(benchmark_t *bench) {
+    u32 elapsed_ticks = SysTick->CNT - bench->start_ticks;
+    bench->total_ticks += elapsed_ticks;
+    bench->min_ticks = MIN(bench->min_ticks, elapsed_ticks);
+    bench->max_ticks = MAX(bench->max_ticks, elapsed_ticks);
+    bench->count++;
+}
+
+void util_benchmark_flush(benchmark_t *bench, const char *label) {
+    if (!bench || !bench->count) return;
+    int prefix_width = printf("%s: %lu count,", label, (unsigned long)bench->count);
+    for (int i = prefix_width; i < (int)BENCHMARK_PREFIX_WIDTH; i++) printf(" ");
+    printf(" avg | min | max ticks: %lu | %lu | %lu\r\n",
+        (unsigned long)(bench->total_ticks / bench->count),
+        (unsigned long)bench->min_ticks, (unsigned long)bench->max_ticks);
+    util_benchmark_clear(bench);
+}
 #endif

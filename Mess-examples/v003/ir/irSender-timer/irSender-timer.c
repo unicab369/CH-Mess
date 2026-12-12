@@ -2,6 +2,7 @@
 #include <stdio.h>
 #include "../../../../Mess-libs/modules/systick_irq.h"
 #include "../../../../Mess-libs/modules/fun_irSender.h"
+#include "../../../../Mess-libs/modules/fun_utilities.h"
 
 #define IR_SENDER_PIN PD0
 #define IR_TIMER_TICK_HZ 1000000u
@@ -151,39 +152,30 @@ int main(void) {
 	printf("Timer-driven IR sender test.\r\n");
 	uint32_t last_send_ms = millis();
 	uint32_t report_ms = last_send_ms;
-	uint32_t loop_count = 0;
-	uint32_t min_loop_ticks = UINT32_MAX;
-	uint32_t max_loop_ticks = 0;
-	uint32_t total_loop_ticks = 0;
+	benchmark_t loop_benchmark;
+	util_benchmark_clear(&loop_benchmark);
 
 	for (;;) {
-		u32 loop_start_ticks = SysTick->CNT;
 		uint32_t now_ms = millis();
 		uint8_t timer_idle = (timer_state == IR_TIMER_IDLE);
 		uint8_t send_due = timer_idle && (now_ms - last_send_ms) >= 4000u;
 		uint8_t report_due = timer_idle && (now_ms - report_ms) >= 1000u;
+		util_benchmark_begin(&loop_benchmark);
 
 		// Start a due frame while idle; exclude the status print from its loop timing.
 		if (send_due) {
-			loop_start_ticks = SysTick->CNT;
+			printf("\nSending NEC data with TIM2 scheduling\r\n");
+			util_benchmark_begin(&loop_benchmark); // Exclude serial print time.
 			ir_timer_send(data_out, sizeof(data_out));
 			last_send_ms = millis();
 		}
 
 		// Measure polling and send scheduling, but not serial reporting time.
-		u32 loop_ticks = SysTick->CNT - loop_start_ticks;
-		if (loop_ticks < min_loop_ticks) min_loop_ticks = loop_ticks;
-		if (loop_ticks > max_loop_ticks) max_loop_ticks = loop_ticks;
-		total_loop_ticks += loop_ticks;
-		loop_count++;
+		util_benchmark_update(&loop_benchmark);
 
 		// Report only when idle, and defer if a frame was started this iteration.
 		if (report_due && !send_due) {
-			printf("\nMain loop: %lu cycles, \tavg | min | max ticks: %lu | %lu | %lu\r\n",
-				(unsigned long)loop_count,
-				(unsigned long)(total_loop_ticks / loop_count),
-				(unsigned long)min_loop_ticks,
-				(unsigned long)max_loop_ticks);
+			util_benchmark_flush(&loop_benchmark, "Main loop");
 			printf("TIM2 updates: %lu, \t\tavg | min | max ticks: %lu | %lu | %lu\r\n",
 				(unsigned long)timer_irq_count,
 				(unsigned long)(timer_irq_count ? timer_irq_total_ticks / timer_irq_count : 0u),
@@ -195,10 +187,6 @@ int main(void) {
 			timer_irq_min_ticks = UINT32_MAX;
 			timer_irq_max_ticks = 0;
 			report_ms = millis();
-			loop_count = 0;
-			min_loop_ticks = UINT32_MAX;
-			max_loop_ticks = 0;
-			total_loop_ticks = 0;
 		}
 	}
 }
