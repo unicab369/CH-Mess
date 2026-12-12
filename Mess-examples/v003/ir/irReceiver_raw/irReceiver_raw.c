@@ -10,7 +10,7 @@
 // #define IR_LOGICAL_0_US 300u
 #define IR_START_SIGNAL_THRESHOLD_US IR_NEC_START_SIGNAL_THRESHOLD_US
 
-#define IR_RECEIVER_PULSES_LEN 400
+#define IR_RECEIVER_TIMING_BUFFER_LEN 400
 
 #ifndef ABS
 	#define ABS(x) ((x) < 0 ? -(x) : (x))
@@ -30,7 +30,7 @@ typedef struct {
 } Threshold_Buffer_t;
 
 MinMax_Info32_t minMax = {0};
-u16 receive_buf[IR_RECEIVER_PULSES_LEN];
+u16 receive_buf[IR_RECEIVER_TIMING_BUFFER_LEN];
 u16 receive_buf_idx;
 
 u32 thresholdValues[5];
@@ -47,11 +47,11 @@ void _irReceiver_processBuffer2(void) {
 		minMax.max = 0;
 		minMax.min = 0xFFFFFFFF;
 		// Print the long timings that were kept out of the main capture table.
-		printf("\nThreshold: %lu, count: %u\n",
+		printf("\nLong timings (>= %lu us), count: %u\n",
 			(unsigned long)thresholdBuf.threshold_limit, thresholdBuf.buf_idx);
-		for (u16 i = 0; i < thresholdBuf.buf_idx; i++) {
+		for (u16 i = 0; i < thresholdBuf.buf_idx; i++)
 			printf("%lu ", (unsigned long)thresholdBuf.buf[i]);
-		}
+
 		printf("\n");
 		// Clear the long-timing list for the next capture.
 		memset(thresholdBuf.buf, 0, sizeof(u32) * thresholdBuf.buf_len);
@@ -142,17 +142,15 @@ int main() {
 		//! check for state change
 		if (receiver.current_state != receiver.prev_state) {
 			u16 elapsed = moment - time_ref;
-			// Save long timings separately; shorter timings go into the main table.
-			u8 addHighThreshold = 0;
+
 			if (thresholdBuf.buf_idx + 1 < thresholdBuf.buf_len &&
-				elapsed >= thresholdBuf.threshold_limit) {
+				elapsed >= thresholdBuf.threshold_limit
+			) {
+				// Save long timings separately from the main data table.
 				thresholdBuf.buf[thresholdBuf.buf_idx] = elapsed;
 				thresholdBuf.buf_idx++;
-				addHighThreshold = 1;
-			}
-
-			//# STEP 1: Filter out high thresholds
-			if (!addHighThreshold) {
+			} else {
+				//# STEP 1: Add ordinary timings to the main capture table.
 				if (elapsed < IR_START_SIGNAL_THRESHOLD_US) {
 					if (elapsed > minMax.max) minMax.max = elapsed;
 				}
@@ -163,8 +161,8 @@ int main() {
 				receive_buf_idx++;
 
 				//! prevent overflow
-				if (receive_buf_idx >= IR_RECEIVER_PULSES_LEN) {
-					printf("Max pulses reached: %d\n", receive_buf_idx);
+				if (receive_buf_idx >= IR_RECEIVER_TIMING_BUFFER_LEN) {
+					printf("Timing buffer full: %d entries\n", receive_buf_idx);
 
 					//# STEP 3: Process Buffer when its full
 					_irReceiver_processBuffer2();
