@@ -100,7 +100,7 @@ void fun_irSender_asyncSend(IR_Sender_t *model, u8 *data, u16 len) {
 	model->BUFFER_LEN = len;
 }
 
-//* NEC TRANSMIT ASYNC. 
+//* NEC TRANSMIT ASYNC.
 //! NOTE: Only works with PWM
 void fun_irSender_asyncTask(IR_Sender_t *model) {
 	if (model->state == IR_IDLE) return;

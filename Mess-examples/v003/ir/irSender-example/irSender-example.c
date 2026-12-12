@@ -5,6 +5,9 @@
 
 #define IR_SENDER_PIN PD0
 
+# 48 ticks per microseconds at 48 Mhz
+# 48000 ticks per ms
+
 int main() {
 	SystemInit();
 	systick_init();			//! REQUIRED for millis()
@@ -32,9 +35,31 @@ int main() {
 	u8 data_out[] = { 0x00, 0xFF, 0xAA, 0x11, 0x22, 0x33, 0x44, 0x55,
 						0x66, 0x77, 0x88, 0x99, 0xAA, 0xBB, 0xCC, 0xDD };
 	u32 moment = millis();
+	u32 report_ms = moment;
+	u32 total_cycle_ticks = 0;
+	u32 max_cycle_ticks = 0;
+	u32 cycle_count = 0;
 
 	while(1) {
+		u32 cycle_start_ticks = SysTick->CNT;
 		fun_irSender_asyncTask(&irSender);
+		u32 cycle_ticks = SysTick->CNT - cycle_start_ticks;
+		total_cycle_ticks += cycle_ticks;
+		if (cycle_ticks > max_cycle_ticks) max_cycle_ticks = cycle_ticks;
+		cycle_count++;
+
+		// Report the average and longest task-call duration once per second.
+		if ((millis() - report_ms) >= 1000u) {
+			printf("Task calls: %lu, average: %lu ticks, max: %lu ticks\r\n",
+				(unsigned long)cycle_count,
+				(unsigned long)(total_cycle_ticks / cycle_count),
+				(unsigned long)max_cycle_ticks);
+			report_ms = millis();
+			total_cycle_ticks = 0;
+			max_cycle_ticks = 0;
+			cycle_count = 0;
+		}
+
 		if ((millis() - moment) <= 4000u) continue;
 		printf("\nSending NEC data\n");
 		fun_irSender_asyncSend(&irSender, data_out, sizeof(data_out));
