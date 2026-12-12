@@ -2,10 +2,7 @@
 #include <stdio.h>
 #include "../../../../Mess-libs/modules/systick_irq.h"
 
-// Enable the timer-based sender API and TIM2 interrupt from fun_irSender.h.
-#define IR_SENDER_USE_TIMER
 #include "../../../../Mess-libs/modules/fun_irSender.h"
-#include "../../../../Mess-libs/modules/fun_utilities.h"
 
 #define IR_SENDER_PIN PD0
 

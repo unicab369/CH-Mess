@@ -1,5 +1,5 @@
 TARGET_MCU := CH32V003
-TARGET := irSender-blocking
+TARGET := ir-send-blocking
 
 include ../../../../ch32fun/ch32fun/ch32fun.mk
 

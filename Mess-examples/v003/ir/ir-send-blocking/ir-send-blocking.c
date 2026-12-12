@@ -1,0 +1,152 @@
+#include "ch32fun.h"
+#include <stdio.h>
+#include "../../../../Mess-libs/modules/systick_irq.h"
+#include "../../../../Mess-libs/modules/fun_irSender.h"
+#include "../../../../Mess-libs/modules/fun_utilities.h"
+
+#define IR_SENDER_PIN PD0
+
+// At 48 MHz, one microsecond is 48 ticks and one millisecond is 48,000 ticks.
+static const u8 data_out[] = {
+	0x00, 0xFF, 0xAA, 0x11, 0x22, 0x33, 0x44, 0x55,
+	0x66, 0x77, 0x88, 0x99, 0xAA, 0xBB, 0xCC, 0xDD
+};
+static const u16 blocking_total_bits = sizeof(data_out) * 8u;
+
+typedef enum {
+	IR_LEADER_START,
+	IR_LEADER_BURST,
+	IR_LEADER_SPACE,
+	IR_DATA_PULSE,
+	IR_IDLE
+} ir_state_t;
+
+// NOTE: irSender_blocking has been tested and it was not very reliable for me
+// Seems like it takes a few cycles until the correct data is sent, tested with 16 bytes of data
+static ir_state_t blocking_state = IR_IDLE;
+static u32 blocking_time_ref;
+static u16 blocking_bit_idx;
+
+//* NEC TRANSMIT ASYNC.
+//! NOTE: Only works with PWM
+static void fun_irSender_blockingTask(void) {
+	if (blocking_state == IR_IDLE || !sender_config.leader_mark_us) return;
+	u32 elapsed = micros() - blocking_time_ref;
+
+	switch (blocking_state) {
+		case IR_DATA_PULSE:
+			//! STEP 4: send the bit
+			if (blocking_bit_idx < blocking_total_bits) {
+				u8 value = data_out[blocking_bit_idx >> 3];
+				// printf("%02X ", value);
+
+				u8 bit = (value >> (7u - (blocking_bit_idx & 7u))) & 1u;
+				blocking_bit_idx++;
+
+				//! NEC protocol uses the PWM's OFF state spacing for LOGICAL value
+				if (sender_config.logical_1_space_us == NEC_LOGICAL_1_US) {
+					TIM1->CCER |= TIM_CC1NE; // Enable the IR carrier.
+					Delay_Us(sender_config.carrier_mark_us);
+					TIM1->CCER &= ~TIM_CC1NE; // Disable the IR carrier.
+				}
+				//! Custom protocol uses any of the PWM states for LOGICAL value
+				else {
+					if (blocking_bit_idx & 1u) {
+						TIM1->CCER |= TIM_CC1NE; // Enable the IR carrier.
+					} else {
+						TIM1->CCER &= ~TIM_CC1NE; // Disable the IR carrier.
+					}
+				}
+
+				//! ORDER DOES MATTER. requires new micros() bc carrier pulse is blocking
+				blocking_time_ref = micros();
+				// Bypass for STEP 4 - use for debugging only
+				Delay_Us(bit ? sender_config.logical_1_space_us : sender_config.logical_0_space_us);
+			} else {
+				//! STEP 5: DONE - terminating signal
+				TIM1->CCER |= TIM_CC1NE; // Enable the IR carrier.
+				Delay_Us(sender_config.carrier_mark_us);
+				TIM1->CCER &= ~TIM_CC1NE; // Disable the IR carrier.
+				blocking_state = IR_IDLE;
+			}
+			break;
+
+		case IR_LEADER_START:
+			//! STEP 1: Begin the leader bust
+			TIM1->CCER |= TIM_CC1NE; // Enable the IR carrier.
+			blocking_state = IR_LEADER_BURST;
+			blocking_time_ref = micros();
+			break;
+
+		case IR_LEADER_BURST:
+			//! STEP 2: Run the leader bust - 9000us (for NEC)
+			if (elapsed > sender_config.leader_mark_us) {
+				TIM1->CCER &= ~TIM_CC1NE; // Disable the IR carrier.
+				blocking_state = IR_LEADER_SPACE;
+				blocking_time_ref = micros();
+			}
+			break;
+
+		case IR_LEADER_SPACE:
+			//! STEP 3: wait for start_pulse space - 4500us (for NEC)
+			if (elapsed > sender_config.leader_space_us) {
+				blocking_state = IR_DATA_PULSE;
+				blocking_time_ref = micros();
+			}
+			break;
+
+		case IR_IDLE:
+		default:
+			break;
+	}
+}
+
+int main() {
+	SystemInit();
+	systick_init();			//! REQUIRED for millis()
+	Delay_Ms(100);
+	funGpioInitAll();
+
+	static const ir_config_t ir_config = {
+		.leader_mark_us = NEC_LEADER_MARK_US,
+		.leader_space_us = NEC_LEADER_SPACE_US,
+		.carrier_mark_us = NEC_LOGICAL_0_US,
+		.logical_1_space_us = NEC_LOGICAL_1_US,
+		.logical_0_space_us = NEC_LOGICAL_0_US,
+		/* NfS alternative:
+		.leader_mark_us = 2500,
+		.leader_space_us = 2500,
+		.carrier_mark_us = 300,
+		.logical_1_space_us = 550,
+		.logical_0_space_us = 300,
+		*/
+	};
+
+	printf("\r\nIR Sender Test 1.\r\n");
+	fun_irSender_init(IR_SENDER_PIN, &ir_config);
+
+	u32 moment = millis();
+	u32 report_ms = moment;
+	benchmark_t task_benchmark;
+	util_benchmark_clear(&task_benchmark);
+
+	while(1) {
+		util_benchmark_begin(&task_benchmark);
+		fun_irSender_blockingTask();
+		util_benchmark_update(&task_benchmark);
+
+		// Report task-call count and tick timing once per second.
+		if ((millis() - report_ms) >= 1000u) {
+			util_benchmark_flush(&task_benchmark, "Blocking task");
+			report_ms = millis();
+		}
+
+		if ((millis() - moment) <= 4000u) continue;
+		printf("\nSending NEC data\n");
+		// Initialize the payload and state before the blocking task sends it.
+		blocking_bit_idx = 0;
+		blocking_state = IR_LEADER_START;
+		blocking_time_ref = micros();
+		moment = millis();
+	}
+}
