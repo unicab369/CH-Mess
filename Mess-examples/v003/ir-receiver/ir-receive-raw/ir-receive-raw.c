@@ -3,6 +3,7 @@
 
 #include "../../../../Mess-libs/modules/systick_irq.h"
 #include "../../../../Mess-libs/modules/fun_irReceiver.h"
+#include "../../../../Mess-libs/modules/fun_utilities.h"
 
 // Comment this out to disable SSD1306 output.
 #define IR_RECEIVER_USE_SSD1306
@@ -52,7 +53,7 @@ static u32 threshold_timings[IR_THRESHOLD_TIMING_BUFFER_LEN];
 static u16 threshold_timing_count;
 
 //* PROCESS BUFFER FUNCTION
-void _irReceiver_processBuffer2(
+void irReceiver_processCapture(
 	u16 logical_1_us, u16 logical_0_us, u32 start_threshold_us
 ) {
 	//! check for valid length
@@ -154,7 +155,7 @@ void _irReceiver_processBuffer2(
 	threshold_timing_count = 0;
 }
 
-Cycle_Info_t cycle;
+benchmark_t cycle;
 
 int main() {
 	SystemInit();
@@ -187,12 +188,13 @@ int main() {
 	};
 
 	fun_irReceiver_init(&receiver);
-	UTIL_cycleInfo_clear(&cycle);
+	util_benchmark_clear(&cycle);
 	receiver.time_ref = micros();
 	receiver.timeout_ref = receiver.time_ref;
 
 	while (1) {
 		if (receiver.pin == -1) continue;
+		util_benchmark_begin(&cycle);
 		receiver.current_state = funDigitalRead(receiver.pin);
 		u32 moment = micros();
 
@@ -222,7 +224,7 @@ int main() {
 					printf("Timing buffer full: %d entries\n", receive_buf_idx);
 
 					//! STEP 3: Process Buffer when its full
-					_irReceiver_processBuffer2(receiver.LOGICAL_1_US,
+					irReceiver_processCapture(receiver.LOGICAL_1_US,
 						receiver.LOGICAL_0_US, receiver.START_SIGNAL_THRESHOLD_US);
 					receiver.prev_state = receiver.current_state;
 					continue;
@@ -233,17 +235,17 @@ int main() {
 			receiver.timeout_ref = receiver.time_ref;
 		}
 
+		receiver.prev_state = receiver.current_state;
+		util_benchmark_update(&cycle);
+
 		//! STEP 4: Timeout handler
 		if ((micros() - receiver.timeout_ref) > IR_RECEIVER_TIMEOUT_US) {
 			receiver.timeout_ref = micros();
 
 			//! process the buffer
-			_irReceiver_processBuffer2(receiver.LOGICAL_1_US,
+			irReceiver_processCapture(receiver.LOGICAL_1_US,
 				receiver.LOGICAL_0_US, receiver.START_SIGNAL_THRESHOLD_US);
-			UTIL_cycleInfo_flush(&cycle);
+			util_benchmark_flush(&cycle, "IR receive loop");
 		}
-
-		receiver.prev_state = receiver.current_state;
-		UTIL_cycleInfo_updateWithLimit(&cycle, micros() - moment, 50);
 	}
 }
