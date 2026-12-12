@@ -86,7 +86,7 @@ void fun_irSender_init(int pin) {
 	TIM1->CCER &= ~TIM_CC1NE;
 }
 
-#ifdef FUN_IR_SENDER_USE_TIMER
+#ifdef IR_SENDER_USE_TIMER
 #include "fun_utilities.h"
 #define IR_SENDER_TIMER_TICK_HZ 1000000u
 
@@ -236,7 +236,7 @@ static inline void fun_irSender_timer_send(const u8 *data, u16 length) {
 //! ASYNC TRANSMIT FUNCTIONS
 //! ####################################
 
-void fun_irSender_asyncSend(IR_Sender_t *model, u8 *data, u16 len) {
+void fun_irSender_blockingStart(IR_Sender_t *model, u8 *data, u16 len) {
 	//! start the pulses
 	model->state = IR_LEADER_START;
 	model->time_ref = micros();
@@ -247,7 +247,7 @@ void fun_irSender_asyncSend(IR_Sender_t *model, u8 *data, u16 len) {
 
 //* NEC TRANSMIT ASYNC.
 //! NOTE: Only works with PWM
-void fun_irSender_asyncTask(IR_Sender_t *model) {
+void fun_irSender_blockingTask(IR_Sender_t *model) {
 	if (model->state == IR_IDLE) return;
 	u32 elapsed = micros() - model->time_ref;
 

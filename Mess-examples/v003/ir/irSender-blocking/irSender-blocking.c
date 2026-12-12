@@ -42,7 +42,7 @@ int main() {
 
 	while(1) {
 		u32 cycle_start_ticks = SysTick->CNT;
-		fun_irSender_asyncTask(&irSender);
+		fun_irSender_blockingTask(&irSender);
 		u32 cycle_ticks = SysTick->CNT - cycle_start_ticks;
 		total_cycle_ticks += cycle_ticks;
 		if (cycle_ticks < min_cycle_ticks) min_cycle_ticks = cycle_ticks;
@@ -65,7 +65,7 @@ int main() {
 
 		if ((millis() - moment) <= 4000u) continue;
 		printf("\nSending NEC data\n");
-		fun_irSender_asyncSend(&irSender, data_out, sizeof(data_out));
+		fun_irSender_blockingStart(&irSender, data_out, sizeof(data_out));
 		moment = millis();
 	}
 }
