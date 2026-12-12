@@ -4,14 +4,7 @@
 
 #define IR_USE_NEC_PROTOCOL
 #define IR_USE_TIM1_PWM
-
 #define IR_SENDER_PIN PD0
-
-// Enable/disable PWM carrier
-
-//! ####################################
-//! SETUP FUNCTION
-//! ####################################
 
 u8 irSender_pin;
 
@@ -46,10 +39,6 @@ u8 _irSender_init(u8 pin) {
 		return 0;
 	#endif
 }
-
-//! ####################################
-//! TRANSMIT FUNCTIONS
-//! ####################################
 
 #define NEC_LOGIC_1_WIDTH_US 1600
 #define NEC_LOGIC_0_WIDTH_US 560
@@ -87,30 +76,6 @@ void _IR_carrier_pulse(u32 duration_us) {
 	#endif
 }
 
-//* SEND NEC (BLOCKING)
-void _irSender_sendNEC_blocking(u8* data, u8 len) {
-	_IR_carrier_pulse(3000);
-	Delay_Us(3000);
-
-	// loop through the data
-	for (int k = 0; k < len; k++) {
-		// loop through the bits
-		for (int i = 7; i >= 0; i--) {
-			u8 bit = (data[k] >> i) & 1;		// MSB first
-			u32 space = bit ? NEC_LOGIC_1_WIDTH_US : NEC_LOGIC_0_WIDTH_US;
-
-			//! NEC protocol start with a pulse
-			//! and use the PWM's OFF state spacing for LOGICAL value
-			_IR_carrier_pulse(NEC_LOGIC_0_WIDTH_US);
-			Delay_Us(space);
-		}
-	}
-
-	// terminating signals
-	_IR_carrier_pulse(NEC_LOGIC_0_WIDTH_US);
-}
-
-
 void _send_Custom_Byte(u8 data) {
 	static u8 state = 0;
 
@@ -131,38 +96,7 @@ void _send_Custom_Byte(u8 data) {
 	}
 }
 
-//* SEND CUSTOM TEST (BLOCKING)
-void _irSend_Custom_TestData() {
-	_IR_carrier_pulse(3000);
-	Delay_Us(3000);
-
-	u8 data = 0x00;
-
-	// loop through the data
-	for (int i = 0; i < 300; i++) {
-		_send_Custom_Byte(data);
-		data++;
-	}
-
-	// terminating signals
-	_IR_carrier_pulse(NfS_LOGIC_0_WIDTH_US);
-}
-
 u8 data[] = "ST HELLO WOLRD 123456";
-
-void _irSend_Custom_TestString() {
-	_IR_carrier_pulse(3000);
-	Delay_Us(3000);
-
-	u16 data_len = sizeof(data) - 1u; // Exclude the string's terminating NUL byte.
-
-	for (u16 i = 0; i < data_len; i++) {
-		_send_Custom_Byte(data[i]);
-	}
-
-	// terminating signals
-	_IR_carrier_pulse(NfS_LOGIC_0_WIDTH_US);
-}
 
 int main() {
 	SystemInit();
@@ -191,10 +125,32 @@ int main() {
 
 			#ifdef IR_USE_NEC_PROTOCOL
 				static u8 data_out[] = { 0x00, 0xFF, 0xAA, 0x11 };
-				_irSender_sendNEC_blocking(data_out, 4);
+				_IR_carrier_pulse(3000);
+				Delay_Us(3000);
+
+				// Send each byte MSB first; the space duration carries each NEC bit.
+				for (u16 k = 0; k < sizeof(data_out); k++) {
+					for (int i = 7; i >= 0; i--) {
+						u8 bit = (data_out[k] >> i) & 1u;
+						u32 space = bit ? NEC_LOGIC_1_WIDTH_US : NEC_LOGIC_0_WIDTH_US;
+						_IR_carrier_pulse(NEC_LOGIC_0_WIDTH_US);
+						Delay_Us(space);
+					}
+				}
+
+				// Finish the frame with its final carrier pulse.
+				_IR_carrier_pulse(NEC_LOGIC_0_WIDTH_US);
 			#else
-				// _irSend_Custom_TestData();
-				_irSend_Custom_TestString();
+				_IR_carrier_pulse(3000);
+				Delay_Us(3000);
+
+				// Send the string bytes; omit the terminating NUL byte.
+				for (u16 i = 0; i < data_len; i++) {
+					_send_Custom_Byte(data[i]);
+				}
+
+				// End the custom test frame.
+				_IR_carrier_pulse(NfS_LOGIC_0_WIDTH_US);
 			#endif
 
 			printf("messages in %lu ms\r\n", (unsigned long)(millis() - ref));

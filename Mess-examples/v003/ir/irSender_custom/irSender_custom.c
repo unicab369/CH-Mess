@@ -11,7 +11,7 @@ int main() {
 
 	IR_Sender_t irSender = {
 		.pin = IR_SENDER_PIN,
-		
+
 		//! Default to NEC protocol
 		// .LOGICAL_1_US = 0,
 
@@ -58,7 +58,7 @@ int main() {
 					fun_irSender_asyncSend(&irSender, str_out, len);
 				}
 			}
-			
+
 			send_mode = !send_mode;
 			moment = millis();
 		}
