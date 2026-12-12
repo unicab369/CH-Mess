@@ -5,8 +5,7 @@
 
 #define IR_SENDER_PIN PD0
 
-# 48 ticks per microseconds at 48 Mhz
-# 48000 ticks per ms
+// At 48 MHz, one microsecond is 48 ticks and one millisecond is 48,000 ticks.
 
 int main() {
 	SystemInit();

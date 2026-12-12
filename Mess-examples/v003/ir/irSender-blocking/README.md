@@ -1,4 +1,4 @@
-# IR Sender example
+# Blocking IR sender example
 
 IR_MODE = 0 for NEC protocol
 test with `ir-receive-nec`
