@@ -14,6 +14,13 @@
 #define NfS_LOGIC_1_WIDTH_US 550
 #define NfS_LOGIC_0_WIDTH_US 300
 
+//* Generate a PWM carrier burst for the requested duration.
+static void fun_ir_send_pwm(u32 duration_us) {
+	TIM1->CCER |= TIM_CC1NE;
+	Delay_Us(duration_us);
+	TIM1->CCER &= ~TIM_CC1NE;
+}
+
 int main() {
 	SystemInit();
 	systick_init();			//! REQUIRED for millis()

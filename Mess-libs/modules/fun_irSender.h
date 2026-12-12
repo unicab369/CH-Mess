@@ -87,16 +87,6 @@ void fun_irSender_init(int pin) {
 	TIM1->CCER |= TIM_CC1NP;
 }
 
-//* CARRIER PULSE (BLOCKING)
-void fun_ir_send_pwm(u32 duration_us) {
-	// Enable the PWM carrier for the requested pulse duration.
-	TIM1->CCER |= TIM_CC1NE;
-	Delay_Us(duration_us);
-
-	// Disable the carrier during the following space.
-	TIM1->CCER &= ~TIM_CC1NE;
-}
-
 //! ####################################
 //! ASYNC TRANSMIT FUNCTIONS
 //! ####################################
@@ -137,7 +127,7 @@ void fun_irSender_asyncTask(IR_Sender_t *model) {
 			// }
 
 			//# STEP 3: send the bit
-			if (model->buffer_idx < model->BUFFER_LEN && 
+			if (model->buffer_idx < model->BUFFER_LEN &&
 				model->remaining_data_bits > 0
 			) {
 				u8 value = model->BUFFER[model->buffer_idx];
