@@ -1,4 +1,4 @@
-# IR Sender GPIO
+# IR Send GPIO
 
 Sends the NEC test bytes `00 FF AA 11` by toggling PD0 in software. This example
 does not configure or use PWM or a timer for the carrier.

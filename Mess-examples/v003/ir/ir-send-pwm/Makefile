@@ -1,5 +1,5 @@
 TARGET_MCU := CH32V003
-TARGET := irSender-pwm-basic
+TARGET := ir-send-pwm
 
 include ../../../../ch32fun/ch32fun/ch32fun.mk
 
