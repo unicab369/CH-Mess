@@ -21,8 +21,9 @@ static u32 threshold_timings[IR_THRESHOLD_TIMING_BUFFER_LEN];
 static u16 threshold_timing_count;
 
 //* PROCESS BUFFER FUNCTION
-void _irReceiver_processBuffer2(u16 logical_1_us, u16 logical_0_us,
-		u32 start_threshold_us) {
+void _irReceiver_processBuffer2(
+	u16 logical_1_us, u16 logical_0_us, u32 start_threshold_us
+) {
 	//! check for valid length
 	if (receive_buf_idx > 0) {
 		printf("\n\nState changes count: %d\n", receive_buf_idx);
@@ -58,6 +59,7 @@ void _irReceiver_processBuffer2(u16 logical_1_us, u16 logical_0_us,
 			int bit = delta_1 < delta_0;
 
 			// NEC data is encoded by the space after each mark; marks are ignored.
+			// Display '-' for the carrier-burst mark; '.' or '1' labels the data space.
 			const char *bitStr = (i & 1u) ? (bit ? "1" : ".") : "-";
 			const char *maxStr = (timing_us == max_timing_us) ? "(max)" :
 								(timing_us == min_timing_us) ? "(min)" : "";
