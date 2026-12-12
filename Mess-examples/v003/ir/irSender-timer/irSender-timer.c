@@ -6,7 +6,23 @@
 
 #define IR_SENDER_PIN PD0
 #define IR_TIMER_TICK_HZ 1000000u
-#define IR_CARRIER_MARK_US 560u
+
+typedef struct {
+	u16 leader_mark_us;       // Carrier burst at the start of the frame.
+	u16 leader_space_us;      // Quiet interval after the leader burst.
+	u16 carrier_mark_us;      // Carrier burst before each data bit.
+	u16 logical_1_space_us;   // Quiet interval representing a data bit 1.
+	u16 logical_0_space_us;   // Quiet interval representing a data bit 0.
+} ir_timer_config_t;
+
+// Change these values to configure the timing pattern sent by this example.
+static const ir_timer_config_t ir_config = {
+	.leader_mark_us = NEC_LEADER_MARK_US,
+	.leader_space_us = NEC_LEADER_SPACE_US,
+	.carrier_mark_us = 560u,
+	.logical_1_space_us = NEC_LOGICAL_1_US,
+	.logical_0_space_us = NEC_LOGICAL_0_US,
+};
 
 // Each state is one timed part of the NEC frame; TIM2 advances between states.
 typedef enum {
@@ -32,7 +48,7 @@ static const u8 data_out[] = {
 };
 
 // Set the next frame state and load its duration into TIM2 (one tick per microsecond).
-static inline void ir_timer_schedule_state(u16 duration_us, ir_timer_state_t next_state) {
+static void ir_timer_schedule_state(u16 duration_us, ir_timer_state_t next_state) {
 	timer_state = next_state;
 	TIM2->ATRLR = duration_us; // No -1: interval is one 1 us timer tick longer.
 	TIM2->CNT = 0;
@@ -50,14 +66,14 @@ void TIM2_IRQHandler(void) {
 		case IR_TIMER_LEADER_MARK:
 			// Turn off the carrier for the leader space.
 			TIM1->CCER &= ~TIM_CC1NE;
-			ir_timer_schedule_state(NEC_LEADER_SPACE_US, IR_TIMER_LEADER_SPACE);
+			ir_timer_schedule_state(ir_config.leader_space_us, IR_TIMER_LEADER_SPACE);
 			break;
 
 		case IR_TIMER_LEADER_SPACE:
 			// NEC sends each byte most-significant bit first.
 			// Start the carrier for the first data mark.
 			TIM1->CCER |= TIM_CC1NE;
-			ir_timer_schedule_state(IR_CARRIER_MARK_US, IR_TIMER_DATA_MARK);
+			ir_timer_schedule_state(ir_config.carrier_mark_us, IR_TIMER_DATA_MARK);
 			break;
 
 		case IR_TIMER_DATA_MARK: {
@@ -66,7 +82,7 @@ void TIM2_IRQHandler(void) {
 			// Select the current byte and its MSB-first bit from the payload.
 			u8 byte = timer_data[timer_bit_index >> 3];
 			u8 bit = (byte >> (7u - (timer_bit_index & 7u))) & 1u;
-			u16 space_us = bit ? NEC_LOGICAL_1_US : NEC_LOGICAL_0_US;
+			u16 space_us = bit ? ir_config.logical_1_space_us : ir_config.logical_0_space_us;
 			ir_timer_schedule_state(space_us, IR_TIMER_DATA_SPACE);
 			break;
 		}
@@ -77,7 +93,7 @@ void TIM2_IRQHandler(void) {
 			ir_timer_state_t next_state = (timer_bit_index < timer_total_bits)
 										? IR_TIMER_DATA_MARK : IR_TIMER_FINAL_MARK;
 			TIM1->CCER |= TIM_CC1NE;
-			ir_timer_schedule_state(IR_CARRIER_MARK_US, next_state);
+			ir_timer_schedule_state(ir_config.carrier_mark_us, next_state);
 			break;
 
 		case IR_TIMER_FINAL_MARK:
@@ -108,7 +124,7 @@ static void ir_timer_setup(void) {
 
 	// Divide the peripheral clock to one tick per microsecond.
 	TIM2->PSC = (FUNCONF_SYSTEM_CORE_CLOCK / IR_TIMER_TICK_HZ) - 1u;
-	TIM2->ATRLR = IR_CARRIER_MARK_US - 1u;
+	TIM2->ATRLR = ir_config.carrier_mark_us - 1u;
 	// Interrupt on each update; the handler chooses the next NEC interval.
 	TIM2->DMAINTENR = TIM_UIE;
 	TIM2->SWEVGR = TIM_UG;
@@ -127,7 +143,7 @@ static void ir_timer_send(const u8 *data, u16 length) {
 	timer_bit_index = 0;
 	// Begin the leader mark by enabling TIM1's carrier output.
 	TIM1->CCER |= TIM_CC1NE;
-	ir_timer_schedule_state(NEC_LEADER_MARK_US, IR_TIMER_LEADER_MARK);
+	ir_timer_schedule_state(ir_config.leader_mark_us, IR_TIMER_LEADER_MARK);
 	// Start TIM2 after its first interval and state are ready.
 	TIM2->CTLR1 |= TIM_CEN;
 }
@@ -136,11 +152,10 @@ int main(void) {
 	SystemInit();
 	systick_init();
 	funGpioInitAll();
+
 	util_benchmark_clear(&timer_irq_benchmark);
 	// TIM1 creates the carrier; TIM2 controls when that carrier is enabled.
 	fun_irSender_init(IR_SENDER_PIN);
-	// Start with the IR carrier disabled until a frame begins.
-	TIM1->CCER &= ~TIM_CC1NE;
 	ir_timer_setup();
 
 	printf("Timer-driven IR sender test.\r\n");
@@ -164,7 +179,7 @@ int main(void) {
 			last_send_ms = millis();
 		}
 
-		// Measure polling and send scheduling, but not serial reporting time.
+		// Measure polling and send scheduling
 		util_benchmark_update(&loop_benchmark);
 
 		// Report only when idle, and defer if a frame was started this iteration.

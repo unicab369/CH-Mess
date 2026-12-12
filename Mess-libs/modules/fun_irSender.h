@@ -66,7 +66,6 @@ void fun_irSender_init(int pin) {
 
 	// Enable TIM1
 	RCC->APB2PCENR |= RCC_APB2Periph_TIM1;
-
 	// Reset TIM1 to init all regs
 	RCC->APB2PRSTR |= RCC_APB2Periph_TIM1;
 	RCC->APB2PRSTR &= ~RCC_APB2Periph_TIM1;
@@ -79,12 +78,12 @@ void fun_irSender_init(int pin) {
 
 	// CH1 Mode is output, PWM1 (CC1S = 00, OC1M = 110)
 	TIM1->CHCTLR1 |= TIM_OC1M_2 | TIM_OC1M_1;
-
 	TIM1->BDTR |= TIM_MOE;		// Enable TIM1 outputs
 	TIM1->CTLR1 |= TIM_CEN;		// Enable TIM1
-
 	// Set complementary channel polarity for the IR output.
 	TIM1->CCER |= TIM_CC1NP;
+	// Keep the carrier off until a mark is explicitly requested.
+	TIM1->CCER &= ~TIM_CC1NE;
 }
 
 //! ####################################
@@ -108,15 +107,6 @@ void fun_irSender_asyncTask(IR_Sender_t *model) {
 
 	switch (model->state) {
 		case IR_DATA_PULSE:
-			// //# STEP 4: Handle spacing - iffy because of timing
-			// if (model->logical_spacing > 0) {
-			// 	if (elapsed > model->logical_spacing) {
-			// 		model->logical_spacing = 0;
-			// 		model->time_ref = micros();
-			// 	}
-			// 	break;
-			// }
-
 			//! STEP 4: send the bit
 			if (model->buffer_idx < model->BUFFER_LEN &&
 				model->remaining_data_bits > 0
