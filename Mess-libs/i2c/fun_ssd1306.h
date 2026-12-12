@@ -198,6 +198,19 @@ uint8_t frame_buffer[SSD1306_H / 8][SSD1306_W] = { 0 };
 #ifndef SSD1306_STR_SIZE
     #define SSD1306_STR_SIZE 25
 #endif
+#define SSD1306_GLYPH_WIDTH 5u
+#define HEX_WORD_LEN 4u
+
+static const char HEX_DIGITS[] = "0123456789ABCDEF";
+
+// Write a 16-bit word as four uppercase hex digits; the caller adds the terminator.
+static inline void ssd1306_word_to_hex(uint16_t word, char *hex_out) {
+	if (!hex_out) return;
+	hex_out[0] = HEX_DIGITS[(word >> 12) & 0x0Fu];
+	hex_out[1] = HEX_DIGITS[(word >> 8) & 0x0Fu];
+	hex_out[2] = HEX_DIGITS[(word >> 4) & 0x0Fu];
+	hex_out[3] = HEX_DIGITS[word & 0x0Fu];
+}
 
 const uint8_t SIN_LUT[] = {
     0, 4, 9, 13, 18, 22, 27, 31, 36, 40, 44, 49, 53, 58, 62, 66,
@@ -302,10 +315,8 @@ void ssd1306_render_pixel(uint8_t x, uint8_t y) {
 void ssd1306_render_str_line(
 	const char *str, uint8_t page, uint8_t x, uint8_t spacing
 ) {
-	if (page >= SSD1306_PAGES) return;
-
 	for (uint16_t i = 0; i < SSD1306_STR_SIZE; ++i) {
-		uint16_t char_x = (uint16_t)x + i * (5u + spacing);
+		uint16_t char_x = (uint16_t)x + i * (SSD1306_GLYPH_WIDTH + spacing);
 		if (char_x >= SSD1306_W) break;
 		uint8_t char_index = 0;
 
@@ -313,9 +324,45 @@ void ssd1306_render_str_line(
 			uint8_t c = (uint8_t)*str++;
 			if (c >= 32 && c <= 126) char_index = c - 32;
 		}
-		uint8_t width = SSD1306_W - char_x < 5u ? SSD1306_W - char_x : 5u;
+		// Clip the glyph at the screen's right edge.
+		uint8_t width = MIN(SSD1306_W - char_x, SSD1306_GLYPH_WIDTH);
 		memcpy(&frame_buffer[page][char_x], FONT_7x5[char_index], width);
 	}
+}
+
+// Continue a string on successive pages; wrap at spaces when wrap_at_space is nonzero.
+// Return the number of framebuffer pages written.
+uint8_t ssd1306_render_wrapped_str(
+	const char *str, uint8_t start_page, uint8_t x, uint8_t spacing,
+	uint8_t wrap_at_space
+) {
+	if (!str || !*str || start_page >= SSD1306_PAGES || x >= SSD1306_W) return 0;
+
+	uint16_t char_step = SSD1306_GLYPH_WIDTH + spacing;
+	uint16_t chars_per_page = (SSD1306_W - x + char_step - 1u) / char_step;
+	chars_per_page = MIN(chars_per_page, SSD1306_STR_SIZE);
+	uint8_t pages_written = 0;
+
+	while (*str && start_page + pages_written < SSD1306_PAGES) {
+		// Skip spaces moved to the beginning of a line by word wrapping.
+		if (wrap_at_space) while (*str == ' ') str++;
+		if (!*str) break;
+		uint16_t chars = 0;
+		while (chars < chars_per_page && str[chars]) chars++;
+
+		if (wrap_at_space && str[chars]) {
+			// Prefer the last space on the line; split words longer than a line.
+			uint16_t break_at = chars;
+			while (break_at && str[break_at - 1u] != ' ') break_at--;
+			if (break_at) chars = break_at - 1u;
+		}
+
+		ssd1306_render_str_line(str, start_page + pages_written, x, spacing);
+		str += chars;
+		pages_written++;
+	}
+
+	return pages_written;
 }
 
 // SSD1306 8x8 build flash: ssd1306_drawstr 2816 bytes.

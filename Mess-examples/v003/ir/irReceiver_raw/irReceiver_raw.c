@@ -1,3 +1,6 @@
+// IR debugging example only: storing raw timings uses substantial RAM.
+// It is not intended as a normal application IR receive function.
+
 #include "../../../../Mess-libs/modules/systick_irq.h"
 #include "../../../../Mess-libs/modules/fun_irReceiver.h"
 
@@ -24,8 +27,15 @@ uint8_t SSD1306_DATA(uint8_t *data, int length) {
 
 #define IR_RECEIVER_PIN PD2
 
-#define IR_RECEIVER_TIMING_BUFFER_LEN 400
+#define IR_RECEIVER_TIMING_BUFFER_LEN 260
 #define IR_THRESHOLD_TIMING_BUFFER_LEN 5u
+#define IR_HEX_WORD_TEXT_WIDTH 5u // Four hex digits and one separating space.
+#define IR_RECEIVED_HEX_MAX_CHARS 100u
+
+#ifdef IR_RECEIVER_USE_SSD1306
+// Keep the display text in static RAM instead of using more stack during capture processing.
+static char received_hex[IR_RECEIVED_HEX_MAX_CHARS + 1u];
+#endif
 
 #ifndef ABS
 	#define ABS(x) ((x) < 0 ? -(x) : (x))
@@ -73,10 +83,12 @@ void _irReceiver_processBuffer2(
 		u8 data_bit_idx = 0;
 
 		#ifdef IR_RECEIVER_USE_SSD1306
-		// Start the capture display with a title; hex words use the following pages.
+		// Collect decoded words for wrapping across the display pages.
+		received_hex[0] = '\0';
+		uint16_t hex_length = 0;
 		memset(frame_buffer, 0, sizeof(frame_buffer));
+		ssd1306_displayPages(0, SSD1306_MAX_PAGE_IDX);
 		ssd1306_render_str_line("Received hex:", 0, 0, 1);
-		uint8_t display_page = 1;
 		#endif
 
 		for (u16 i = 0; i < receive_buf_idx; i++) {
@@ -103,11 +115,14 @@ void _irReceiver_processBuffer2(
 				data_bit_idx++;
 				if ((data_bit_idx & 0x0Fu) == 0) {
 					#ifdef IR_RECEIVER_USE_SSD1306
-					if (display_page < SSD1306_PAGES) {
-						char hex_line[8];
-						snprintf(hex_line, sizeof(hex_line), "0x%04X", word);
-						ssd1306_render_str_line(hex_line, display_page, 0, 1);
-						display_page++;
+					// Keep complete words only, leaving room for the string terminator.
+					if (hex_length + IR_HEX_WORD_TEXT_WIDTH <= IR_RECEIVED_HEX_MAX_CHARS) {
+						if (hex_length) received_hex[hex_length++] = ' ';
+						ssd1306_word_to_hex(word, received_hex + hex_length);
+						hex_length += HEX_WORD_LEN;
+					}
+					if (hex_length <= IR_RECEIVED_HEX_MAX_CHARS) {
+						received_hex[hex_length] = '\0';
 					}
 					#endif
 
@@ -122,6 +137,8 @@ void _irReceiver_processBuffer2(
 
 		printf("\r\n");
 		#ifdef IR_RECEIVER_USE_SSD1306
+		// Wrap at spaces only when the decoded text exceeds a page's width.
+		ssd1306_render_wrapped_str(received_hex, 1, 0, 1, 1);
 		ssd1306_displayPages(0, SSD1306_MAX_PAGE_IDX);
 		#endif
 	}
