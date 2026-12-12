@@ -22,6 +22,10 @@ static volatile ir_timer_state_t timer_state = IR_TIMER_IDLE;
 static const u8 * volatile timer_data;
 static volatile u16 timer_total_bits;
 static volatile u16 timer_bit_index;
+static volatile u32 timer_irq_count;
+static volatile u32 timer_irq_total_ticks;
+static volatile u32 timer_irq_min_ticks = UINT32_MAX;
+static volatile u32 timer_irq_max_ticks;
 
 // Test payload sent repeatedly so it can be checked with an IR receiver.
 static const u8 data_out[] = {
@@ -40,6 +44,7 @@ static inline void ir_timer_schedule_state(u16 duration_us, ir_timer_state_t nex
 void TIM2_IRQHandler(void) __attribute__((interrupt));
 void TIM2_IRQHandler(void) {
 	if (!(TIM2->INTFR & TIM_UIF)) return;
+	u32 irq_start_ticks = SysTick->CNT;
 	// Clear the update flag before scheduling the following frame interval.
 	TIM2->INTFR = (uint16_t)~TIM_UIF;
 
@@ -92,6 +97,13 @@ void TIM2_IRQHandler(void) {
 			timer_state = IR_TIMER_IDLE;
 			break;
 	}
+
+	// Measure the handler body in core clock ticks.
+	u32 irq_ticks = SysTick->CNT - irq_start_ticks;
+	timer_irq_count++;
+	timer_irq_total_ticks += irq_ticks;
+	if (irq_ticks < timer_irq_min_ticks) timer_irq_min_ticks = irq_ticks;
+	if (irq_ticks > timer_irq_max_ticks) timer_irq_max_ticks = irq_ticks;
 }
 
 static void ir_timer_setup(void) {
@@ -138,14 +150,55 @@ int main(void) {
 
 	printf("Timer-driven IR sender test.\r\n");
 	uint32_t last_send_ms = millis();
+	uint32_t report_ms = last_send_ms;
+	uint32_t loop_count = 0;
+	uint32_t min_loop_ticks = UINT32_MAX;
+	uint32_t max_loop_ticks = 0;
+	uint32_t total_loop_ticks = 0;
 
 	for (;;) {
-		// The main loop remains available while TIM2's ISR sends the frame.
-		if ((millis() - last_send_ms) < 4000u) continue;
-		if (timer_state != IR_TIMER_IDLE) continue;
+		u32 loop_start_ticks = SysTick->CNT;
+		uint32_t now_ms = millis();
+		uint8_t timer_idle = (timer_state == IR_TIMER_IDLE);
+		uint8_t send_due = timer_idle && (now_ms - last_send_ms) >= 4000u;
+		uint8_t report_due = timer_idle && (now_ms - report_ms) >= 1000u;
 
-		printf("Sending NEC data with TIM2 scheduling\r\n");
-		ir_timer_send(data_out, sizeof(data_out));
-		last_send_ms = millis();
+		// Start a due frame while idle; exclude the status print from its loop timing.
+		if (send_due) {
+			loop_start_ticks = SysTick->CNT;
+			ir_timer_send(data_out, sizeof(data_out));
+			last_send_ms = millis();
+		}
+
+		// Measure polling and send scheduling, but not serial reporting time.
+		u32 loop_ticks = SysTick->CNT - loop_start_ticks;
+		if (loop_ticks < min_loop_ticks) min_loop_ticks = loop_ticks;
+		if (loop_ticks > max_loop_ticks) max_loop_ticks = loop_ticks;
+		total_loop_ticks += loop_ticks;
+		loop_count++;
+
+		// Report only when idle, and defer if a frame was started this iteration.
+		if (report_due && !send_due) {
+			printf("\nMain loop: %lu cycles, \tavg | min | max ticks: %lu | %lu | %lu\r\n",
+				(unsigned long)loop_count,
+				(unsigned long)(total_loop_ticks / loop_count),
+				(unsigned long)min_loop_ticks,
+				(unsigned long)max_loop_ticks);
+			printf("TIM2 updates: %lu, \t\tavg | min | max ticks: %lu | %lu | %lu\r\n",
+				(unsigned long)timer_irq_count,
+				(unsigned long)(timer_irq_count ? timer_irq_total_ticks / timer_irq_count : 0u),
+				(unsigned long)(timer_irq_count ? timer_irq_min_ticks : 0u),
+				(unsigned long)timer_irq_max_ticks);
+
+			timer_irq_count = 0;
+			timer_irq_total_ticks = 0;
+			timer_irq_min_ticks = UINT32_MAX;
+			timer_irq_max_ticks = 0;
+			report_ms = millis();
+			loop_count = 0;
+			min_loop_ticks = UINT32_MAX;
+			max_loop_ticks = 0;
+			total_loop_ticks = 0;
+		}
 	}
 }
