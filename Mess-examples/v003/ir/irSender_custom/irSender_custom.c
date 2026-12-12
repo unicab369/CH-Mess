@@ -1,3 +1,6 @@
+#include "ch32fun.h"
+#include <stdio.h>
+#include "../../../Mess-libs/modules/systick_irq.h"
 #include "../../../Mess-libs/modules/fun_irSender.h"
 
 #define IR_SENDER_PIN PD0
@@ -10,8 +13,6 @@ int main() {
 
 
 	IR_Sender_t irSender = {
-		.pin = IR_SENDER_PIN,
-
 		//! Default to NEC protocol
 		// .LOGICAL_1_US = 0,
 
@@ -23,7 +24,7 @@ int main() {
 	};
 
 	printf("\r\nIR Sender Test 1.\r\n");
-	u8 mode = fun_irSender_init(&irSender);
+	fun_irSender_init(IR_SENDER_PIN);
 
 	u8 send_mode = 0;
 	u8 data_out[] = { 0x00, 0xFF, 0xAA, 0x11, 0x22, 0x33, 0x44, 0x55,

@@ -20,8 +20,7 @@
 // SOFTWARE.
 
 
-#include "fun_base.h"
-#include "fun_crc.h"
+#include "ch32fun.h"
 
 // #define IR_SENDER_DEBUGLOG 0
 
@@ -40,7 +39,6 @@ typedef enum {
 } IRSender_State_t;
 
 typedef struct {
-	int pin;					// gpio pin
 	int state;					// current state
 	int logic_output;			// logic output for custom protocol
 	u32 time_ref;
@@ -63,8 +61,8 @@ typedef struct {
 //! SETUP FUNCTION
 //! ####################################
 
-u8 fun_irSender_init(IR_Sender_t *model) {
-	funPinMode(model->pin, GPIO_Speed_10MHz | GPIO_CNF_OUT_PP_AF);
+void fun_irSender_init(int pin) {
+	funPinMode(pin, GPIO_Speed_10MHz | GPIO_CNF_OUT_PP_AF);
 
 	// Enable TIM1
 	RCC->APB2PCENR |= RCC_APB2Periph_TIM1;
@@ -85,8 +83,18 @@ u8 fun_irSender_init(IR_Sender_t *model) {
 	TIM1->BDTR |= TIM_MOE;		// Enable TIM1 outputs
 	TIM1->CTLR1 |= TIM_CEN;		// Enable TIM1
 
+	// Set complementary channel polarity for the IR output.
 	TIM1->CCER |= TIM_CC1NP;
-	return 1;
+}
+
+//* CARRIER PULSE (BLOCKING)
+void fun_ir_send_pwm(u32 duration_us) {
+	// Enable the PWM carrier for the requested pulse duration.
+	TIM1->CCER |= TIM_CC1NE;
+	Delay_Us(duration_us);
+
+	// Disable the carrier during the following space.
+	TIM1->CCER &= ~TIM_CC1NE;
 }
 
 //! ####################################
@@ -204,68 +212,4 @@ void fun_irSender_asyncTask(IR_Sender_t *model) {
 			}
 			break;
 	}
-}
-
-
-//! ####################################
-//! BLOCKING TRANSMIT FUNCTIONS
-//! ####################################
-
-#define IR_USE_TIM1_PWM
-
-//* CARRIER PULSE (BLOCKING)
-void _IR_carrier_pulse(u32 duration_us) {
-	// the pulse has duration the same as NEC_LOGIC_0_WIDTH_US
-	#ifdef IR_USE_TIM1_PWM
-		//# Start CH1N output
-		TIM1->CCER |= TIM_CC1NE; // Enable the IR carrier.
-		Delay_Us(duration_us);
-
-		//# Stop CH1N output
-		TIM1->CCER &= ~TIM_CC1NE; // Disable the IR carrier.
-	#else
-		u16 carrier_cycles = duration_us / (IR_CARRIER_HALF_PERIOD_US * 2);
-
-		for(u32 i = 0; i < carrier_cycles; i++) {
-			funDigitalWrite(irSender_pin, 1);  	// Set high
-			Delay_Us( IR_CARRIER_HALF_PERIOD_US );
-			funDigitalWrite(irSender_pin, 0);   // Set low
-			Delay_Us( IR_CARRIER_HALF_PERIOD_US );
-		}
-
-		// Ensure pin is low during space
-		funDigitalWrite(irSender_pin, 0);
-	#endif
-}
-
-void _IR_send_custom_Byte(IR_Sender_t *model, u8 data) {
-	static u8 state = 0;
-
-	// loop through the bits
-	for (int i = 7; i >= 0; i--)  {
-		u8 bit = (data >> i) & 1;        // MSB first
-		u32 space = bit ? model->LOGICAL_1_US : model->LOGICAL_0_US;
-
-		//! Custom protocol does not need a signal pulse
-		//! it uses any of the GPIO states spacing LOGICAL value
-		if (state == 0) {
-			_IR_carrier_pulse(space);
-		} else {
-			Delay_Us(space);
-		}
-
-		state = !state;
-	}
-}
-
-void fun_irSender_blockingTask(IR_Sender_t *model, u8 *data, u16 len) {
-	_IR_carrier_pulse(1600);
-	Delay_Us(1600);
-
-	for (int i = 0; i < len; i++) {
-		_IR_send_custom_Byte(model, data[i]);
-	}
-
-	// terminating signals
-	_IR_carrier_pulse(model->LOGICAL_0_US);
 }
