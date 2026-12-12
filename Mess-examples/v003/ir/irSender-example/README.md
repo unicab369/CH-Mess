@@ -1,7 +1,7 @@
 # IR Sender example
 
 IR_MODE = 0 for NEC protocol
-test with `irReceiver_NEC`
+test with `ir-receive-nec`
 test with `irReceiver_raw`      IR_MODE = 0
 test with `irReceiver_custom`   IR_MODE = 0
 
