@@ -88,30 +88,31 @@ typedef struct {
     u32 count;
 } benchmark_t;
 
-void util_benchmark_begin(benchmark_t *bench) {
+static inline void util_benchmark_begin(volatile benchmark_t *bench) {
     bench->start_ticks = SysTick->CNT;
 }
 
-void util_benchmark_clear(benchmark_t *bench) {
+static inline void util_benchmark_clear(volatile benchmark_t *bench) {
     bench->start_ticks = 0;
-    bench->total_ticks = 0;
     bench->min_ticks = UINT32_MAX;
     bench->max_ticks = 0;
+    bench->total_ticks = 0;
     bench->count = 0;
 }
 
-void util_benchmark_update(benchmark_t *bench) {
+static inline void util_benchmark_update(volatile benchmark_t *bench) {
     u32 elapsed_ticks = SysTick->CNT - bench->start_ticks;
-    bench->total_ticks += elapsed_ticks;
     bench->min_ticks = MIN(bench->min_ticks, elapsed_ticks);
     bench->max_ticks = MAX(bench->max_ticks, elapsed_ticks);
+    bench->total_ticks += elapsed_ticks;
     bench->count++;
 }
 
-void util_benchmark_flush(benchmark_t *bench, const char *label) {
+static inline void util_benchmark_flush(volatile benchmark_t *bench, const char *label) {
     if (!bench || !bench->count) return;
     int prefix_width = printf("%s: %lu count,", label, (unsigned long)bench->count);
     for (int i = prefix_width; i < (int)BENCHMARK_PREFIX_WIDTH; i++) printf(" ");
+
     printf(" avg | min | max ticks: %lu | %lu | %lu\r\n",
         (unsigned long)(bench->total_ticks / bench->count),
         (unsigned long)bench->min_ticks, (unsigned long)bench->max_ticks);

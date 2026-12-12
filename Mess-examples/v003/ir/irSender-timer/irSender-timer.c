@@ -23,10 +23,7 @@ static volatile ir_timer_state_t timer_state = IR_TIMER_IDLE;
 static const u8 * volatile timer_data;
 static volatile u16 timer_total_bits;
 static volatile u16 timer_bit_index;
-static volatile u32 timer_irq_count;
-static volatile u32 timer_irq_total_ticks;
-static volatile u32 timer_irq_min_ticks = UINT32_MAX;
-static volatile u32 timer_irq_max_ticks;
+static volatile benchmark_t timer_irq_benchmark;
 
 // Test payload sent repeatedly so it can be checked with an IR receiver.
 static const u8 data_out[] = {
@@ -45,7 +42,7 @@ static inline void ir_timer_schedule_state(u16 duration_us, ir_timer_state_t nex
 void TIM2_IRQHandler(void) __attribute__((interrupt));
 void TIM2_IRQHandler(void) {
 	if (!(TIM2->INTFR & TIM_UIF)) return;
-	u32 irq_start_ticks = SysTick->CNT;
+	util_benchmark_begin(&timer_irq_benchmark);
 	// Clear the update flag before scheduling the following frame interval.
 	TIM2->INTFR = (uint16_t)~TIM_UIF;
 
@@ -99,12 +96,8 @@ void TIM2_IRQHandler(void) {
 			break;
 	}
 
-	// Measure the handler body in core clock ticks.
-	u32 irq_ticks = SysTick->CNT - irq_start_ticks;
-	timer_irq_count++;
-	timer_irq_total_ticks += irq_ticks;
-	if (irq_ticks < timer_irq_min_ticks) timer_irq_min_ticks = irq_ticks;
-	if (irq_ticks > timer_irq_max_ticks) timer_irq_max_ticks = irq_ticks;
+	// Record this timer interrupt's elapsed core ticks.
+	util_benchmark_update(&timer_irq_benchmark);
 }
 
 static void ir_timer_setup(void) {
@@ -143,6 +136,7 @@ int main(void) {
 	SystemInit();
 	systick_init();
 	funGpioInitAll();
+	util_benchmark_clear(&timer_irq_benchmark);
 	// TIM1 creates the carrier; TIM2 controls when that carrier is enabled.
 	fun_irSender_init(IR_SENDER_PIN);
 	// Start with the IR carrier disabled until a frame begins.
@@ -176,16 +170,7 @@ int main(void) {
 		// Report only when idle, and defer if a frame was started this iteration.
 		if (report_due && !send_due) {
 			util_benchmark_flush(&loop_benchmark, "Main loop");
-			printf("TIM2 updates: %lu, \t\tavg | min | max ticks: %lu | %lu | %lu\r\n",
-				(unsigned long)timer_irq_count,
-				(unsigned long)(timer_irq_count ? timer_irq_total_ticks / timer_irq_count : 0u),
-				(unsigned long)(timer_irq_count ? timer_irq_min_ticks : 0u),
-				(unsigned long)timer_irq_max_ticks);
-
-			timer_irq_count = 0;
-			timer_irq_total_ticks = 0;
-			timer_irq_min_ticks = UINT32_MAX;
-			timer_irq_max_ticks = 0;
+			util_benchmark_flush(&timer_irq_benchmark, "TIM2 updates");
 			report_ms = millis();
 		}
 	}
