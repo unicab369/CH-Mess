@@ -7,91 +7,87 @@
 #define IR_TIMER_TICK_HZ 1000000u
 #define IR_CARRIER_MARK_US 560u
 
+// Each state is one timed part of the NEC frame; TIM2 advances between states.
 typedef enum {
-	IR_TIMER_IDLE,
-	IR_TIMER_LEADER_MARK,
-	IR_TIMER_LEADER_SPACE,
-	IR_TIMER_DATA_MARK,
-	IR_TIMER_DATA_SPACE,
-	IR_TIMER_FINAL_MARK,
+	IR_TIMER_IDLE,         // No frame is being sent.
+	IR_TIMER_LEADER_MARK,  // Initial 9 ms carrier burst.
+	IR_TIMER_LEADER_SPACE, // 4.5 ms pause after the leader burst.
+	IR_TIMER_DATA_MARK,    // 560 us carrier burst before a data bit.
+	IR_TIMER_DATA_SPACE,   // Bit-dependent pause: 560 us for 0, 1600 us for 1.
+	IR_TIMER_FINAL_MARK,   // Final 560 us carrier burst after the last bit.
 } ir_timer_state_t;
 
+// These values are shared with the TIM2 interrupt handler, so mark them volatile.
 static volatile ir_timer_state_t timer_state = IR_TIMER_IDLE;
 static const u8 * volatile timer_data;
 static volatile u16 timer_total_bits;
 static volatile u16 timer_bit_index;
 
+// Test payload sent repeatedly so it can be checked with an IR receiver.
 static const u8 data_out[] = {
 	0x00, 0xFF, 0xAA, 0x11, 0x22, 0x33, 0x44, 0x55,
 	0x66, 0x77, 0x88, 0x99, 0xAA, 0xBB, 0xCC, 0xDD
 };
 
-// Load the next interval into TIM2; its counter runs at one tick per microsecond.
-static inline void ir_timer_schedule_us(u16 duration_us) {
-	TIM2->ATRLR = duration_us - 1u;
+// Set the next frame state and load its duration into TIM2 (one tick per microsecond).
+static inline void ir_timer_schedule_state(u16 duration_us, ir_timer_state_t next_state) {
+	timer_state = next_state;
+	TIM2->ATRLR = duration_us; // No -1: interval is one 1 us timer tick longer.
 	TIM2->CNT = 0;
 }
 
-static inline void ir_carrier_on(void) {
-	TIM1->CCER |= TIM_CC1NE;
-}
-
-static inline void ir_carrier_off(void) {
-	TIM1->CCER &= ~TIM_CC1NE;
-}
-
-// TIM2 schedules each mark and space while TIM1 continues producing the carrier.
+// TIM2 calls this at the end of each scheduled mark or space.
 void TIM2_IRQHandler(void) __attribute__((interrupt));
 void TIM2_IRQHandler(void) {
 	if (!(TIM2->INTFR & TIM_UIF)) return;
+	// Clear the update flag before scheduling the following frame interval.
 	TIM2->INTFR = (uint16_t)~TIM_UIF;
 
 	switch (timer_state) {
 		case IR_TIMER_LEADER_MARK:
-			ir_carrier_off();
-			timer_state = IR_TIMER_LEADER_SPACE;
-			ir_timer_schedule_us(NEC_START_LO_US);
+			// Turn off the carrier for the leader space.
+			TIM1->CCER &= ~TIM_CC1NE;
+			ir_timer_schedule_state(NEC_LEADER_SPACE_US, IR_TIMER_LEADER_SPACE);
 			break;
 
 		case IR_TIMER_LEADER_SPACE:
 			// NEC sends each byte most-significant bit first.
-			timer_state = IR_TIMER_DATA_MARK;
-			ir_carrier_on();
-			ir_timer_schedule_us(IR_CARRIER_MARK_US);
+			// Start the carrier for the first data mark.
+			TIM1->CCER |= TIM_CC1NE;
+			ir_timer_schedule_state(IR_CARRIER_MARK_US, IR_TIMER_DATA_MARK);
 			break;
 
 		case IR_TIMER_DATA_MARK: {
-			ir_carrier_off();
-			timer_state = IR_TIMER_DATA_SPACE;
+			// Turn off the carrier while the current bit's space is timed.
+			TIM1->CCER &= ~TIM_CC1NE;
+			// Select the current byte and its MSB-first bit from the payload.
 			u8 byte = timer_data[timer_bit_index >> 3];
 			u8 bit = (byte >> (7u - (timer_bit_index & 7u))) & 1u;
-			ir_timer_schedule_us(bit ? NEC_LOGICAL_1_US : NEC_LOGICAL_0_US);
+			u16 space_us = bit ? NEC_LOGICAL_1_US : NEC_LOGICAL_0_US;
+			ir_timer_schedule_state(space_us, IR_TIMER_DATA_SPACE);
 			break;
 		}
 
 		case IR_TIMER_DATA_SPACE:
 			timer_bit_index++;
-			if (timer_bit_index < timer_total_bits) {
-				timer_state = IR_TIMER_DATA_MARK;
-				ir_carrier_on();
-				ir_timer_schedule_us(IR_CARRIER_MARK_US);
-			} else {
-				// NEC frames finish with one final carrier mark.
-				timer_state = IR_TIMER_FINAL_MARK;
-				ir_carrier_on();
-				ir_timer_schedule_us(IR_CARRIER_MARK_US);
-			}
+			// After this mark, either send the next bit or finish the frame.
+			ir_timer_state_t next_state = (timer_bit_index < timer_total_bits)
+										? IR_TIMER_DATA_MARK : IR_TIMER_FINAL_MARK;
+			TIM1->CCER |= TIM_CC1NE;
+			ir_timer_schedule_state(IR_CARRIER_MARK_US, next_state);
 			break;
 
 		case IR_TIMER_FINAL_MARK:
-			ir_carrier_off();
+			// End the frame by turning off the final carrier mark.
+			TIM1->CCER &= ~TIM_CC1NE;
 			TIM2->CTLR1 &= ~TIM_CEN;
 			timer_state = IR_TIMER_IDLE;
 			break;
 
 		case IR_TIMER_IDLE:
 		default:
-			ir_carrier_off();
+			// Keep the output off if the state is idle or invalid.
+			TIM1->CCER &= ~TIM_CC1NE;
 			TIM2->CTLR1 &= ~TIM_CEN;
 			timer_state = IR_TIMER_IDLE;
 			break;
@@ -99,29 +95,34 @@ void TIM2_IRQHandler(void) {
 }
 
 static void ir_timer_setup(void) {
+	// Enable and reset TIM2 before configuring its clock and interrupt.
 	RCC->APB1PCENR |= RCC_APB1Periph_TIM2;
 	RCC->APB1PRSTR |= RCC_APB1Periph_TIM2;
 	RCC->APB1PRSTR &= ~RCC_APB1Periph_TIM2;
 
+	// Divide the peripheral clock to one tick per microsecond.
 	TIM2->PSC = (FUNCONF_SYSTEM_CORE_CLOCK / IR_TIMER_TICK_HZ) - 1u;
 	TIM2->ATRLR = IR_CARRIER_MARK_US - 1u;
+	// Interrupt on each update; the handler chooses the next NEC interval.
 	TIM2->DMAINTENR = TIM_UIE;
 	TIM2->SWEVGR = TIM_UG;
 	TIM2->INTFR = (uint16_t)~TIM_UIF;
 	TIM2->CTLR1 = 0;
+	// Enable the IRQ now; the timer itself starts when a frame is sent.
 	NVIC_EnableIRQ(TIM2_IRQn);
 }
 
-// Start a frame by enabling the carrier and scheduling its 9 ms leader mark.
+// Save the payload and start the 9 ms leader mark; no delay loop blocks main.
 static void ir_timer_send(const u8 *data, u16 length) {
 	if (!data || !length || timer_state != IR_TIMER_IDLE) return;
 
 	timer_data = data;
 	timer_total_bits = length * 8u;
 	timer_bit_index = 0;
-	timer_state = IR_TIMER_LEADER_MARK;
-	ir_carrier_on();
-	ir_timer_schedule_us(NEC_START_HI_US);
+	// Begin the leader mark by enabling TIM1's carrier output.
+	TIM1->CCER |= TIM_CC1NE;
+	ir_timer_schedule_state(NEC_LEADER_MARK_US, IR_TIMER_LEADER_MARK);
+	// Start TIM2 after its first interval and state are ready.
 	TIM2->CTLR1 |= TIM_CEN;
 }
 
@@ -129,14 +130,17 @@ int main(void) {
 	SystemInit();
 	systick_init();
 	funGpioInitAll();
+	// TIM1 creates the carrier; TIM2 controls when that carrier is enabled.
 	fun_irSender_init(IR_SENDER_PIN);
-	ir_carrier_off();
+	// Start with the IR carrier disabled until a frame begins.
+	TIM1->CCER &= ~TIM_CC1NE;
 	ir_timer_setup();
 
 	printf("Timer-driven IR sender test.\r\n");
 	uint32_t last_send_ms = millis();
+
 	for (;;) {
-		// The main loop stays free while TIM2 schedules the message timings.
+		// The main loop remains available while TIM2's ISR sends the frame.
 		if ((millis() - last_send_ms) < 4000u) continue;
 		if (timer_state != IR_TIMER_IDLE) continue;
 

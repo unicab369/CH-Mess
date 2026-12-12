@@ -8,8 +8,6 @@
 
 #define NEC_LOGIC_1_WIDTH_US 1600
 #define NEC_LOGIC_0_WIDTH_US 560
-#define NEC_START_HI_US 9000
-#define NEC_START_LO_US 4500
 
 #define NfS_LOGIC_1_WIDTH_US 550
 #define NfS_LOGIC_0_WIDTH_US 300
@@ -52,8 +50,8 @@ int main() {
 
 		#ifdef IR_USE_NEC_PROTOCOL
 			static u8 data_out[] = { 0x00, 0xFF, 0xAA, 0x11 };
-			fun_ir_send_pwm(NEC_START_HI_US);
-			Delay_Us(NEC_START_LO_US);
+			fun_ir_send_pwm(NEC_LEADER_MARK_US);
+			Delay_Us(NEC_LEADER_SPACE_US);
 
 			// Send each byte MSB first; the space duration carries each NEC bit.
 			for (u16 k = 0; k < sizeof(data_out); k++) {

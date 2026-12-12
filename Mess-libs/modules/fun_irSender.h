@@ -25,10 +25,10 @@
 // #define IR_SENDER_DEBUGLOG 0
 
 #define IR_DATA_BITs_LEN 8
-#define NEC_LOGICAL_1_US 1600
-#define NEC_LOGICAL_0_US 560
-#define NEC_START_HI_US 9000
-#define NEC_START_LO_US 4500
+#define NEC_LOGICAL_1_US 1600 		// Space duration after a data mark for bit 1.
+#define NEC_LOGICAL_0_US 560 		// Space duration after a data mark for bit 0.
+#define NEC_LEADER_MARK_US 9000 	// Carrier burst at the start of a NEC frame.
+#define NEC_LEADER_SPACE_US 4500 	// Quiet space immediately after the leader mark.
 
 typedef enum {
 	IR_LEADER_START,

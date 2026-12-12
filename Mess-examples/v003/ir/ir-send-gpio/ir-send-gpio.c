@@ -4,8 +4,8 @@
 
 #define IR_SENDER_PIN PD0
 
-#define NEC_START_HI_US 9000u
-#define NEC_START_LO_US 4500u
+#define NEC_LEADER_MARK_US 9000u // Carrier burst at the start of a NEC frame.
+#define NEC_LEADER_SPACE_US 4500u // Quiet space immediately after the leader mark.
 #define NEC_LOGIC_1_WIDTH_US 1600u
 #define NEC_LOGIC_0_WIDTH_US 560u
 
@@ -44,8 +44,8 @@ int main(void) {
 		if (millis() - last_send_ms < 3000u) continue;
 
 		// NEC leader: 9 ms carrier burst, then a 4.5 ms gap.
-		ir_carrier_pulse_gpio(NEC_START_HI_US);
-		Delay_Us(NEC_START_LO_US);
+		ir_carrier_pulse_gpio(NEC_LEADER_MARK_US);
+		Delay_Us(NEC_LEADER_SPACE_US);
 
 		// NEC sends each data byte most-significant bit first.
 		for (u16 byte_idx = 0; byte_idx < sizeof(data_out); byte_idx++) {
