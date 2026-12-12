@@ -30,8 +30,8 @@ int main(void) {
 	funGpioInitAll();
 
 	// TIM1 generates the carrier; the API configures TIM2 to schedule its marks/spaces.
-	fun_irSender_init(IR_SENDER_PIN);
-	fun_irSender_timer_setup(&ir_config);
+	fun_irSender_init(IR_SENDER_PIN, &ir_config);
+	fun_irSender_timer_setup();
 
 	printf("Timer-driven IR sender test.\r\n");
 	uint32_t last_send_ms = millis();

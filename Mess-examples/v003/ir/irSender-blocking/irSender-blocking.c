@@ -2,6 +2,7 @@
 #include <stdio.h>
 #include "../../../../Mess-libs/modules/systick_irq.h"
 #include "../../../../Mess-libs/modules/fun_irSender.h"
+#include "../../../../Mess-libs/modules/fun_utilities.h"
 
 #define IR_SENDER_PIN PD0
 
@@ -14,58 +15,45 @@ int main() {
 	funGpioInitAll();
 
 
-	IR_Sender_t irSender = {
-		.state = IR_IDLE,
-		.LOGICAL_1_US = NEC_LOGICAL_1_US,
-		.LOGICAL_0_US = NEC_LOGICAL_0_US,
-		.START_HI_US = NEC_LEADER_MARK_US,
-		.START_LO_US = NEC_LEADER_SPACE_US,
+	static const ir_config_t ir_config = {
+		.leader_mark_us = NEC_LEADER_MARK_US,
+		.leader_space_us = NEC_LEADER_SPACE_US,
+		.carrier_mark_us = NEC_LOGICAL_0_US,
+		.logical_1_space_us = NEC_LOGICAL_1_US,
+		.logical_0_space_us = NEC_LOGICAL_0_US,
 		/* NfS alternative:
-		.LOGICAL_1_US = 550,
-		.LOGICAL_0_US = 300,
-		.START_HI_US = 2500,
-		.START_LO_US = 2500
+		.leader_mark_us = 2500,
+		.leader_space_us = 2500,
+		.carrier_mark_us = 300,
+		.logical_1_space_us = 550,
+		.logical_0_space_us = 300,
 		*/
 	};
 
 	printf("\r\nIR Sender Test 1.\r\n");
-	fun_irSender_init(IR_SENDER_PIN);
+	fun_irSender_init(IR_SENDER_PIN, &ir_config);
 
 	u8 data_out[] = { 0x00, 0xFF, 0xAA, 0x11, 0x22, 0x33, 0x44, 0x55,
 						0x66, 0x77, 0x88, 0x99, 0xAA, 0xBB, 0xCC, 0xDD };
 	u32 moment = millis();
 	u32 report_ms = moment;
-	u32 total_cycle_ticks = 0;
-	u32 min_cycle_ticks = UINT32_MAX;
-	u32 max_cycle_ticks = 0;
-	u32 cycle_count = 0;
+	benchmark_t task_benchmark;
+	util_benchmark_clear(&task_benchmark);
 
 	while(1) {
-		u32 cycle_start_ticks = SysTick->CNT;
-		fun_irSender_blockingTask(&irSender);
-		u32 cycle_ticks = SysTick->CNT - cycle_start_ticks;
-		total_cycle_ticks += cycle_ticks;
-		if (cycle_ticks < min_cycle_ticks) min_cycle_ticks = cycle_ticks;
-		if (cycle_ticks > max_cycle_ticks) max_cycle_ticks = cycle_ticks;
-		cycle_count++;
+		util_benchmark_begin(&task_benchmark);
+		fun_irSender_blockingTask();
+		util_benchmark_update(&task_benchmark);
 
 		// Report task-call count and tick timing once per second.
 		if ((millis() - report_ms) >= 1000u) {
-			printf("Task calls: %lu, avg | min | max ticks: %lu | %lu | %lu\r\n",
-				(unsigned long)cycle_count,
-				(unsigned long)(total_cycle_ticks / cycle_count),
-				(unsigned long)min_cycle_ticks,
-				(unsigned long)max_cycle_ticks);
+			util_benchmark_flush(&task_benchmark, "Blocking task");
 			report_ms = millis();
-			total_cycle_ticks = 0;
-			min_cycle_ticks = UINT32_MAX;
-			max_cycle_ticks = 0;
-			cycle_count = 0;
 		}
 
 		if ((millis() - moment) <= 4000u) continue;
 		printf("\nSending NEC data\n");
-		fun_irSender_blockingStart(&irSender, data_out, sizeof(data_out));
+		fun_irSender_blockingStart(data_out, sizeof(data_out));
 		moment = millis();
 	}
 }

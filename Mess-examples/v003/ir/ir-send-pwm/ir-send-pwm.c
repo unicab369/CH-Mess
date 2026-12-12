@@ -12,6 +12,14 @@
 #define NfS_LOGIC_1_WIDTH_US 550
 #define NfS_LOGIC_0_WIDTH_US 300
 
+static const ir_config_t ir_config = {
+	.leader_mark_us = NEC_LEADER_MARK_US,
+	.leader_space_us = NEC_LEADER_SPACE_US,
+	.carrier_mark_us = NEC_LOGIC_0_WIDTH_US,
+	.logical_1_space_us = NEC_LOGIC_1_WIDTH_US,
+	.logical_0_space_us = NEC_LOGIC_0_WIDTH_US,
+};
+
 //* Generate a PWM carrier burst for the requested duration.
 static void fun_ir_send_pwm(u32 duration_us) {
 	TIM1->CCER |= TIM_CC1NE;
@@ -26,7 +34,7 @@ int main() {
 	funGpioInitAll();
 
 	printf("\r\nIR Sender Basic Test\r\n");
-	fun_irSender_init(IR_SENDER_PIN);
+	fun_irSender_init(IR_SENDER_PIN, &ir_config);
 	printf("Mode: TIM1 PWM\r\n");
 
 	u8 data[] = "ST HELLO WOLRD 123456";

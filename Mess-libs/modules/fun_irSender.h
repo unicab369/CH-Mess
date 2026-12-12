@@ -22,13 +22,19 @@
 
 #include "ch32fun.h"
 
-// #define IR_SENDER_DEBUGLOG 0
-
-#define IR_DATA_BITs_LEN 8
 #define NEC_LOGICAL_1_US 1600 		// Space duration after a data mark for bit 1.
 #define NEC_LOGICAL_0_US 560 		// Space duration after a data mark for bit 0.
 #define NEC_LEADER_MARK_US 9000 	// Carrier burst at the start of a NEC frame.
 #define NEC_LEADER_SPACE_US 4500 	// Quiet space immediately after the leader mark.
+
+// Timing values shared by the blocking and timer-driven sender backends.
+typedef struct {
+	u16 leader_mark_us;       // Carrier burst at the start of the frame.
+	u16 leader_space_us;      // Quiet interval after the leader burst.
+	u16 carrier_mark_us;      // Carrier burst before each data bit.
+	u16 logical_1_space_us;   // Quiet interval representing a data bit 1.
+	u16 logical_0_space_us;   // Quiet interval representing a data bit 0.
+} ir_config_t;
 
 typedef enum {
 	IR_LEADER_START,
@@ -38,30 +44,24 @@ typedef enum {
 	IR_IDLE
 } ir_state_t;
 
-typedef struct {
-	ir_state_t state;		// current state
-	int logic_output;			// logic output for custom protocol
-	u32 time_ref;
-	u16 remaining_data_bits;	// number of bits (of a word) to send
-	u16 logical_spacing;		// spacing that represents logic output
-
-	u8 *BUFFER;					// words buffer
-	s16 BUFFER_LEN;				// words buffer length
-	s16 buffer_idx;				// current buffer index
-
-	u16 LOGICAL_1_US;			// Logical_1 spacing in microseconds
-	u16 LOGICAL_0_US;			// Logical_0 spacing in microseconds
-	u16 START_HI_US;			// Start_HI spacing in microseconds
-	u16 START_LO_US;			// Start_LO spacing in microseconds
-} IR_Sender_t;
-
-// Enable/disable PWM carrier
+// One configured timing set is shared by whichever sender backend is used.
+static ir_config_t sender_config;
+static const u8 * volatile sender_data;
+// Both backends track progress through the payload with a bit index.
+static volatile u16 sender_total_bits;
+static volatile u16 sender_bit_idx;
 
 //! ####################################
 //! SETUP FUNCTION
 //! ####################################
 
-void fun_irSender_init(int pin) {
+void fun_irSender_init(int pin, const ir_config_t *config) {
+	if (!config || !config->leader_mark_us || !config->leader_space_us ||
+		!config->carrier_mark_us || !config->logical_1_space_us ||
+		!config->logical_0_space_us
+	) return;
+	sender_config = *config;
+
 	funPinMode(pin, GPIO_Speed_10MHz | GPIO_CNF_OUT_PP_AF);
 
 	// Enable TIM1
@@ -90,14 +90,6 @@ void fun_irSender_init(int pin) {
 #include "fun_utilities.h"
 #define IR_SENDER_TIMER_TICK_HZ 1000000u
 
-typedef struct {
-	u16 leader_mark_us;       // Carrier burst at the start of the frame.
-	u16 leader_space_us;      // Quiet interval after the leader burst.
-	u16 carrier_mark_us;      // Carrier burst before each data bit.
-	u16 logical_1_space_us;   // Quiet interval representing a data bit 1.
-	u16 logical_0_space_us;   // Quiet interval representing a data bit 0.
-} ir_config_t;
-
 typedef enum {
 	IR_TIMER_IDLE,         // No frame is being sent.
 	IR_TIMER_LEADER_MARK,  // Initial leader carrier burst.
@@ -108,11 +100,7 @@ typedef enum {
 } ir_timer_state_t;
 
 // These values are shared with the TIM2 interrupt handler, so mark them volatile.
-static ir_config_t timer_config;
 static volatile ir_timer_state_t timer_state = IR_TIMER_IDLE;
-static const u8 * volatile timer_data;
-static volatile u16 timer_total_bits;
-static volatile u16 timer_bit_idx;
 static volatile benchmark_t timer_benchmark;
 
 // Set the next frame state and load its interval into TIM2 (one tick per microsecond).
@@ -136,35 +124,35 @@ void TIM2_IRQHandler(void) {
 		case IR_TIMER_LEADER_MARK:
 			// Turn off the carrier for the leader space.
 			TIM1->CCER &= ~TIM_CC1NE;
-			fun_irSender_timer_schedule(timer_config.leader_space_us, IR_TIMER_LEADER_SPACE);
+			fun_irSender_timer_schedule(sender_config.leader_space_us, IR_TIMER_LEADER_SPACE);
 			break;
 
 		case IR_TIMER_LEADER_SPACE:
 			// NEC sends each byte most-significant bit first; start its first mark.
 			TIM1->CCER |= TIM_CC1NE;
-			fun_irSender_timer_schedule(timer_config.carrier_mark_us, IR_TIMER_DATA_MARK);
+			fun_irSender_timer_schedule(sender_config.carrier_mark_us, IR_TIMER_DATA_MARK);
 			break;
 
 		case IR_TIMER_DATA_MARK: {
 			// Turn off the carrier while the current bit's space is timed.
 			TIM1->CCER &= ~TIM_CC1NE;
 			// Select the current byte and its MSB-first bit from the payload.
-			u8 byte = timer_data[timer_bit_idx >> 3];
-			u8 bit = (byte >> (7u - (timer_bit_idx & 7u))) & 1u;
+			u8 byte = sender_data[sender_bit_idx >> 3];
+			u8 bit = (byte >> (7u - (sender_bit_idx & 7u))) & 1u;
 			// A longer quiet interval represents bit 1; a shorter one represents 0.
-			u16 space_us = bit ? timer_config.logical_1_space_us
-								: timer_config.logical_0_space_us;
+			u16 space_us = bit ? sender_config.logical_1_space_us
+								: sender_config.logical_0_space_us;
 			fun_irSender_timer_schedule(space_us, IR_TIMER_DATA_SPACE);
 			break;
 		}
 
 		case IR_TIMER_DATA_SPACE: {
-			timer_bit_idx++;
+			sender_bit_idx++;
 			// Choose the next data mark, or the final mark after the last bit.
-			ir_timer_state_t next_state = (timer_bit_idx < timer_total_bits)
+			ir_timer_state_t next_state = (sender_bit_idx < sender_total_bits)
 											? IR_TIMER_DATA_MARK : IR_TIMER_FINAL_MARK;
 			TIM1->CCER |= TIM_CC1NE;
-			fun_irSender_timer_schedule(timer_config.carrier_mark_us, next_state);
+			fun_irSender_timer_schedule(sender_config.carrier_mark_us, next_state);
 			break;
 		}
 
@@ -188,13 +176,8 @@ void TIM2_IRQHandler(void) {
 }
 
 // Configure TIM2 as a 1 us scheduler; TIM1 continues to generate the carrier.
-static inline void fun_irSender_timer_setup(const ir_config_t *config) {
-	if (!config || !config->leader_mark_us || !config->leader_space_us ||
-		!config->carrier_mark_us || !config->logical_1_space_us ||
-		!config->logical_0_space_us
-	) return;
-
-	timer_config = *config;
+static inline void fun_irSender_timer_setup(void) {
+	if (!sender_config.leader_mark_us) return;
 	util_benchmark_clear(&timer_benchmark);
 	// Enable and reset TIM2 before configuring its clock and interrupt.
 	RCC->APB1PCENR |= RCC_APB1Periph_TIM2;
@@ -202,7 +185,7 @@ static inline void fun_irSender_timer_setup(const ir_config_t *config) {
 	RCC->APB1PRSTR &= ~RCC_APB1Periph_TIM2;
 	// Divide the peripheral clock to one tick per microsecond.
 	TIM2->PSC = (FUNCONF_SYSTEM_CORE_CLOCK / IR_SENDER_TIMER_TICK_HZ) - 1u;
-	TIM2->ATRLR = timer_config.carrier_mark_us - 1u;
+	TIM2->ATRLR = sender_config.carrier_mark_us - 1u;
 	// Interrupt on each update; the handler chooses the next NEC interval.
 	TIM2->DMAINTENR = TIM_UIE;
 	TIM2->SWEVGR = TIM_UG;
@@ -214,17 +197,17 @@ static inline void fun_irSender_timer_setup(const ir_config_t *config) {
 
 // Save the payload and start the leader mark without blocking the main loop.
 static inline void fun_irSender_timer_send(const u8 *data, u16 length) {
-	if (!data || !length ||
+	if (!sender_config.leader_mark_us || !data || !length ||
 		length > UINT16_MAX / 8u ||
 		timer_state != IR_TIMER_IDLE
 	) return;
 
-	timer_data = data;
-	timer_total_bits = length * 8u;
-	timer_bit_idx = 0;
+	sender_data = data;
+	sender_total_bits = length * 8u;
+	sender_bit_idx = 0;
 	// Begin the leader mark by enabling TIM1's carrier output.
 	TIM1->CCER |= TIM_CC1NE;
-	fun_irSender_timer_schedule(timer_config.leader_mark_us,
+	fun_irSender_timer_schedule(sender_config.leader_mark_us,
 		IR_TIMER_LEADER_MARK);
 	// Start TIM2 after its first interval and state are ready.
 	TIM2->CTLR1 |= TIM_CEN;
@@ -232,100 +215,90 @@ static inline void fun_irSender_timer_send(const u8 *data, u16 length) {
 
 #endif
 
-//! ####################################
-//! ASYNC TRANSMIT FUNCTIONS
-//! ####################################
 
-void fun_irSender_blockingStart(IR_Sender_t *model, u8 *data, u16 len) {
+// NOTE: irSender_blocking has been tested and it was not very reliable for me
+// Seems like it takes a few cycles until the correct data is sent, tested with 16 bytes of data
+static ir_state_t blocking_state = IR_IDLE;
+static u32 blocking_time_ref;
+
+void fun_irSender_blockingStart(const u8 *data, u16 len) {
+	if (!sender_config.leader_mark_us || !data || !len || len > UINT16_MAX / 8u) return;
 	//! start the pulses
-	model->state = IR_LEADER_START;
-	model->time_ref = micros();
-	model->buffer_idx = 0;
-	model->BUFFER = data;
-	model->BUFFER_LEN = len;
+	blocking_state = IR_LEADER_START;
+	blocking_time_ref = micros();
+	sender_data = data;
+	sender_total_bits = len * 8u;
+	sender_bit_idx = 0;
 }
 
 //* NEC TRANSMIT ASYNC.
 //! NOTE: Only works with PWM
-void fun_irSender_blockingTask(IR_Sender_t *model) {
-	if (model->state == IR_IDLE) return;
-	u32 elapsed = micros() - model->time_ref;
+void fun_irSender_blockingTask(void) {
+	if (blocking_state == IR_IDLE || !sender_config.leader_mark_us) return;
+	u32 elapsed = micros() - blocking_time_ref;
 
-	switch (model->state) {
+	switch (blocking_state) {
 		case IR_DATA_PULSE:
 			//! STEP 4: send the bit
-			if (model->buffer_idx < model->BUFFER_LEN &&
-				model->remaining_data_bits > 0
-			) {
-				u8 value = model->BUFFER[model->buffer_idx];
+			if (sender_bit_idx < sender_total_bits) {
+				u8 value = sender_data[sender_bit_idx >> 3];
 				// printf("%02X ", value);
 
-				u8 bit = (value >> (model->remaining_data_bits-1)) & 1;
-				// printf("Sending Value: 0x%04X, remaining: %d\n", value, model->remaining_data_bits);
-				model->remaining_data_bits--;
-				model->logical_spacing = bit ? model->LOGICAL_1_US : model->LOGICAL_0_US;
+				u8 bit = (value >> (7u - (sender_bit_idx & 7u))) & 1u;
+				sender_bit_idx++;
 
 				//! NEC protocol uses the PWM's OFF state spacing for LOGICAL value
-				if (model->LOGICAL_1_US == NEC_LOGICAL_1_US) {
+				if (sender_config.logical_1_space_us == NEC_LOGICAL_1_US) {
 					TIM1->CCER |= TIM_CC1NE; // Enable the IR carrier.
-					Delay_Us(model->LOGICAL_0_US);
+					Delay_Us(sender_config.carrier_mark_us);
 					TIM1->CCER &= ~TIM_CC1NE; // Disable the IR carrier.
 				}
 				//! Custom protocol uses any of the PWM states for LOGICAL value
 				else {
-					if (model->logic_output == 0) {
+					if (sender_bit_idx & 1u) {
 						TIM1->CCER |= TIM_CC1NE; // Enable the IR carrier.
 					} else {
 						TIM1->CCER &= ~TIM_CC1NE; // Disable the IR carrier.
 					}
-					model->logic_output = !model->logic_output;
 				}
 
 				//! ORDER DOES MATTER. requires new micros() bc carrier pulse is blocking
-				model->time_ref = micros();
+				blocking_time_ref = micros();
 				// Bypass for STEP 4 - use for debugging only
-				Delay_Us(model->logical_spacing);
+				Delay_Us(bit ? sender_config.logical_1_space_us : sender_config.logical_0_space_us);
 
-				if (model->remaining_data_bits == 0) {
-					model->remaining_data_bits = IR_DATA_BITs_LEN; // reload remaining data bits
-					model->buffer_idx++;
-				}
 			}
 			else {
 				//! STEP 5: DONE - terminating signal
 				TIM1->CCER |= TIM_CC1NE; // Enable the IR carrier.
-				Delay_Us(model->LOGICAL_0_US);
+				Delay_Us(sender_config.carrier_mark_us);
 				TIM1->CCER &= ~TIM_CC1NE; // Disable the IR carrier.
-				model->state = IR_IDLE;
+				blocking_state = IR_IDLE;
 			}
 			break;
 
 		case IR_LEADER_START:
 			//! STEP 1: Begin the leader bust
 			TIM1->CCER |= TIM_CC1NE; // Enable the IR carrier.
-			model->state = IR_LEADER_BURST;
-			model->time_ref = micros();
+			blocking_state = IR_LEADER_BURST;
+			blocking_time_ref = micros();
 			break;
 
 		case IR_LEADER_BURST:
 			//! STEP 2: Run the leader bust - 9000us (for NEC)
-			if (elapsed > model->START_HI_US) {
+			if (elapsed > sender_config.leader_mark_us) {
 				TIM1->CCER &= ~TIM_CC1NE; // Disable the IR carrier.
-				model->state = IR_LEADER_SPACE;
-				model->time_ref = micros();
+				blocking_state = IR_LEADER_SPACE;
+				blocking_time_ref = micros();
 			}
 			break;
 
 		case IR_LEADER_SPACE:
 			//! STEP 3: wait for start_pulse space - 4500us (for NEC)
-			if (elapsed > model->START_LO_US) {
-				model->state = IR_DATA_PULSE;
-				model->time_ref = micros();
+			if (elapsed > sender_config.leader_space_us) {
+				blocking_state = IR_DATA_PULSE;
+				blocking_time_ref = micros();
 
-				model->remaining_data_bits = IR_DATA_BITs_LEN;	// reload remaining data bits
-				model->logical_spacing = 0;
-				model->buffer_idx = 0;
-				model->logic_output = 0;
 			}
 			break;
 	}
