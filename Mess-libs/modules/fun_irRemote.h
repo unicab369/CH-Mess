@@ -63,17 +63,16 @@ void irRemote_decode(void (*handler)(u16, u16)) {
 
     for (int i = 3; i < IR_pulseCount; i += 2) {
         if (bits_processed >= 16*IRREMOTE_BUFFER_SIZE) break;
-        
         int word_idx = bits_processed / 16;
         int bit_pos = bits_processed % 16;
-        
+
         if (IR_durations[i] > IRREMOTE_PULSE_THRESHOLD_US) {
             // LSB first (original)
             // data_lsb[word_idx] |= (1 << bit_pos);
             // MSB first (reversed)
             data_msb[word_idx] |= (1 << (15 - bit_pos));
         }
-        
+
         bits_processed++;
     }
 
@@ -103,7 +102,7 @@ void fun_irRemote_task(void (*handler)(u16, u16)) {
     }
     else if (
         (IRRemote_Code_State == IRRemote_Code_Begin) &&
-        (IR_currentState != IR_lastState)    
+        (IR_currentState != IR_lastState)
     ) {
         IRRemote_Code_State = IRRemote_Code_Parsing;
         // State changed - record duration
@@ -122,10 +121,10 @@ void fun_irRemote_task(void (*handler)(u16, u16)) {
 
         IR_pulseCount++;
         IR_refTime = micros();
-        IR_lastState = IR_currentState;        
+        IR_lastState = IR_currentState;
     }
     else if (
-        ((IRRemote_Code_State == IRRemote_Code_Parsing) || 
+        ((IRRemote_Code_State == IRRemote_Code_Parsing) ||
             (IRRemote_Code_State == IRRemote_Code_Begin))
         && (micros() - IR_refTime > 100000)
     ) {

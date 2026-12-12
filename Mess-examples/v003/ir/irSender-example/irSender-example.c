@@ -33,37 +33,21 @@ int main() {
 	u32 moment = millis();
 
 	while(1) {
-		if ((millis() - moment) > 2000) {
-			// u64 combined = combine_64(address, command, extra, 0x00);
-			// u16 crc = crc16_ccitt_compute(combined);
+		fun_irSender_asyncTask(&irSender);
+		if ((millis() - moment) <= 2000u) continue;
+		printf("\nSendding message\n");
 
-			// u64 dataout = 0;
-			// u64 combined2 = combine_64(address, command, extra, crc);
-			// u8 check = crc16_ccitt_check64(combined2, &dataout);
-
-			// #if IR_SENDER_DEBUGLOG > 0
-			// 	printf("check crc 0x%04X: %d\r\n", crc, check);
-			// 	printf("Data: 0x%08X%08X\n", 
-			// 		(uint32_t)(combined2 >> 32), 
-			// 		(uint32_t)(combined2 & 0xFFFFFFFF));
-			// #endif
-
-			printf("\nSendding message\n");
-
-			if (send_mode) {
-				fun_irSender_asyncSend(&irSender, data_out, sizeof(data_out));
-			} else {
-				// Safe string formatting
-				int len = snprintf(str_out, sizeof(str_out), "ST HELLO WORLD %lu", moment);
-				if (len > 0 && len < sizeof(str_out)) {
-					fun_irSender_asyncSend(&irSender, str_out, len);
-				}
+		if (send_mode) {
+			fun_irSender_asyncSend(&irSender, data_out, sizeof(data_out));
+		} else {
+			// Safe string formatting
+			int len = snprintf(str_out, sizeof(str_out), "ST HELLO WORLD %lu", moment);
+			if (len > 0 && len < sizeof(str_out)) {
+				fun_irSender_asyncSend(&irSender, str_out, len);
 			}
-
-			send_mode = !send_mode;
-			moment = millis();
 		}
 
-		fun_irSender_asyncTask(&irSender);
+		send_mode = !send_mode;
+		moment = millis();
 	}
 }
