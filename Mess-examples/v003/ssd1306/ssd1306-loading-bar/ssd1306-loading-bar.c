@@ -5,7 +5,6 @@
 #include "ch32fun.h"
 #include "../../../../Mess-libs/i2c/lib_i2c.h"
 
-#define SSD1306_SHARED_FRAME_BUFFER
 #define BENCH_ROUNDS 3u
 
 i2c_device_t display = {

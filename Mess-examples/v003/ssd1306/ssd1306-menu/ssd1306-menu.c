@@ -5,7 +5,6 @@
 #include "ch32fun.h"
 #include "../../../../Mess-libs/i2c/lib_i2c.h"
 
-#define SSD1306_SHARED_FRAME_BUFFER
 
 i2c_device_t display = {
 	.clkr = I2C_CLK_600KHZ,

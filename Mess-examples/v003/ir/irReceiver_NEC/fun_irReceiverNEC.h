@@ -56,7 +56,7 @@ typedef struct {
         //# TIM1_TRIG/TIM1_COM/TIM1_CH4
         IR_DMA_IN->MADDR = (uint32_t)ir_ticks_buff;
         IR_DMA_IN->PADDR = (uint32_t)&TIM1->CH1CVR; // Input
-        IR_DMA_IN->CFGR = 
+        IR_DMA_IN->CFGR =
             0					|				// PERIPHERAL to MEMORY
             0					|				// Low priority.
             DMA_CFGR1_MSIZE_0	|				// 16-bit memory
@@ -76,7 +76,7 @@ typedef struct {
 
         //# Add here CC1P to switch from UP->GOING to DOWN->GOING log times.
         TIM1->CCER = TIM_CC1E; // | TIM_CC1P;
-        
+
         //# initialize counter
         TIM1->SWEVGR = TIM_UG;
 
@@ -96,7 +96,7 @@ typedef struct {
 
         //# clear out ir data
         memset(model->BUFFER, 0, IR_NEC_BUFFER_LEN * sizeof(model->BUFFER[0]));
-        model->bits_processed = 0;   
+        model->bits_processed = 0;
     }
 
     //* TASK FUNCTION
@@ -153,7 +153,7 @@ typedef struct {
         }
 
         //# STEP 5: handle timeout
-        if ((model->ir_started) && 
+        if ((model->ir_started) &&
             (( micros() - model->time_ref) > IR_DECODE_TIMEOUT_US)
         ) {
             // printf("Timeout %d\n", micros() - model->time_ref);
@@ -267,7 +267,7 @@ typedef struct {
 					model->counterIdx++;
 				}
 				model->time_ref = micros();
-				
+
 				//! enough data to collect
 				if (model->counterIdx >= 64) _irReceiver_NEC_flush(model, handler);
 			}
@@ -279,7 +279,7 @@ typedef struct {
                 //! restart states
                 model->ir_started = 0;
                 model->current_state = model->prev_state = 0;
-			}	
+			}
 		}
 
         model->prev_state = model->current_state;

@@ -5,7 +5,6 @@
 #include "ch32fun.h"
 #include "../../../../Mess-libs/i2c/lib_i2c.h"
 
-#define SSD1306_SHARED_FRAME_BUFFER
 #define SAMPLE_PERIOD_MS 10u
 #define BENCH_REPORT_INTERVAL 80u
 

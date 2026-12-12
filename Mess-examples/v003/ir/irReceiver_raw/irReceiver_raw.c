@@ -1,6 +1,27 @@
 #include "../../../../Mess-libs/modules/systick_irq.h"
 #include "../../../../Mess-libs/modules/fun_irReceiver.h"
 
+// Comment this out to disable SSD1306 output.
+#define IR_RECEIVER_USE_SSD1306
+
+#ifdef IR_RECEIVER_USE_SSD1306
+#include <stdio.h>
+#include "../../../../Mess-libs/i2c/lib_i2c.h"
+
+i2c_device_t display = {
+	.clkr = I2C_CLK_100KHZ,
+	.type = I2C_ADDR_7BIT,
+	.addr = 0x3C,
+	.regb = 1,
+};
+
+#include "../../../../Mess-libs/i2c/fun_ssd1306.h"
+
+uint8_t SSD1306_DATA(uint8_t *data, int length) {
+	return i2c_write_raw(&display, data, (size_t)length);
+}
+#endif
+
 #define IR_RECEIVER_PIN PD2
 
 #define IR_RECEIVER_TIMING_BUFFER_LEN 400
@@ -51,6 +72,13 @@ void _irReceiver_processBuffer2(
 		u16 word = 0x0000;
 		u8 data_bit_idx = 0;
 
+		#ifdef IR_RECEIVER_USE_SSD1306
+		// Start the capture display with a title; hex words use the following pages.
+		memset(frame_buffer, 0, sizeof(frame_buffer));
+		ssd1306_render_str_line("Received hex:", 0, 0, 1);
+		uint8_t display_page = 1;
+		#endif
+
 		for (u16 i = 0; i < receive_buf_idx; i++) {
 			u16 timing_us = receive_buf[i];
 			u16 delta_1 = ABS(logical_1_us - timing_us);
@@ -74,6 +102,15 @@ void _irReceiver_processBuffer2(
 				if (bit) word |= 1u << bit_pos;
 				data_bit_idx++;
 				if ((data_bit_idx & 0x0Fu) == 0) {
+					#ifdef IR_RECEIVER_USE_SSD1306
+					if (display_page < SSD1306_PAGES) {
+						char hex_line[8];
+						snprintf(hex_line, sizeof(hex_line), "0x%04X", word);
+						ssd1306_render_str_line(hex_line, display_page, 0, 1);
+						display_page++;
+					}
+					#endif
+
 					printf("0x%04X ", word);
 					word = 0x0000;
 				}
@@ -84,6 +121,9 @@ void _irReceiver_processBuffer2(
 		}
 
 		printf("\r\n");
+		#ifdef IR_RECEIVER_USE_SSD1306
+		ssd1306_displayPages(0, SSD1306_MAX_PAGE_IDX);
+		#endif
 	}
 
 	//! Reset values
@@ -104,6 +144,20 @@ int main() {
 	systick_init();			//! REQUIRED for millis()
 	Delay_Ms(100);
 	funGpioInitAll();
+
+	#ifdef IR_RECEIVER_USE_SSD1306
+	if (i2c_init(&display) != I2C_OK || i2c_ping(display.addr) != I2C_OK) {
+		printf("SSD1306 not found at 0x%02X\n", display.addr);
+		return 1;
+	}
+	if (ssd1306_setup(0x8F) != 0) {
+		printf("SSD1306 setup failed\n");
+		return 1;
+	}
+	// Show that the display is ready before an IR message arrives.
+	ssd1306_render_str_line("Waiting for IR", 0, 0, 1);
+	ssd1306_displayPages(0, SSD1306_MAX_PAGE_IDX);
+	#endif
 
 	printf("\r\nIR Receiver Test.\r\n");
 

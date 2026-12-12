@@ -31,9 +31,9 @@
 #define NEC_START_LO_US 4500
 
 typedef enum {
-	IR_BEGIN,
-	IR_START_PULSE_BURST,
-	IR_START_PULSE_SPACE,
+	IR_LEADER_START,
+	IR_LEADER_BURST,
+	IR_LEADER_SPACE,
 	IR_DATA_PULSE,
 	IR_IDLE
 } ir_state_t;
@@ -93,20 +93,11 @@ void fun_irSender_init(int pin) {
 
 void fun_irSender_asyncSend(IR_Sender_t *model, u8 *data, u16 len) {
 	//! start the pulses
-	model->state = IR_BEGIN;
+	model->state = IR_LEADER_START;
 	model->time_ref = micros();
 	model->buffer_idx = 0;
 	model->BUFFER = data;
 	model->BUFFER_LEN = len;
-
-	if (model->LOGICAL_1_US < 250 || model->LOGICAL_0_US < 250 ||
-		model->START_HI_US < 2000 || model->START_LO_US < 2000
-	) {
-		model->LOGICAL_1_US = NEC_LOGICAL_1_US;
-		model->LOGICAL_0_US = NEC_LOGICAL_0_US;
-		model->START_HI_US = NEC_START_HI_US;
-		model->START_LO_US = NEC_START_LO_US;
-	}
 }
 
 //* NEC TRANSMIT ASYNC. 
@@ -126,7 +117,7 @@ void fun_irSender_asyncTask(IR_Sender_t *model) {
 			// 	break;
 			// }
 
-			//# STEP 3: send the bit
+			//! STEP 4: send the bit
 			if (model->buffer_idx < model->BUFFER_LEN &&
 				model->remaining_data_bits > 0
 			) {
@@ -165,7 +156,7 @@ void fun_irSender_asyncTask(IR_Sender_t *model) {
 				}
 			}
 			else {
-				//# STEP 4: DONE - terminating signal
+				//! STEP 5: DONE - terminating signal
 				TIM1->CCER |= TIM_CC1NE; // Enable the IR carrier.
 				Delay_Us(model->LOGICAL_0_US);
 				TIM1->CCER &= ~TIM_CC1NE; // Disable the IR carrier.
@@ -173,24 +164,24 @@ void fun_irSender_asyncTask(IR_Sender_t *model) {
 			}
 			break;
 
-		case IR_BEGIN:
-			//# STEP 1: Begin start_pulse
+		case IR_LEADER_START:
+			//! STEP 1: Begin the leader bust
 			TIM1->CCER |= TIM_CC1NE; // Enable the IR carrier.
-			model->state = IR_START_PULSE_BURST;
+			model->state = IR_LEADER_BURST;
 			model->time_ref = micros();
 			break;
 
-		case IR_START_PULSE_BURST:
-			//# end the Start_Pulses - 9000us (for NEC)
+		case IR_LEADER_BURST:
+			//! STEP 2: Run the leader bust - 9000us (for NEC)
 			if (elapsed > model->START_HI_US) {
 				TIM1->CCER &= ~TIM_CC1NE; // Disable the IR carrier.
-				model->state = IR_START_PULSE_SPACE;
+				model->state = IR_LEADER_SPACE;
 				model->time_ref = micros();
 			}
 			break;
 
-		case IR_START_PULSE_SPACE:
-			//# STEP 2: wait for start_pulse space - 4500us (for NEC)
+		case IR_LEADER_SPACE:
+			//! STEP 3: wait for start_pulse space - 4500us (for NEC)
 			if (elapsed > model->START_LO_US) {
 				model->state = IR_DATA_PULSE;
 				model->time_ref = micros();

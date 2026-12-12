@@ -6,7 +6,6 @@
 #include "../../../../Mess-libs/i2c/lib_i2c.h"
 #include "../../../../Mess-libs/modules/fun_encoder.h"
 
-#define SSD1306_SHARED_FRAME_BUFFER
 #include "../../../../Mess-libs/i2c/fun_ssd1306_graphic.h"
 
 i2c_device_t display = {
