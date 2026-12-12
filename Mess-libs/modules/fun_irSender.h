@@ -74,7 +74,7 @@ u8 fun_irSender_init(IR_Sender_t *model) {
 	RCC->APB2PRSTR &= ~RCC_APB2Periph_TIM1;
 
 	// PWM settings
-	TIM1->PSC = 0x0000;			// Prescaler 
+	TIM1->PSC = 0x0000;			// Prescaler
 	TIM1->ATRLR = 1263;			// PWM period: 48Mhz/38kHz = 1263
 	TIM1->CH1CVR = 632;			// PWM duty cycle: 50% = 1263/2
 	TIM1->SWEVGR |= TIM_UG;		// Reload immediately
