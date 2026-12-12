@@ -21,7 +21,7 @@ void UTIL_cycleInfo_clear(Cycle_Info_t *info) {
 }
 
 void UTIL_cycleInfo_flush(Cycle_Info_t *info) {
-    printf("\nCycle count: %ld, max/min: %ld/%d us, lim_counter: %ld\n",
+    printf("Cycle count: %ld, max/min: %ld/%d us, lim_counter: %ld\n",
             info->count, info->time_max, info->time_min, info->limit_counter);
     UTIL_cycleInfo_clear(info);
 }
