@@ -1,5 +1,5 @@
 TARGET_MCU := CH32V003
-TARGET := irSender_custom
+TARGET := irSender-example
 
 include ../../../../ch32fun/ch32fun/ch32fun.mk
 

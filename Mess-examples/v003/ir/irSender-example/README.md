@@ -1,4 +1,4 @@
-# IR Sender custom tests
+# IR Sender example
 
 IR_MODE = 0 for NEC protocol
 test with `irReceiver_NEC`
