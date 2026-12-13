@@ -9,13 +9,24 @@
 
 #define IR_RECEIVER_PIN PD2
 
-#define IR_DECODE_TIMEOUT_US 10000		// 10ms
+// 10 ms timeout
+#define IR_DECODE_TIMEOUT_TICKS (10000u * SYSTICK_ONE_MICROSECOND)
 // Nine words hold up to 18 bytes before printing can pause polling.
 #define IR_NEC_BUFFER_LEN 9
 
-// DMA capture timing thresholds, in timer ticks.
-#define IR_NEC_LOGICAL_1_THRESHOLD_TICK 300
-#define IR_NEC_START_PULSE_THRESHOLD_TICK 700
+// NEC timing is specified in microseconds; the thresholds below convert to TIM1 capture ticks.
+// NEC signal timing (mark = carrier on, space = carrier off):
+// Leader: |--- 9000 us mark ---|--- 4500 us space ---|
+// Bit 0:  | 560 us mark | 560 us space |
+// Bit 1:  | 560 us mark |------ 1690 us space ------|
+
+// TIM1 captures rising edges, so each data interval includes a 560 us mark:
+// bit 0 is about 1120 us total and bit 1 about 2250 us; use 1400 us to distinguish them.
+#define IR_TIM1_PRESCALER 0x00DFu
+// 1400 us cutoff
+#define IR_LOGICAL_1_THRESHOLD_TICKS ((uint64_t)1400 * FUNCONF_SYSTEM_CORE_CLOCK / (IR_TIM1_PRESCALER * 1000000u))
+// 4000 us cutoff
+#define IR_START_THRESHOLD_TICKS ((uint64_t)4000 * FUNCONF_SYSTEM_CORE_CLOCK / (IR_TIM1_PRESCALER * 1000000u))
 
 
 typedef enum {
@@ -26,55 +37,19 @@ typedef enum {
 
 // DMA receiver state and decoded data buffer.
 static ir_receiver_state_t ir_state = IR_RX_WAITING;
-static const int ir_pin = IR_RECEIVER_PIN;
 static u16 ir_buffer[IR_NEC_BUFFER_LEN];
 static u32 ir_bits_processed;
-static u32 ir_time_ref;
-
-// Next timestamp to read from the DMA ring buffer.
+static u32 ir_last_event_ticks;
 static int16_t ir_counter_idx;
-
 
 // TIM2_CH1 -> PD2 -> DMA1_CH2
 #define IR_DMA_IN	DMA1_Channel2
 
 //! For generating the mask/modulus, this must be a power of 2 size.
 #define IR_MAX_PULSES 128
-#define TIM1_BUFFER_LAST_IDX (IR_MAX_PULSES - 1)
 uint16_t ir_ticks_buff[IR_MAX_PULSES];
 
-
-
-//! ####################################
-//! RECEIVE FUNCTION USING DMA
-//! ####################################
-
-void ir_receiver_flush(void) {
-	// Print the completed packet.
-	printf("\nreceived NEC data\n");
-	for (int i = 0; i < IR_NEC_BUFFER_LEN; i++) {
-		printf("0x%04X  ", ir_buffer[i]);
-	}
-	printf("\n");
-	//# clear out ir data
-	memset(ir_buffer, 0, IR_NEC_BUFFER_LEN * sizeof(ir_buffer[0]));
-	ir_bits_processed = 0;
-}
-
-
-
-
-int main() {
-	SystemInit();
-	systick_init();			//! REQUIRED for millis()
-	Delay_Ms(100);
-	funGpioInitAll();
-
-	printf("IRReceiver DMA init\n");
-	funPinMode(ir_pin, GPIO_CFGLR_IN_PUPD);
-	funDigitalWrite(ir_pin, 1);
-	ir_state = IR_RX_WAITING;
-
+void ir_dma_init(void) {
 	// Enable GPIOs
 	RCC->APB2PCENR |= RCC_APB2Periph_TIM1 | RCC_APB2Periph_AFIO;
 	RCC->AHBPCENR |= RCC_AHBPeriph_DMA1;
@@ -93,35 +68,61 @@ int main() {
 	   	 				DMA_CFGR1_EN;			// Enable
 	IR_DMA_IN->CNTR = IR_MAX_PULSES;
 
-	TIM1->PSC = 0x00DF;		// set TIM1 clock prescaler divider (Massive prescaler)
-	TIM1->ATRLR = 65535;	// set PWM total cycle width
+	TIM1->PSC = IR_TIM1_PRESCALER;		// set TIM1 clock prescaler divider (Massive prescaler)
+	TIM1->ATRLR = 65535;				// set PWM total cycle width
 	//# Tim 1 input / capture (CC1S = 01)
 	TIM1->CHCTLR1 = TIM_CC1S_0;
 	//# Add here CC1P to switch from UP->GOING to DOWN->GOING log times.
-	TIM1->CCER = TIM_CC1E; // | TIM_CC1P;
+	TIM1->CCER = TIM_CC1E; 	// | TIM_CC1P;
 	//# initialize counter
 	TIM1->SWEVGR = TIM_UG;
 
 	//# Enable TIM1
 	TIM1->CTLR1 = TIM_ARPE | TIM_CEN;
 	TIM1->DMAINTENR = TIM_CC1DE | TIM_UDE; // Enable DMA for T1CC1
+}
+
+void ir_receiver_flush(void) {
+	// Print the completed packet.
+	printf("\nreceived NEC data\n");
+	for (int i = 0; i < IR_NEC_BUFFER_LEN; i++) {
+		printf("0x%04X  ", ir_buffer[i]);
+	}
+	printf("\n");
+	//# clear out ir data
+	memset(ir_buffer, 0, IR_NEC_BUFFER_LEN * sizeof(ir_buffer[0]));
+	ir_bits_processed = 0;
+}
+
+int main() {
+	SystemInit();
+	systick_init();			//! REQUIRED for millis()
+	Delay_Ms(100);
+	funGpioInitAll();
+
+	printf("IRReceiver DMA init\n");
+	funPinMode(IR_RECEIVER_PIN, GPIO_CFGLR_IN_PUPD);
+	funDigitalWrite(IR_RECEIVER_PIN, 1);
+	ir_state = IR_RX_WAITING;
+
+	ir_dma_init();
 
 	while(1) {
 		// TIM1 captures IR edge timestamps; DMA copies them into a circular buffer.
 		// This loop reads new timestamps, measures their intervals, and decodes NEC bits.
 		// Must perform modulus here, in case DMA_IN->CNTR == 0.
-		int head = (IR_MAX_PULSES - IR_DMA_IN->CNTR) & TIM1_BUFFER_LAST_IDX;
+		int head = (IR_MAX_PULSES - IR_DMA_IN->CNTR) & (IR_MAX_PULSES - 1);
 
 		if (head != ir_counter_idx) {
 			u32 time_of_event = ir_ticks_buff[ir_counter_idx];
-			u8 prev_event_idx = (ir_counter_idx - 1) & TIM1_BUFFER_LAST_IDX; // modulus to loop back
+			u8 prev_event_idx = (ir_counter_idx - 1) & (IR_MAX_PULSES - 1); // modulus to loop back
 			// Unsigned 16-bit subtraction handles one timer wraparound.
 			u16 elapsed = (u16)(time_of_event - ir_ticks_buff[prev_event_idx]);
 
 			//! Performs modulus to loop back.
-			ir_counter_idx = (ir_counter_idx + 1) & TIM1_BUFFER_LAST_IDX;
+			ir_counter_idx = (ir_counter_idx + 1) & (IR_MAX_PULSES - 1);
 
-			if (elapsed > IR_NEC_START_PULSE_THRESHOLD_TICK) {
+			if (elapsed > IR_START_THRESHOLD_TICKS) {
 				if (ir_state == IR_RX_WAITING) {
 					//! STEP 1: filter HIGH start frame. Expect > 1200 ticks
 					// printf("\nFrame HIGH: %d\n", elapsed);
@@ -139,7 +140,7 @@ int main() {
 				ir_bits_processed++;
 
 				//! STEP 3: Collect data, filter for Logical HIGH
-				if (elapsed > IR_NEC_LOGICAL_1_THRESHOLD_TICK)
+				if (elapsed > IR_LOGICAL_1_THRESHOLD_TICKS)
 					ir_buffer[word_idx] |= (1 << bit_pos);	// MSB first (reversed)
 
 				//! STEP 4: Complete frame
@@ -147,12 +148,13 @@ int main() {
 					ir_receiver_flush();
 			}
 
-			ir_time_ref = micros();
+			ir_last_event_ticks = funSysTick32();
 		}
 
 		//! STEP 5: handle timeout
-		if (ir_state != IR_RX_WAITING && ((micros() - ir_time_ref) > IR_DECODE_TIMEOUT_US)) {
-			// printf("Timeout %d\n", micros() - ir_time_ref);
+		if (ir_state != IR_RX_WAITING &&
+			(funSysTick32() - ir_last_event_ticks > IR_DECODE_TIMEOUT_TICKS)) {
+			// printf("Timeout ticks: %lu\n", (unsigned long)(funSysTick32() - ir_last_event_ticks));
 			ir_receiver_flush();
 			ir_state = IR_RX_WAITING;
 		}
