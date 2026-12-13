@@ -6,7 +6,8 @@
 // #define IR_RECEIVER_NEC_USE_DMA
 
 #define IR_DECODE_TIMEOUT_US 100000		// 100ms
-#define IR_NEC_BUFFER_LEN 4
+// Eight words hold the full 16-byte payload before printing can pause polling.
+#define IR_NEC_BUFFER_LEN 9
 
 //# Debug Mode: 0 = disable, 1 = log level 1, 2 = log level 2
 #define IR_RECEIVER_DEBUGLOG 0
@@ -16,7 +17,7 @@
 #define IR_NEC_START_PULSE_THRESHOLD_TICK 700
 
 //# for GPIO
-#define IR_PULSE_BUF_LEN 64
+#define IR_PULSE_BUF_LEN (IR_NEC_BUFFER_LEN * 16u)
 
 typedef struct {
 	int pin;
@@ -28,7 +29,7 @@ typedef struct {
 	u32 time_ref;
 
     // for GPIO ONLY
-    u32 pulse_buf[64];
+    u32 pulse_buf[IR_PULSE_BUF_LEN];
     u8 prev_state, current_state;
 } IR_ReceiverNEC_t;
 
@@ -220,7 +221,7 @@ int main() {
 					receiver.BUFFER[word_idx] |= (1 << bit_pos);	// MSB first (reversed)
 
 				//# STEP 4: Complete frame
-				if (bit_pos == 0 && word_idx == 3)
+				if (bit_pos == 0 && word_idx == IR_NEC_BUFFER_LEN - 1)
 					_irReceiver_NEC_flush(&receiver, onHandle_irReceiver_NEC);
 			}
 
@@ -293,7 +294,7 @@ int main() {
 				receiver.time_ref = micros();
 
 				//! enough data to collect
-				if (receiver.counterIdx >= 64)
+				if (receiver.counterIdx >= IR_PULSE_BUF_LEN)
 					_irReceiver_NEC_flush(&receiver, onHandle_irReceiver_NEC);
 			}
 
