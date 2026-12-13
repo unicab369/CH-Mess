@@ -29,9 +29,6 @@
 
 // #define IR_RECEIVER_DEBUG_LOG
 
-// uncomment to show cycle log
-// #define IR_RECEIVER_CYCLE_LOG
-
 //! ####################################
 //! RECEIVE FUNCTIONS USING GPIO
 //! ####################################
@@ -69,9 +66,6 @@ typedef struct {
 	void (*onHandle_data)(u8*, u16);
 } IR_Receiver_t;
 
-Cycle_Info_t ir_cycle;
-
-
 //* INIT FUNCTION
 void fun_irReceiver_init(IR_Receiver_t* model) {
 	printf("IRReceiver init\n");
@@ -87,11 +81,10 @@ void fun_irReceiver_init(IR_Receiver_t* model) {
 	}
 
 	//! restart states
-	model->bit_idx = 0,
-	model->prev_state = 0,
-	model->current_state = 0,
+	model->bit_idx = 0;
+	model->prev_state = 0;
+	model->current_state = 0;
 
-	UTIL_cycleInfo_clear(&ir_cycle);		// clear cycle
 }
 
 //* PROCESS BUFFER FUNCTION
@@ -171,11 +164,7 @@ void fun_irReceiver_task(IR_Receiver_t* model) {
 		//! process the buffer
 		_irReceiver_processBuffer(model);
 
-		#ifdef IR_RECEIVER_CYCLE_LOG
-			UTIL_cycleInfo_flush(&ir_cycle);		// flush cycle
-		#endif
 	}
 
 	model->prev_state = model->current_state = new_state;
-	UTIL_cycleInfo_updateWithLimit(&ir_cycle, micros() - moment, 50);
 }

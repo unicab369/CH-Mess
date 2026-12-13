@@ -11,37 +11,9 @@
 #ifndef MAX
 #define MAX(a, b) ((a) > (b) ? (a) : (b))
 #endif
-
-typedef struct {
-    u32 count;
-    u32 limit_counter;
-    u32 time_max;
-    u16 time_min;
-} Cycle_Info_t;
-
-void UTIL_cycleInfo_clear(Cycle_Info_t *bench) {
-    bench->count = 0;
-    bench->limit_counter = 0;
-    bench->time_max = 0;
-    bench->time_min = 0xFFFF;
-}
-
-void UTIL_cycleInfo_flush(Cycle_Info_t *bench) {
-    printf("Cycle count: %ld, max/min: %ld/%d us, lim_counter: %ld\n",
-            bench->count, bench->time_max, bench->time_min, bench->limit_counter);
-    UTIL_cycleInfo_clear(bench);
-}
-
-void UTIL_cycleInfo_update(Cycle_Info_t *bench, u32 elapsed) {
-    bench->count++;
-    if (elapsed > bench->time_max) bench->time_max = elapsed;
-    if (elapsed < bench->time_min) bench->time_min = elapsed;
-}
-
-void UTIL_cycleInfo_updateWithLimit(Cycle_Info_t *bench, u32 elapsed, u32 limit) {
-    UTIL_cycleInfo_update(bench, elapsed);
-    if (elapsed < limit) bench->limit_counter++;
-}
+#ifndef ABS
+#define ABS(x) ((x) < 0 ? -(x) : (x))
+#endif
 
 typedef struct {
     u16 *buf;
