@@ -12,21 +12,22 @@
 //# Debug Mode: 0 = disable
 #define IR_RECEIVER_DEBUGLOG 0
 
-#define IR_DECODE_TIMEOUT_US 10000	// 10ms
 // Nine words hold up to 18 bytes before printing can pause polling.
 #define IR_NEC_BUFFER_LEN 9
 
-// GPIO capture timing thresholds and storage size, in microseconds/entries.
+// Timing thresholds are specified in microseconds and converted to SysTick ticks.
 // NEC signal timing (mark = carrier on, space = carrier off):
 // Leader: |--- 9000 us mark ---|--- 4500 us space ---|
 // Bit 0:  | 560 us mark | 560 us space |
 // Bit 1:  | 560 us mark |------ 1690 us space ------|
 // NEC data spaces are about 560 us for 0 and 1690 us for 1; use 1000 us to distinguish them.
-#define IR_LOGIC_1_THRESHOLD_US 1000
+#define IR_LOGIC_1_THRESHOLD_TICKS (1000 * SYSTICK_ONE_MICROSECOND)
 
 // NEC begins with a 9000 us mark and a 4500 us space; only check that one
 // of the first two measured intervals is longer than 2000 us to detect it.
-#define IR_START_THRESHOLD_US 2000
+#define IR_START_THRESHOLD_TICKS (2000 * SYSTICK_ONE_MICROSECOND)
+// 10ms timeout
+#define IR_DECODE_TIMEOUT_TICKS (10000 * SYSTICK_ONE_MICROSECOND)
 #define IR_PULSE_BUF_LEN (IR_NEC_BUFFER_LEN * 16u)
 
 typedef enum {
@@ -39,9 +40,9 @@ static ir_receiver_state_t ir_state = IR_RX_WAITING;
 static const int ir_pin = IR_RECEIVER_PIN;
 static u16 ir_buffer[IR_NEC_BUFFER_LEN];
 static u32 ir_bits_processed;
-static u32 ir_time_ref;
+static u32 ir_last_edge_ticks;
 
-// Number of pulse timings stored in ir_pulse_buf.
+// Number of pulse durations, measured in SysTick ticks, stored in the buffer.
 static int16_t ir_counter_idx;
 static u32 ir_pulse_buf[IR_PULSE_BUF_LEN];
 static u8 ir_prev_state, ir_current_state;
@@ -59,7 +60,7 @@ void ir_receiver_flush(void) {
 		// printf("puslse buf: %d\n", ir_pulse_buf[i]);
 
 		//! collect the data - MSB first (reversed)
-		int bit =  ir_pulse_buf[i] > IR_LOGIC_1_THRESHOLD_US;
+		int bit =  ir_pulse_buf[i] > IR_LOGIC_1_THRESHOLD_TICKS;
 		if (bit) ir_buffer[word_idx] |= 1 << bit_pos;
 
 		//! IMPORTANTE: printf statements introduce delays
@@ -108,22 +109,22 @@ int main() {
 		if (ir_state == IR_RX_WAITING && !ir_current_state) {
 			ir_state = IR_RX_START;
 			ir_counter_idx = 0;	// clear pulses count
-			ir_time_ref = micros();
+			ir_last_edge_ticks = funSysTick32();
 		}
 
 		//! STEP 2: detecting start signals
 		else if (ir_state == IR_RX_START) {
 			//# State changed
 			if (ir_current_state != ir_prev_state) {
-				ir_pulse_buf[ir_counter_idx] = micros() - ir_time_ref;
+				ir_pulse_buf[ir_counter_idx] = funSysTick32() - ir_last_edge_ticks;
 				ir_counter_idx++;
-				ir_time_ref = micros();
+				ir_last_edge_ticks = funSysTick32();
 
 				//! IMPORTANTE: printf statements introduce delays
 				//! NEC leader: 9 ms mark, then 4.5 ms space; threshold check is 2000 us.
 				if (ir_counter_idx == 2) {
-					if (ir_pulse_buf[0] > IR_START_THRESHOLD_US ||
-						ir_pulse_buf[1] > IR_START_THRESHOLD_US
+					if (ir_pulse_buf[0] > IR_START_THRESHOLD_TICKS ||
+						ir_pulse_buf[1] > IR_START_THRESHOLD_TICKS
 					) {
 						ir_state = IR_RX_RECEIVING;	// start handling data pulses
 					} else {
@@ -144,10 +145,10 @@ int main() {
 			if (ir_current_state != ir_prev_state) {
 				if (!ir_current_state) {
 					//! only record low signals (logical spacing)
-					ir_pulse_buf[ir_counter_idx] = micros() - ir_time_ref;
+					ir_pulse_buf[ir_counter_idx] = funSysTick32() - ir_last_edge_ticks;
 					ir_counter_idx++;
 				}
-				ir_time_ref = micros();
+				ir_last_edge_ticks = funSysTick32();
 
 				//! STEP 4: Flush a full buffer; keep receiving until the frame timeout.
 				if (ir_counter_idx >= IR_PULSE_BUF_LEN)
@@ -155,7 +156,7 @@ int main() {
 			}
 
 			//! STEP 5: handle outout - restart states
-			else if (micros() - ir_time_ref > IR_DECODE_TIMEOUT_US) {
+			else if (funSysTick32() - ir_last_edge_ticks > IR_DECODE_TIMEOUT_TICKS) {
 				ir_receiver_flush();
 				ir_state = IR_RX_WAITING;	// restart states
 				ir_current_state = 0;

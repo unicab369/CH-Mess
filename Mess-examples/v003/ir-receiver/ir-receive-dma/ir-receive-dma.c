@@ -35,35 +35,31 @@ static u32 ir_time_ref;
 static int16_t ir_counter_idx;
 
 
-    // TIM2_CH1 -> PD2 -> DMA1_CH2
-    #define IR_DMA_IN	DMA1_Channel2
+// TIM2_CH1 -> PD2 -> DMA1_CH2
+#define IR_DMA_IN	DMA1_Channel2
 
-    //! ####################################
-    //! SETUP FUNCTION USIND DMA
-    //! ####################################
-
-    //! For generating the mask/modulus, this must be a power of 2 size.
-    #define IR_MAX_PULSES 128
-    #define TIM1_BUFFER_LAST_IDX (IR_MAX_PULSES - 1)
-    uint16_t ir_ticks_buff[IR_MAX_PULSES];
+//! For generating the mask/modulus, this must be a power of 2 size.
+#define IR_MAX_PULSES 128
+#define TIM1_BUFFER_LAST_IDX (IR_MAX_PULSES - 1)
+uint16_t ir_ticks_buff[IR_MAX_PULSES];
 
 
 
-    //! ####################################
-    //! RECEIVE FUNCTION USING DMA
-    //! ####################################
+//! ####################################
+//! RECEIVE FUNCTION USING DMA
+//! ####################################
 
-    void ir_receiver_flush(void) {
-        // Print the completed packet.
-        printf("\nreceived NEC data\n");
-        for (int i = 0; i < IR_NEC_BUFFER_LEN; i++) {
-            printf("0x%04X  ", ir_buffer[i]);
-        }
-        printf("\n");
-        //# clear out ir data
-        memset(ir_buffer, 0, IR_NEC_BUFFER_LEN * sizeof(ir_buffer[0]));
-        ir_bits_processed = 0;
-    }
+void ir_receiver_flush(void) {
+	// Print the completed packet.
+	printf("\nreceived NEC data\n");
+	for (int i = 0; i < IR_NEC_BUFFER_LEN; i++) {
+		printf("0x%04X  ", ir_buffer[i]);
+	}
+	printf("\n");
+	//# clear out ir data
+	memset(ir_buffer, 0, IR_NEC_BUFFER_LEN * sizeof(ir_buffer[0]));
+	ir_bits_processed = 0;
+}
 
 
 
@@ -109,6 +105,7 @@ int main() {
 	//# Enable TIM1
 	TIM1->CTLR1 = TIM_ARPE | TIM_CEN;
 	TIM1->DMAINTENR = TIM_CC1DE | TIM_UDE; // Enable DMA for T1CC1
+
 	while(1) {
 		// TIM1 captures IR edge timestamps; DMA copies them into a circular buffer.
 		// This loop reads new timestamps, measures their intervals, and decodes NEC bits.
