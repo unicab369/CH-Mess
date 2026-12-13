@@ -126,7 +126,7 @@ void fun_irReceiver_task(IR_Receiver_t* model) {
 	if (new_state != model->prev_state) {
 		u16 elapsed = moment - model->time_ref;
 
-		//# STEP 1: Filter out high thresholds
+		//! STEP 1: Filter out high thresholds
 		// NEC protocol uses the PWM's OFF state spacing for LOGICAL value
 		u8 valid_signal = (elapsed < model->START_SIGNAL_THRESHOLD_US) &&
 						(model->LOGICAL_1_US != IR_NEC_LOGICAL_1_US || !new_state);
@@ -135,12 +135,12 @@ void fun_irReceiver_task(IR_Receiver_t* model) {
 			//! prevent overflow
 			if (model->byte_idx >= model->RECEIVE_MAX_LEN) {
 				printf("max byte reached: %d\n", model->byte_idx);
-				//# STEP 3: Process Buffer when it's full
+				//! STEP 3: Process Buffer when it's full
 				_irReceiver_processBuffer(model);
 				return;
 			}
 
-			//# STEP 2: collect data
+			//! STEP 2: collect data
 			model->BIT_BUFFER[model->bit_idx] = elapsed;
 
 			//# Debug log
@@ -164,7 +164,7 @@ void fun_irReceiver_task(IR_Receiver_t* model) {
 		model->time_ref = model->timeout_ref = micros();
 	}
 
-	//# STEP 4: Timeout handler
+	//! STEP 4: Timeout handler
 	if ((micros() - model->timeout_ref) > IR_RECEIVER_TIMEOUT_US) {
 		model->timeout_ref = micros();
 
