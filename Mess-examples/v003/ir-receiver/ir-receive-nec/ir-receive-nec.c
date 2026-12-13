@@ -1,9 +1,13 @@
+// Debug-focused NEC receiver. Unlike fun_irReceiver_task(), this example stores
+// raw pulse timings and prints them before decoding, using more RAM and CPU time.
+// Use fun_irReceiver_task() for normal applications that only need received bytes.
+
 #include "ch32fun.h"
 #include <stdio.h>
 #include <string.h>
 #include "../../../../Mess-libs/modules/systick_irq.h"
 
-// #define IR_RECEIVER_NEC_USE_DMA
+#define IR_RECEIVER_NEC_USE_DMA
 
 #define IR_DECODE_TIMEOUT_US 100000		// 100ms
 // Nine words hold up to 18 bytes before printing can pause polling.
@@ -65,27 +69,23 @@ typedef struct {
         //# TIM1_TRIG/TIM1_COM/TIM1_CH4
         IR_DMA_IN->MADDR = (uint32_t)ir_ticks_buff;
         IR_DMA_IN->PADDR = (uint32_t)&TIM1->CH1CVR; // Input
-        IR_DMA_IN->CFGR =
-            0					|				// PERIPHERAL to MEMORY
-            0					|				// Low priority.
-            DMA_CFGR1_MSIZE_0	|				// 16-bit memory
-            DMA_CFGR1_PSIZE_0	|				// 16-bit peripheral
-            DMA_CFGR1_MINC		|				// Increase memory.
-            DMA_CFGR1_CIRC		|				// Circular mode.
-            0					|				// NO Half-trigger
-            0					|				// NO Whole-trigger
-            DMA_CFGR1_EN;						// Enable
+        IR_DMA_IN->CFGR = 	0					|	// PERIPHERAL to MEMORY
+            				0					|	// Low priority.
+           	 				DMA_CFGR1_MSIZE_0	|	// 16-bit memory
+           	 				DMA_CFGR1_PSIZE_0	|	// 16-bit peripheral
+           	 				DMA_CFGR1_MINC		|	// Increase memory.
+           	 				DMA_CFGR1_CIRC		|	// Circular mode.
+           	 				0					|	// NO Half-trigger
+           	 				0					|	// NO Whole-trigger
+           	 				DMA_CFGR1_EN;			// Enable
         IR_DMA_IN->CNTR = IR_MAX_PULSES;
 
         TIM1->PSC = 0x00DF;		// set TIM1 clock prescaler divider (Massive prescaler)
         TIM1->ATRLR = 65535;	// set PWM total cycle width
-
         //# Tim 1 input / capture (CC1S = 01)
         TIM1->CHCTLR1 = TIM_CC1S_0;
-
         //# Add here CC1P to switch from UP->GOING to DOWN->GOING log times.
         TIM1->CCER = TIM_CC1E; // | TIM_CC1P;
-
         //# initialize counter
         TIM1->SWEVGR = TIM_UG;
 
@@ -100,7 +100,6 @@ typedef struct {
 
     void _irReceiver_NEC_flush(ir_receiver_t* model, void(*handler)(u16*, u8)) {
         handler(model->BUFFER, IR_NEC_BUFFER_LEN);
-
         //# clear out ir data
         memset(model->BUFFER, 0, IR_NEC_BUFFER_LEN * sizeof(model->BUFFER[0]));
         model->bits_processed = 0;
@@ -134,7 +133,6 @@ typedef struct {
             int word_idx = model->bits_processed >> 4;     		// >>4 is /16
             int bit_pos = 15 - (model->bits_processed & 0x0F);  // &0x0F is %16
             model->bits_processed++;
-
             // printf("puslse buf: %d\n", model->pulse_buf[i]);
 
             //! collect the data - MSB first (reversed)
@@ -185,59 +183,51 @@ int main() {
 	fun_irReceiver_NEC_init(&receiver);
 
 	while(1) {
+		// TIM1 captures IR edge timestamps; DMA copies them into a circular buffer.
+		// This loop reads new timestamps, measures their intervals, and decodes NEC bits.
 		#ifdef IR_RECEIVER_NEC_USE_DMA
 		// Must perform modulus here, in case DMA_IN->CNTR == 0.
 		int head = (IR_MAX_PULSES - IR_DMA_IN->CNTR) & TIM1_BUFFER_LAST_IDX;
 
 		if (head != receiver.counterIdx) {
 			u32 time_of_event = ir_ticks_buff[receiver.counterIdx];
-			u8 prev_event_idx = (receiver.counterIdx - 1) & TIM1_BUFFER_LAST_IDX;	// modulus to loop back
-			u32 prev_time_of_event = ir_ticks_buff[prev_event_idx];
-			u32 elapsed = time_of_event - prev_time_of_event;
+			u8 prev_event_idx = (receiver.counterIdx - 1) & TIM1_BUFFER_LAST_IDX; // modulus to loop back
+			// Unsigned 16-bit subtraction handles one timer wraparound.
+			u16 elapsed = (u16)(time_of_event - ir_ticks_buff[prev_event_idx]);
 
 			//! Performs modulus to loop back.
 			receiver.counterIdx = (receiver.counterIdx + 1) & TIM1_BUFFER_LAST_IDX;
 
-			//! Timer overflow handling
-			if (time_of_event >= prev_time_of_event) {
-				elapsed = time_of_event - prev_time_of_event;
-			} else {
-				// Timer wrapped around (0xFFFF -> 0x0000)
-				elapsed = (65536 - prev_time_of_event) + time_of_event;
-			}
-
-			if (receiver.state != IR_RX_WAITING) {
-				//# STEP 2: filter LOW start frame (> 1000 ticks)
-				if (elapsed > IR_NEC_START_PULSE_THRESHOLD_TICK) {
+			if (elapsed > IR_NEC_START_PULSE_THRESHOLD_TICK) {
+				if (receiver.state == IR_RX_WAITING) {
+					//! STEP 1: filter HIGH start frame. Expect > 1200 ticks
+					// printf("\nFrame HIGH: %d\n", elapsed);
+					receiver.state = IR_RX_RECEIVING;
+					receiver.bits_processed = 0;
+				} else {
+					//! STEP 2: filter LOW start frame (> 1000 ticks)
 					// printf("\nFrame LOW: %d\n", elapsed);
 					continue;
 				}
+			} else if (receiver.state != IR_RX_WAITING) {
 				// printf("elapsed: %d\n", elapsed);
-
 				int bit_pos = 15 - (receiver.bits_processed & 0x0F);	// bits_processed % 16
-				int word_idx = receiver.bits_processed >> 4;				// bits_processed / 16
+				int word_idx = receiver.bits_processed >> 4;			// bits_processed / 16
 				receiver.bits_processed++;
 
-				//# STEP 3: Collect data, filter for Logical HIGH
+				//! STEP 3: Collect data, filter for Logical HIGH
 				if (elapsed > IR_NEC_LOGICAL_1_THRESHOLD_TICK)
 					receiver.BUFFER[word_idx] |= (1 << bit_pos);	// MSB first (reversed)
 
-				//# STEP 4: Complete frame
+				//! STEP 4: Complete frame
 				if (bit_pos == 0 && word_idx == IR_NEC_BUFFER_LEN - 1)
 					_irReceiver_NEC_flush(&receiver, onHandle_irReceiver_NEC);
-			}
-
-			//# STEP 1: filter HIGH start frame. Expect > 1200 ticks
-			else if (elapsed > IR_NEC_START_PULSE_THRESHOLD_TICK) {
-				// printf("\nFrame HIGH: %d\n", elapsed);
-				receiver.state = IR_RX_RECEIVING;
-				receiver.bits_processed = 0;
 			}
 
 			receiver.time_ref = micros();
 		}
 
-		//# STEP 5: handle timeout
+		//! STEP 5: handle timeout
 		if (receiver.state != IR_RX_WAITING &&
 			((micros() - receiver.time_ref) > IR_DECODE_TIMEOUT_US)
 		) {
