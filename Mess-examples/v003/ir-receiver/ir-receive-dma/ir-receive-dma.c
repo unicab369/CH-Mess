@@ -17,7 +17,8 @@
 #define IR_RECEIVER_USE_SSD1306
 
 // 40 sender pairs are 80 bytes, stored as 40 16-bit words by this receiver.
-#define IR_NEC_BUFFER_WORDS 40
+// #define IR_NEC_BUFFER_WORDS 40
+#define IR_NEC_BUFFER_WORDS 64
 
 // 10 ms timeout
 #define IR_DECODE_TIMEOUT_TICKS (10000u * SYSTICK_ONE_MICROSECOND)
@@ -30,9 +31,12 @@
 // Bit 1:  | 560 us mark |------ 1690 us space ------|
 
 // TIM1 captures rising edges, so each data interval includes a 560 us mark:
+// The timer divides by PSC + 1: 0x00DF + 1 = 224.
+// At 48 MHz, TIM1 ticks at 48,000,000 / 224 = 214,285.7 Hz.
+// One tick is 1,000,000 / 214,285.7 = about 4.67 us.
 #define IR_TIM1_PRESCALER 0x00DFu
 // TIM1 capture ticks per second, using the configured prescaler value.
-#define IR_TIM1_TICK_HZ (FUNCONF_SYSTEM_CORE_CLOCK / IR_TIM1_PRESCALER)
+#define IR_TIM1_TICK_HZ (FUNCONF_SYSTEM_CORE_CLOCK / (IR_TIM1_PRESCALER + 1u))
 
 #ifdef USE_NEC_PROTOCOL
 	// NEC intervals are about 1120 us for 0 and 2250 us for 1; use a 1400 us cutoff.
@@ -47,7 +51,7 @@
 //       400us	+  400us  = 800us
 // 1: |=========|___________________|
 //       400us  +      800us        = 1200 us
-#define IR_LOGICAL_1_THRESHOLD_TICKS (1000 * IR_TIM1_TICK_HZ / 1000000u)
+#define IR_LOGICAL_1_THRESHOLD_TICKS (575 * IR_TIM1_TICK_HZ / 1000000u)
 // The custom protocol keeps the NEC leader interval.
 #define IR_START_THRESHOLD_TICKS (4000u * IR_TIM1_TICK_HZ / 1000000u)
 #endif // USE_NEC_PROTOCOL
