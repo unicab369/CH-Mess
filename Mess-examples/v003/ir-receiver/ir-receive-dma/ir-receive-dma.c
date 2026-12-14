@@ -40,11 +40,12 @@
 	// The NEC leader interval is longer than 4000 us.
 	#define IR_START_THRESHOLD_TICKS (4000u * IR_TIM1_TICK_HZ / 1000000u)
 #else
-// Custom intervals are about 840 us for 0 and 1360 us for 1; use a 1100 us cutoff.
-#define IR_LOGICAL_1_THRESHOLD_TICKS (1100u * IR_TIM1_TICK_HZ / 1000000u)
+// Custom intervals are about 600 us for 0 and 900 us for 1; use a 750 us cutoff.
+#define IR_LOGICAL_1_THRESHOLD_TICKS (750u * IR_TIM1_TICK_HZ / 1000000u)
 // The custom protocol keeps the NEC leader interval.
 #define IR_START_THRESHOLD_TICKS (4000u * IR_TIM1_TICK_HZ / 1000000u)
 #endif // USE_NEC_PROTOCOL
+
 
 #ifdef IR_RECEIVER_USE_SSD1306
 	#include "../../../../Mess-libs/i2c/lib_i2c.h"

@@ -6,7 +6,7 @@
 #define IR_SENDER_PIN PD0
 
 // Uncomment to use custom logical spaces instead of NEC timings.
-// #define USE_NEC_PROTOCOL
+#define USE_NEC_PROTOCOL
 
 #ifdef USE_NEC_PROTOCOL
 static const ir_config_t ir_config = {
@@ -16,32 +16,19 @@ static const ir_config_t ir_config = {
 	.logical_1_space_us = NEC_LOGICAL_1_US,
 	.logical_0_space_us = NEC_LOGICAL_0_US,
 };
-
-// static u8 data_out[] = { 0x00, 0xFF, 0xAA, 0x11 };
-// Forty pairs: the first byte counts up from 0x00 while the second counts down from 0xFF.
-static u8 data_out[] = {
-	0x00, 0xFF, 0x01, 0xFE, 0x02, 0xFD, 0x03, 0xFC,
-	0x04, 0xFB, 0x05, 0xFA, 0x06, 0xF9, 0x07, 0xF8,
-	0x08, 0xF7, 0x09, 0xF6, 0x0A, 0xF5, 0x0B, 0xF4,
-	0x0C, 0xF3, 0x0D, 0xF2, 0x0E, 0xF1, 0x0F, 0xF0,
-	0x10, 0xEF, 0x11, 0xEE, 0x12, 0xED, 0x13, 0xEC,
-	0x14, 0xEB, 0x15, 0xEA, 0x16, 0xE9, 0x17, 0xE8,
-	0x18, 0xE7, 0x19, 0xE6, 0x1A, 0xE5, 0x1B, 0xE4,
-	0x1C, 0xE3, 0x1D, 0xE2, 0x1E, 0xE1, 0x1F, 0xE0,
-	0x20, 0xDF, 0x21, 0xDE, 0x22, 0xDD, 0x23, 0xDC,
-	0x24, 0xDB, 0x25, 0xDA, 0x26, 0xD9, 0x27, 0xD8
-};
 #else
 
 static const ir_config_t ir_config = {
 	.leader_mark_us = NEC_LEADER_MARK_US,
 	.leader_space_us = NEC_LEADER_SPACE_US,
-	.carrier_mark_us = NEC_LOGICAL_0_US,
+	.carrier_mark_us = 300,
 	.logical_1_space_us = 600,
 	.logical_0_space_us = 300,
 };
-// static u8 data_out[] = { 0x00, 0xFF, 0xAA, 0x11 };
+#endif
 
+
+// static u8 data_out[] = { 0x00, 0xFF, 0xAA, 0x11 };
 // Forty pairs: the first byte counts up from 0x00 while the second counts down from 0xFF.
 static u8 data_out[] = {
 	0x00, 0xFF, 0x01, 0xFE, 0x02, 0xFD, 0x03, 0xFC,
@@ -55,7 +42,6 @@ static u8 data_out[] = {
 	0x20, 0xDF, 0x21, 0xDE, 0x22, 0xDD, 0x23, 0xDC,
 	0x24, 0xDB, 0x25, 0xDA, 0x26, 0xD9, 0x27, 0xD8
 };
-#endif
 
 //* Generate a PWM carrier burst for the requested duration.
 static void fun_ir_send_pwm(u32 duration_us) {
@@ -77,24 +63,24 @@ int main() {
 	u32 moment = millis();
 
 	while(1) {
-		if ((millis() - moment) <= 3000u) continue;
+		if ((millis() - moment) <= 5000u) continue;
 		u32 ref = millis();
 
-		fun_ir_send_pwm(NEC_LEADER_MARK_US);
-		Delay_Us(NEC_LEADER_SPACE_US);
+		fun_ir_send_pwm(ir_config.leader_mark_us);
+		Delay_Us(ir_config.leader_space_us);
 
-		// Send each byte MSB first; the space duration carries each NEC bit.
+		// Send each byte MSB first; the configured space duration carries each bit.
 		for (u16 k = 0; k < sizeof(data_out); k++) {
 			for (int i = 7; i >= 0; i--) {
 				u8 bit = (data_out[k] >> i) & 1u;
-				u32 space = bit ? NEC_LOGICAL_1_US : NEC_LOGICAL_0_US;
-				fun_ir_send_pwm(NEC_LOGICAL_0_US);
+				u32 space = bit ? ir_config.logical_1_space_us : ir_config.logical_0_space_us;
+				fun_ir_send_pwm(ir_config.carrier_mark_us);
 				Delay_Us(space);
 			}
 		}
 
 		// Finish the frame with its final carrier pulse.
-		fun_ir_send_pwm(NEC_LOGICAL_0_US);
+		fun_ir_send_pwm(ir_config.carrier_mark_us);
 		printf("messages in %lu ms\r\n", (unsigned long)(millis() - ref));
 		moment = millis();
 	}
