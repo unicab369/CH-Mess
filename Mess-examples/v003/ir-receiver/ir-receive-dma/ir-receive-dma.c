@@ -10,10 +10,18 @@
 
 #define IR_RECEIVER_PIN PD2
 
-// 10 ms timeout
-#define IR_DECODE_TIMEOUT_TICKS (10000u * SYSTICK_ONE_MICROSECOND)
+// Comment this out to disable SSD1306 output.
+#define IR_RECEIVER_USE_SSD1306
+
 // Nine words hold up to 18 bytes before printing can pause polling.
 #define IR_NEC_BUFFER_LEN 9
+
+// 10 ms timeout
+#define IR_DECODE_TIMEOUT_TICKS (10000u * SYSTICK_ONE_MICROSECOND)
+
+// Comment this out to receive the custom half-width logical spaces.
+#define USE_NEC_PROTOCOL
+
 
 // NEC timing is specified in microseconds; the thresholds below convert to TIM1 capture ticks.
 // NEC signal timing (mark = carrier on, space = carrier off):
@@ -22,12 +30,39 @@
 // Bit 1:  | 560 us mark |------ 1690 us space ------|
 
 // TIM1 captures rising edges, so each data interval includes a 560 us mark:
-// bit 0 is about 1120 us total and bit 1 about 2250 us; use 1400 us to distinguish them.
 #define IR_TIM1_PRESCALER 0x00DFu
-// 1400 us cutoff
-#define IR_LOGICAL_1_THRESHOLD_TICKS ((uint64_t)1400 * FUNCONF_SYSTEM_CORE_CLOCK / (IR_TIM1_PRESCALER * 1000000u))
-// 4000 us cutoff
-#define IR_START_THRESHOLD_TICKS ((uint64_t)4000 * FUNCONF_SYSTEM_CORE_CLOCK / (IR_TIM1_PRESCALER * 1000000u))
+// TIM1 capture ticks per second, using the configured prescaler value.
+#define IR_TIM1_TICK_HZ (FUNCONF_SYSTEM_CORE_CLOCK / IR_TIM1_PRESCALER)
+
+#ifdef USE_NEC_PROTOCOL
+	// NEC intervals are about 1120 us for 0 and 2250 us for 1; use a 1400 us cutoff.
+	#define IR_LOGICAL_1_THRESHOLD_TICKS (1400u * IR_TIM1_TICK_HZ / 1000000u)
+	// The NEC leader interval is longer than 4000 us.
+	#define IR_START_THRESHOLD_TICKS (4000u * IR_TIM1_TICK_HZ / 1000000u)
+#else
+// Custom intervals are about 840 us for 0 and 1360 us for 1; use a 1100 us cutoff.
+#define IR_LOGICAL_1_THRESHOLD_TICKS (1100u * IR_TIM1_TICK_HZ / 1000000u)
+// The custom protocol keeps the NEC leader interval.
+#define IR_START_THRESHOLD_TICKS (4000u * IR_TIM1_TICK_HZ / 1000000u)
+#endif // USE_NEC_PROTOCOL
+
+#ifdef IR_RECEIVER_USE_SSD1306
+	#include "../../../../Mess-libs/i2c/lib_i2c.h"
+	#include "../../../../Mess-libs/i2c/fun_ssd1306.h"
+
+	i2c_device_t display = {
+		.clkr = I2C_CLK_100KHZ,
+		.type = I2C_ADDR_7BIT,
+		.addr = 0x3C,
+		.regb = 1,
+	};
+
+	uint8_t SSD1306_DATA(uint8_t *data, int length) {
+		return i2c_write_raw(&display, data, (size_t)length);
+	}
+
+	static char received_hex[IR_NEC_BUFFER_LEN * 5u + 1u];
+#endif // IR_RECEIVER_USE_SSD1306
 
 
 typedef enum {
@@ -98,6 +133,25 @@ void ir_receiver_flush(void) {
 		printf("0x%04X  ", ir_buffer[i]);
 	}
 	printf("\n");
+
+	#ifdef IR_RECEIVER_USE_SSD1306
+		// Convert the decoded words into space-separated hex for wrapped display.
+		uint16_t hex_length = 0;
+		for (u16 i = 0; i < IR_NEC_BUFFER_LEN; i++) {
+			if (hex_length) received_hex[hex_length++] = ' ';
+			ssd1306_word_to_hex(ir_buffer[i], received_hex + hex_length);
+			hex_length += HEX_WORD_LEN;
+		}
+		received_hex[hex_length] = '\0';
+
+		memset(frame_buffer, 0, sizeof(frame_buffer));
+		ssd1306_displayPages(0, SSD1306_MAX_PAGE_IDX);
+		ssd1306_render_str_line("Received NEC data:", 0, 0, 1);
+		// Wrap at spaces so complete hex words stay together on each line.
+		ssd1306_render_wrapped_str(received_hex, 1, 0, 1, 1);
+		ssd1306_displayPages(0, SSD1306_MAX_PAGE_IDX);
+	#endif // IR_RECEIVER_USE_SSD1306
+
 	//# clear out ir data
 	memset(ir_buffer, 0, IR_NEC_BUFFER_LEN * sizeof(ir_buffer[0]));
 	ir_bits_processed = 0;
@@ -108,6 +162,19 @@ int main() {
 	systick_init();			//! REQUIRED for millis()
 	Delay_Ms(100);
 	funGpioInitAll();
+
+	#ifdef IR_RECEIVER_USE_SSD1306
+		if (i2c_init(&display) != I2C_OK || i2c_ping(display.addr) != I2C_OK) {
+			printf("SSD1306 not found at 0x%02X\n", display.addr);
+			return 1;
+		}
+		if (ssd1306_setup(0x8F) != 0) {
+			printf("SSD1306 setup failed\n");
+			return 1;
+		}
+		ssd1306_render_str_line("Waiting for IR", 0, 0, 1);
+		ssd1306_displayPages(0, SSD1306_MAX_PAGE_IDX);
+		#endif // IR_RECEIVER_USE_SSD1306
 
 	printf("IRReceiver DMA init\n");
 	funPinMode(IR_RECEIVER_PIN, GPIO_CFGLR_IN_PUPD);
