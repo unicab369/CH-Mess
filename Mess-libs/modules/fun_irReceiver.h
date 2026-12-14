@@ -21,9 +21,9 @@
 
 #include "fun_utilities.h"
 
-#define IR_RECEIVER_TIMEOUT_US 300000	// 300ms
+#define IR_RECEIVER_TIMEOUT_US 15000	// 15ms
 
-#define IR_RECEIVER_DEBUG_LOG
+// #define IR_RECEIVER_DEBUG_LOG
 
 //! ####################################
 //! RECEIVE FUNCTIONS USING GPIO
@@ -35,14 +35,12 @@
 	const u16 debug_buffer_len = 200;
 #endif
 
-#define BYTE_BITS_LEN 8
 #define IR_NEC_LOGICAL_1_US 1600
 #define IR_NEC_LOGICAL_0_US 560
 #define IR_NEC_START_SIGNAL_THRESHOLD_US 2200
 
 typedef struct {
 	u8 pin;
-	u16 BIT_BUFFER[BYTE_BITS_LEN];
 	u16 bit_idx;
 	u8 prev_state, current_state;
 	u32 last_edge_us, last_activity_us;
@@ -59,7 +57,6 @@ typedef struct {
 // Implement this interface in the application to receive decoded IR data.
 void IR_ON_RECEIVE_DATA(u8 *data, u16 len);
 
-//* INIT FUNCTION
 void fun_irReceiver_init(IR_Receiver_t* model) {
 	printf("IRReceiver init\n");
 	funPinMode(model->pin, GPIO_CFGLR_IN_PUPD);
@@ -88,7 +85,6 @@ void _ir_processBuffer(IR_Receiver_t *model) {
 	model->prev_state = model->current_state;
 
 	//! Reset values
-	memset(model->BIT_BUFFER, 0, sizeof(model->BIT_BUFFER));
 	memset(model->receive_buf, 0, model->receive_max_len);
 	model->bit_idx = 0;
 	model->byte_idx = 0;
@@ -98,6 +94,7 @@ void _ir_processBuffer(IR_Receiver_t *model) {
 		if (debug_buffer_idx > 0) {
 			printf("\nDEBUG BUFFER\n");
 			u8 debug_byte = 0;
+
 			for (int i = 0; i < debug_buffer_idx; i++) {
 				u8 bit = ABS(model->logical_1_us - DEBUG_BUFFER[i]) <
 						ABS(model->logical_0_us - DEBUG_BUFFER[i]);
@@ -122,23 +119,19 @@ void fun_irReceiver_task(IR_Receiver_t* model) {
 	u8 new_state = funDigitalRead(model->pin);
 	u32 moment = micros();
 
-	// Decode NEC data on falling edges, measuring the preceding high interval.
+	// Detect both edges to track pulse timing; decode data on falling edges below.
 	if (new_state != model->prev_state) {
 		u16 elapsed = moment - model->last_edge_us;
 
-		u8 valid_signal = (elapsed < model->start_signal_threshold_us) && !new_state;
-
-		if (valid_signal) {
+		// Ignore long start-signal intervals; the edge timestamp is still updated below.
+		if (elapsed < model->start_signal_threshold_us && !new_state) {
 			//! prevent overflow
 			if (model->byte_idx >= model->receive_max_len) {
 				printf("max byte reached: %d\n", model->byte_idx);
-				//! STEP 3: Process Buffer when it's full
+				//! Process Buffer when it's full
 				_ir_processBuffer(model);
 				return;
 			}
-
-			//! STEP 2: collect data
-			model->BIT_BUFFER[model->bit_idx] = elapsed;
 
 			//# Debug log
 			#ifdef IR_RECEIVER_DEBUG_LOG
@@ -147,6 +140,7 @@ void fun_irReceiver_task(IR_Receiver_t* model) {
 					DEBUG_BUFFER[debug_buffer_idx++] = elapsed;
 			#endif
 
+			//! collect data
 			int bit = ABS(model->logical_1_us - elapsed) < ABS(model->logical_0_us - elapsed);
 			u8 bit_pos = 7 - (model->bit_idx % 8);
 			// Set bit in current byte (MSB first)
@@ -159,15 +153,17 @@ void fun_irReceiver_task(IR_Receiver_t* model) {
             }
 		}
 
-		model->last_edge_us = model->last_activity_us = moment;
+		model->last_edge_us = moment;
+		model->last_activity_us = moment;
 	}
 
-	//! STEP 4: Timeout handler
+	//! Timeout handler
 	if ((micros() - model->last_activity_us) > IR_RECEIVER_TIMEOUT_US) {
 		model->last_activity_us = micros();
 		//! process the buffer
 		_ir_processBuffer(model);
 	}
 
-	model->prev_state = model->current_state = new_state;
+	model->prev_state = new_state;
+	model->current_state = new_state;
 }
