@@ -44,16 +44,16 @@
 	// The NEC leader interval is longer than 4000 us.
 	#define IR_START_THRESHOLD_TICKS (4000u * IR_TIM1_TICK_HZ / 1000000u)
 #else
-// Cutoff equation: carrier_mark_us + (logical_1_space_us + logical_0_space_us) / 2.
-// Example: 400 + (800 + 400) / 2 = 1000 us.
-// Captured square-wave intervals (marks carry the IR signal; spaces do not):
-// 0: |=========|_________|
-//       400us	+  400us  = 800us
-// 1: |=========|___________________|
-//       400us  +      800us        = 1200 us
-#define IR_LOGICAL_1_THRESHOLD_TICKS (575 * IR_TIM1_TICK_HZ / 1000000u)
-// The custom protocol keeps the NEC leader interval.
-#define IR_START_THRESHOLD_TICKS (4000u * IR_TIM1_TICK_HZ / 1000000u)
+	// Cutoff equation: carrier_mark_us + (logical_1_space_us + logical_0_space_us) / 2.
+	// Example: 400 + (800 + 400) / 2 = 1000 us.
+	// Captured square-wave intervals (marks carry the IR signal; spaces do not):
+	// 0: |=========|_________|
+	//       400us	+  400us  = 800us
+	// 1: |=========|___________________|
+	//       400us  +      800us        = 1200 us
+	#define IR_LOGICAL_1_THRESHOLD_TICKS (430 * IR_TIM1_TICK_HZ / 1000000u)
+	// The custom protocol keeps the NEC leader interval.
+	#define IR_START_THRESHOLD_TICKS (900 * IR_TIM1_TICK_HZ / 1000000u)
 #endif // USE_NEC_PROTOCOL
 
 // 300 + (800+300)/2

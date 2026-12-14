@@ -19,13 +19,17 @@
 #else
 	// 400 + (800 + 400)/2 = 1000
 	// 300 + (600 + 300)/2 = 750
-	// 250 + (400 + 250)/2 = 575
+	// 250 + (400 + 250)/2 = 575  	// low=500us, hi=650us. at 575us cutoff
+	// 160 + (400 + 250)/2 = 485
+	// 160 + (360 + 220)/2 = 450
+	// 160 + (320 + 220)/2 = 430	// low=380us, hi=480us. at 430us cutoff
+
 	static const ir_config_t ir_config = {
-		.leader_mark_us = NEC_LEADER_MARK_US,
-		.leader_space_us = NEC_LEADER_SPACE_US,
-		.carrier_mark_us = 250,
-		.logical_1_space_us = 400,
-		.logical_0_space_us = 250,
+		.leader_mark_us = 1000,
+		.leader_space_us = 1000,
+		.carrier_mark_us = 160,
+		.logical_1_space_us = 320,
+		.logical_0_space_us = 220,
 	};
 #endif // USE_NEC_PROTOCOL
 
