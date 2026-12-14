@@ -21,7 +21,7 @@
 
 #include "fun_utilities.h"
 
-#define IR_RECEIVER_TIMEOUT_US 15000	// 15ms
+#define IR_RECEIVER_TIMEOUT_TICKS ((uint64_t)15000u * FUNCONF_SYSTEM_CORE_CLOCK / 1000000u)	// 15ms
 
 // #define IR_RECEIVER_DEBUG_LOG
 
@@ -30,28 +30,28 @@
 //! ####################################
 
 #ifdef IR_RECEIVER_DEBUG_LOG
-	u16 DEBUG_BUFFER[200] = {0};
+	u32 DEBUG_BUFFER[200] = {0};
 	u16 debug_buffer_idx = 0;
 	const u16 debug_buffer_len = 200;
 #endif
 
-#define IR_NEC_LOGICAL_1_US 1600
-#define IR_NEC_LOGICAL_0_US 560
-#define IR_NEC_START_SIGNAL_THRESHOLD_US 2200
+#define IR_NEC_LOGICAL_1_TICKS ((uint64_t)1600u * FUNCONF_SYSTEM_CORE_CLOCK / 1000000u)
+#define IR_NEC_LOGICAL_0_TICKS ((uint64_t)560u * FUNCONF_SYSTEM_CORE_CLOCK / 1000000u)
+#define IR_NEC_START_SIGNAL_THRESHOLD_TICKS ((uint64_t)2200u * FUNCONF_SYSTEM_CORE_CLOCK / 1000000u)
 
 typedef struct {
 	u8 pin;
 	u16 bit_idx;
 	u8 prev_state, current_state;
-	u32 last_edge_us, last_activity_us;
+	u32 last_edge_ticks, last_activity_ticks;
 
 	u8 *receive_buf;
 	u16 receive_max_len;
 	u16 byte_idx;
 
-	u16 logical_1_us;				// LOGICAL_1 in microseconds
-	u16 logical_0_us;				// LOGICAL_0 in microseconds
-	u16 start_signal_threshold_us;	// START_SIGNAL_THRESHOLD in microseconds
+	u32 logical_1_ticks;
+	u32 logical_0_ticks;
+	u32 start_signal_threshold_ticks;
 } IR_Receiver_t;
 
 // Implement this interface in the application to receive decoded IR data.
@@ -62,19 +62,13 @@ void fun_irReceiver_init(IR_Receiver_t* model) {
 	funPinMode(model->pin, GPIO_CFGLR_IN_PUPD);
 	funDigitalWrite(model->pin, 1);
 
-	if (model->logical_1_us < 250 || model->logical_0_us < 250
-		|| model->start_signal_threshold_us < 500
-	) {
-		model->logical_1_us = IR_NEC_LOGICAL_1_US;
-		model->logical_0_us = IR_NEC_LOGICAL_0_US;
-		model->start_signal_threshold_us = IR_NEC_START_SIGNAL_THRESHOLD_US;
-	}
-
 	//! restart states
 	model->bit_idx = 0;
+	model->byte_idx = 0;
 	model->prev_state = 0;
 	model->current_state = 0;
-
+	model->last_edge_ticks = model->last_activity_ticks = funSysTick32();
+	memset(model->receive_buf, 0, model->receive_max_len);
 }
 
 void _ir_processBuffer(IR_Receiver_t *model) {
@@ -96,10 +90,16 @@ void _ir_processBuffer(IR_Receiver_t *model) {
 			u8 debug_byte = 0;
 
 			for (int i = 0; i < debug_buffer_idx; i++) {
-				u8 bit = ABS(model->logical_1_us - DEBUG_BUFFER[i]) <
-						ABS(model->logical_0_us - DEBUG_BUFFER[i]);
+				u32 delta_1 = (model->logical_1_ticks > DEBUG_BUFFER[i])
+								? model->logical_1_ticks - DEBUG_BUFFER[i]
+								: DEBUG_BUFFER[i] - model->logical_1_ticks;
+				u32 delta_0 = (model->logical_0_ticks > DEBUG_BUFFER[i])
+								? model->logical_0_ticks - DEBUG_BUFFER[i]
+								: DEBUG_BUFFER[i] - model->logical_0_ticks;
+				u8 bit = delta_1 < delta_0;
 				debug_byte = (debug_byte << 1) | bit;
-				printf("[%3d] %d \t%d\n", i, DEBUG_BUFFER[i], bit);
+				printf("[%3d] %lu ticks \t%d\n", i, (unsigned long)DEBUG_BUFFER[i], bit);
+
 				if (i % 8 == 7) {
 					printf("0x%02X\n", debug_byte);
 					debug_byte = 0;
@@ -117,14 +117,14 @@ void _ir_processBuffer(IR_Receiver_t *model) {
 void fun_irReceiver_task(IR_Receiver_t* model) {
 	if (model->pin == -1) return;
 	u8 new_state = funDigitalRead(model->pin);
-	u32 moment = micros();
+	u32 moment = funSysTick32();
 
 	// Detect both edges to track pulse timing; decode data on falling edges below.
 	if (new_state != model->prev_state) {
-		u16 elapsed = moment - model->last_edge_us;
+		u32 elapsed = moment - model->last_edge_ticks;
 
 		// Ignore long start-signal intervals; the edge timestamp is still updated below.
-		if (elapsed < model->start_signal_threshold_us && !new_state) {
+		if (elapsed < model->start_signal_threshold_ticks && !new_state) {
 			//! prevent overflow
 			if (model->byte_idx >= model->receive_max_len) {
 				printf("max byte reached: %d\n", model->byte_idx);
@@ -141,7 +141,13 @@ void fun_irReceiver_task(IR_Receiver_t* model) {
 			#endif
 
 			//! collect data
-			int bit = ABS(model->logical_1_us - elapsed) < ABS(model->logical_0_us - elapsed);
+			u32 delta_1 = (model->logical_1_ticks > elapsed)
+							? model->logical_1_ticks - elapsed
+							: elapsed - model->logical_1_ticks;
+			u32 delta_0 = (model->logical_0_ticks > elapsed)
+							? model->logical_0_ticks - elapsed
+							: elapsed - model->logical_0_ticks;
+			int bit = delta_1 < delta_0;
 			u8 bit_pos = 7 - (model->bit_idx % 8);
 			// Set bit in current byte (MSB first)
 			if (bit) model->receive_buf[model->byte_idx] |= 1 << bit_pos;
@@ -153,13 +159,13 @@ void fun_irReceiver_task(IR_Receiver_t* model) {
             }
 		}
 
-		model->last_edge_us = moment;
-		model->last_activity_us = moment;
+		model->last_edge_ticks = moment;
+		model->last_activity_ticks = moment;
 	}
 
 	//! Timeout handler
-	if ((micros() - model->last_activity_us) > IR_RECEIVER_TIMEOUT_US) {
-		model->last_activity_us = micros();
+	if ((moment - model->last_activity_ticks) > IR_RECEIVER_TIMEOUT_TICKS) {
+		model->last_activity_ticks = moment;
 		//! process the buffer
 		_ir_processBuffer(model);
 	}

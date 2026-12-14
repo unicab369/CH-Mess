@@ -41,14 +41,14 @@ int main() {
 		.receive_max_len = IR_RECEIVE_MAX_LEN,
 		.receive_buf = RECEIVE_BUF,
 		//! NEC protocol
-		.logical_1_us = IR_NEC_LOGICAL_1_US,
-		.logical_0_us = IR_NEC_LOGICAL_0_US,
-		.start_signal_threshold_us = IR_NEC_START_SIGNAL_THRESHOLD_US,
+		.logical_1_ticks = IR_NEC_LOGICAL_1_TICKS,
+		.logical_0_ticks = IR_NEC_LOGICAL_0_TICKS,
+		.start_signal_threshold_ticks = IR_NEC_START_SIGNAL_THRESHOLD_TICKS,
 
 		//! NfS protocol
-		// .logical_1_us = 550,
-		// .logical_0_us = 300,
-		// .start_signal_threshold_us = 1000,
+		// .logical_1_ticks = 550u * FUNCONF_SYSTEM_CORE_CLOCK / 1000000u,
+		// .logical_0_ticks = 300u * FUNCONF_SYSTEM_CORE_CLOCK / 1000000u,
+		// .start_signal_threshold_ticks = 1000u * FUNCONF_SYSTEM_CORE_CLOCK / 1000000u,
 	};
 
 	fun_irReceiver_init(&receiver);

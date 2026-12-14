@@ -43,8 +43,8 @@ static char received_hex[IR_RECEIVED_HEX_MAX_CHARS + 1u];
 #endif
 
 // Track the timing range for entries in the main capture table.
-static u32 max_timing_us;
-static u32 min_timing_us = 0xFFFFFFFFu;
+static u32 max_timing_ticks;
+static u32 min_timing_ticks = 0xFFFFFFFFu;
 u16 receive_buf[IR_RECEIVER_TIMING_BUFFER_LEN];
 u16 receive_buf_idx;
 
@@ -54,20 +54,20 @@ static u16 threshold_timing_count;
 
 //* PROCESS BUFFER FUNCTION
 void irReceiver_processCapture(
-	u16 logical_1_us, u16 logical_0_us, u32 start_threshold_us
+	u32 logical_1_ticks, u32 logical_0_ticks, u32 start_threshold_ticks
 ) {
 	//! check for valid length
 	if (receive_buf_idx > 0) {
 		printf("\n\nState changes count: %d\n", receive_buf_idx);
-		printf("Timing range: max %lu us, min %lu us\n",
-			(unsigned long)max_timing_us, (unsigned long)min_timing_us);
+		printf("Timing range: max %lu ticks, min %lu ticks\n",
+			(unsigned long)max_timing_ticks, (unsigned long)min_timing_ticks);
 		// Reset the extrema before collecting the next capture.
-		max_timing_us = 0;
-		min_timing_us = 0xFFFFFFFF;
+		max_timing_ticks = 0;
+		min_timing_ticks = 0xFFFFFFFF;
 
 		// Print the long timings that were kept out of the main capture table.
-		printf("\nLong timings (>= %lu us), count: %u\n",
-			(unsigned long)start_threshold_us, threshold_timing_count);
+		printf("\nLong timings (>= %lu ticks), count: %u\n",
+			(unsigned long)start_threshold_ticks, threshold_timing_count);
 		for (u16 i = 0; i < threshold_timing_count; i++)
 			printf("%lu ", (unsigned long)threshold_timings[i]);
 		printf("\n");
@@ -78,7 +78,7 @@ void irReceiver_processCapture(
 
 		//! print the header
 		printf("\n%5s %3s | %7s | %3s | %7s | %7s | %7s \n",
-				"", "idx", "tim(us)", "Bit", "Delta_1", "Delta_0", "Delta");
+				"", "idx", "ticks", "Bit", "Delta_1", "Delta_0", "Delta");
 
 		u16 word = 0x0000;
 		u8 data_bit_idx = 0;
@@ -93,21 +93,29 @@ void irReceiver_processCapture(
 		#endif
 
 		for (u16 i = 0; i < receive_buf_idx; i++) {
-			u16 timing_us = receive_buf[i];
-			u16 delta_1 = ABS(logical_1_us - timing_us);
-			u16 delta_0 = ABS(logical_0_us - timing_us);
-			u16 delta_diff = ABS(delta_1 - delta_0);
+			// Capture storage uses half-ticks to fit the timing buffer in RAM.
+			u32 timing_ticks = (u32)receive_buf[i] * 2u;
+			u32 delta_1 = (logical_1_ticks > timing_ticks)
+							? logical_1_ticks - timing_ticks
+							: timing_ticks - logical_1_ticks;
+			u32 delta_0 = (logical_0_ticks > timing_ticks)
+							? logical_0_ticks - timing_ticks
+							: timing_ticks - logical_0_ticks;
+			u32 delta_diff = delta_1 > delta_0 ? delta_1 - delta_0
+												: delta_0 - delta_1;
 			int bit = delta_1 < delta_0;
 
 			// NEC data is encoded by the space after each mark; marks are ignored.
 			// Display '-' for the carrier-burst mark; '.' or '1' labels the data space.
 			const char *bitStr = (i & 1u) ? (bit ? "1" : ".") : "-";
-			const char *maxStr = (timing_us == max_timing_us) ? "(max)" :
-								(timing_us == min_timing_us) ? "(min)" : "";
+			const char *maxStr = (timing_ticks == max_timing_ticks) ? "(max)" :
+							(timing_ticks == min_timing_ticks) ? "(min)" : "";
 
 			//! print out the values
-			printf("%5s %3d | %7d | %3s | %7d | %7d | %7d \n",
-				maxStr, i, timing_us, bitStr, delta_1, delta_0, delta_diff);
+			printf("%5s %3d | %7lu | %3s | %7lu | %7lu | %7lu \n",
+				maxStr, i, (unsigned long)timing_ticks, bitStr,
+				(unsigned long)delta_1, (unsigned long)delta_0,
+				(unsigned long)delta_diff);
 
 			//! Assemble each word from 16 spaces, one space per NEC data bit.
 			if (i & 1u) {
@@ -146,8 +154,8 @@ void irReceiver_processCapture(
 
 	//! Reset values
 	// Reset the extrema for the next capture.
-	max_timing_us = 0;
-	min_timing_us = 0xFFFFFFFF;
+	max_timing_ticks = 0;
+	min_timing_ticks = 0xFFFFFFFF;
 	memset(receive_buf, 0, sizeof(receive_buf));
 	receive_buf_idx = 0;
 	// Clear any saved long timings, including captures with no ordinary entries.
@@ -181,42 +189,41 @@ int main() {
 
 	IR_Receiver_t receiver = {
 		.pin = IR_RECEIVER_PIN,
-		.IR_MODE = 0,				// NEC protocol
-		.LOGICAL_1_US = IR_NEC_LOGICAL_1_US,
-		.LOGICAL_0_US = IR_NEC_LOGICAL_0_US,
-		.START_SIGNAL_THRESHOLD_US = IR_NEC_START_SIGNAL_THRESHOLD_US
+		.logical_1_ticks = IR_NEC_LOGICAL_1_TICKS,
+		.logical_0_ticks = IR_NEC_LOGICAL_0_TICKS,
+		.start_signal_threshold_ticks = IR_NEC_START_SIGNAL_THRESHOLD_TICKS
 	};
 
 	fun_irReceiver_init(&receiver);
 	util_benchmark_clear(&cycle);
-	receiver.last_edge_us = micros();
-	receiver.last_activity_us = receiver.last_edge_us;
+	receiver.last_edge_ticks = funSysTick32();
+	receiver.last_activity_ticks = receiver.last_edge_ticks;
 
 	while (1) {
 		if (receiver.pin == -1) continue;
 		util_benchmark_begin(&cycle);
 		receiver.current_state = funDigitalRead(receiver.pin);
-		u32 moment = micros();
+		u32 moment = funSysTick32();
 
 		//! check for state change
 		if (receiver.current_state != receiver.prev_state) {
-			u16 elapsed = moment - receiver.last_edge_us;
+			u32 elapsed = moment - receiver.last_edge_ticks;
 
 			if (threshold_timing_count + 1 < IR_THRESHOLD_TIMING_BUFFER_LEN &&
-				elapsed >= receiver.START_SIGNAL_THRESHOLD_US
+				elapsed >= receiver.start_signal_threshold_ticks
 			) {
 				// Save long timings separately from the main data table.
 				threshold_timings[threshold_timing_count] = elapsed;
 				threshold_timing_count++;
 			} else {
 				//! STEP 1: Add ordinary timings to the main capture table.
-				if (elapsed < receiver.START_SIGNAL_THRESHOLD_US) {
-					if (elapsed > max_timing_us) max_timing_us = elapsed;
+				if (elapsed < receiver.start_signal_threshold_ticks) {
+					if (elapsed > max_timing_ticks) max_timing_ticks = elapsed;
 				}
-				if (elapsed < min_timing_us) min_timing_us = elapsed;
+				if (elapsed < min_timing_ticks) min_timing_ticks = elapsed;
 
 				//! STEP 2: collect data
-				receive_buf[receive_buf_idx] = elapsed;
+				receive_buf[receive_buf_idx] = elapsed / 2u;
 				receive_buf_idx++;
 
 				//! prevent overflow
@@ -224,28 +231,30 @@ int main() {
 					printf("Timing buffer full: %d entries\n", receive_buf_idx);
 
 					//! STEP 3: Process Buffer when its full
-					irReceiver_processCapture(receiver.LOGICAL_1_US,
-						receiver.LOGICAL_0_US, receiver.START_SIGNAL_THRESHOLD_US);
+					irReceiver_processCapture(receiver.logical_1_ticks,
+						receiver.logical_0_ticks, receiver.start_signal_threshold_ticks);
 					receiver.prev_state = receiver.current_state;
 					continue;
 				}
 			}
 
-			receiver.last_edge_us = micros();
-			receiver.last_activity_us = receiver.last_edge_us;
+			receiver.last_edge_ticks = moment;
+			receiver.last_activity_ticks = moment;
 		}
 
 		receiver.prev_state = receiver.current_state;
 		util_benchmark_update(&cycle);
 
 		//! STEP 4: Timeout handler
-		if ((micros() - receiver.last_activity_us) > IR_RECEIVER_TIMEOUT_US) {
-			receiver.last_activity_us = micros();
+		if ((moment - receiver.last_activity_ticks) > IR_RECEIVER_TIMEOUT_TICKS) {
+			receiver.last_activity_ticks = moment;
 
-			//! process the buffer
-			irReceiver_processCapture(receiver.LOGICAL_1_US,
-				receiver.LOGICAL_0_US, receiver.START_SIGNAL_THRESHOLD_US);
-			util_benchmark_flush(&cycle, "IR receive loop");
+			if (receive_buf_idx > 0 || threshold_timing_count > 0) {
+				//! process captured data and report its processing cost
+				irReceiver_processCapture(receiver.logical_1_ticks,
+					receiver.logical_0_ticks, receiver.start_signal_threshold_ticks);
+				util_benchmark_flush(&cycle, "IR receive loop");
+			}
 		}
 	}
 }
