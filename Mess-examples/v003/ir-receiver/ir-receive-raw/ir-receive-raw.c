@@ -189,8 +189,8 @@ int main() {
 
 	fun_irReceiver_init(&receiver);
 	util_benchmark_clear(&cycle);
-	receiver.time_ref = micros();
-	receiver.timeout_ref = receiver.time_ref;
+	receiver.last_edge_us = micros();
+	receiver.last_activity_us = receiver.last_edge_us;
 
 	while (1) {
 		if (receiver.pin == -1) continue;
@@ -200,7 +200,7 @@ int main() {
 
 		//! check for state change
 		if (receiver.current_state != receiver.prev_state) {
-			u16 elapsed = moment - receiver.time_ref;
+			u16 elapsed = moment - receiver.last_edge_us;
 
 			if (threshold_timing_count + 1 < IR_THRESHOLD_TIMING_BUFFER_LEN &&
 				elapsed >= receiver.START_SIGNAL_THRESHOLD_US
@@ -231,16 +231,16 @@ int main() {
 				}
 			}
 
-			receiver.time_ref = micros();
-			receiver.timeout_ref = receiver.time_ref;
+			receiver.last_edge_us = micros();
+			receiver.last_activity_us = receiver.last_edge_us;
 		}
 
 		receiver.prev_state = receiver.current_state;
 		util_benchmark_update(&cycle);
 
 		//! STEP 4: Timeout handler
-		if ((micros() - receiver.timeout_ref) > IR_RECEIVER_TIMEOUT_US) {
-			receiver.timeout_ref = micros();
+		if ((micros() - receiver.last_activity_us) > IR_RECEIVER_TIMEOUT_US) {
+			receiver.last_activity_us = micros();
 
 			//! process the buffer
 			irReceiver_processCapture(receiver.LOGICAL_1_US,

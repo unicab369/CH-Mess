@@ -9,7 +9,7 @@
 #define IR_RECEIVE_MAX_LEN 100
 u8 RECEIVE_BUF[IR_RECEIVE_MAX_LEN] = {0};
 
-void onHandle_irData(u8 *data, u16 len) {
+void IR_ON_RECEIVE_DATA(u8 *data, u16 len) {
 	printf("\n\nReceived Buffer Len %d\n", len);
 	s16 limit = len > IR_RECEIVE_MAX_LEN ? IR_RECEIVE_MAX_LEN : len;
 	s16 line_offset = (limit / 8) - IR_RECEIVER_LINE_LOG;
@@ -38,18 +38,17 @@ int main() {
 
 	IR_Receiver_t receiver = {
 		.pin = IR_RECEIVER_PIN,
-		.RECEIVE_MAX_LEN = IR_RECEIVE_MAX_LEN,
-		.RECEIVE_BUF = RECEIVE_BUF,
+		.receive_max_len = IR_RECEIVE_MAX_LEN,
+		.receive_buf = RECEIVE_BUF,
 		//! NEC protocol
-		.LOGICAL_1_US = IR_NEC_LOGICAL_1_US,
-		.LOGICAL_0_US = IR_NEC_LOGICAL_0_US,
-		.START_SIGNAL_THRESHOLD_US = IR_NEC_START_SIGNAL_THRESHOLD_US,
+		.logical_1_us = IR_NEC_LOGICAL_1_US,
+		.logical_0_us = IR_NEC_LOGICAL_0_US,
+		.start_signal_threshold_us = IR_NEC_START_SIGNAL_THRESHOLD_US,
 
 		//! NfS protocol
-		// .LOGICAL_1_US = 550,
-		// .LOGICAL_0_US = 300,
-		// .START_SIGNAL_THRESHOLD_US = 1000,
-		.onHandle_data = onHandle_irData,
+		// .logical_1_us = 550,
+		// .logical_0_us = 300,
+		// .start_signal_threshold_us = 1000,
 	};
 
 	fun_irReceiver_init(&receiver);
@@ -57,6 +56,7 @@ int main() {
 	benchmark_t receiver_benchmark;
 	util_benchmark_clear(&receiver_benchmark);
 	u32 report_ms = millis();
+
 	while(1) {
 		util_benchmark_begin(&receiver_benchmark);
 		fun_irReceiver_task(&receiver);
