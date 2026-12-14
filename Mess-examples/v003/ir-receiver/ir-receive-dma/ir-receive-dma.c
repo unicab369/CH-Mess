@@ -11,7 +11,7 @@
 #define IR_RECEIVER_PIN PD2
 
 // Comment this out to receive the custom half-width logical spaces.
-#define USE_NEC_PROTOCOL
+// #define USE_NEC_PROTOCOL
 
 // Comment this out to disable SSD1306 output.
 #define IR_RECEIVER_USE_SSD1306
@@ -40,12 +40,19 @@
 	// The NEC leader interval is longer than 4000 us.
 	#define IR_START_THRESHOLD_TICKS (4000u * IR_TIM1_TICK_HZ / 1000000u)
 #else
-// Custom intervals are about 600 us for 0 and 900 us for 1; use a 750 us cutoff.
-#define IR_LOGICAL_1_THRESHOLD_TICKS (750u * IR_TIM1_TICK_HZ / 1000000u)
+// Cutoff equation: carrier_mark_us + (logical_1_space_us + logical_0_space_us) / 2.
+// Example: 400 + (800 + 400) / 2 = 1000 us.
+// Captured square-wave intervals (marks carry the IR signal; spaces do not):
+// 0: |=========|_________|
+//       400us	+  400us  = 800us
+// 1: |=========|___________________|
+//       400us  +      800us        = 1200 us
+#define IR_LOGICAL_1_THRESHOLD_TICKS (1000 * IR_TIM1_TICK_HZ / 1000000u)
 // The custom protocol keeps the NEC leader interval.
 #define IR_START_THRESHOLD_TICKS (4000u * IR_TIM1_TICK_HZ / 1000000u)
 #endif // USE_NEC_PROTOCOL
 
+// 300 + (800+300)/2
 
 #ifdef IR_RECEIVER_USE_SSD1306
 	#include "../../../../Mess-libs/i2c/lib_i2c.h"

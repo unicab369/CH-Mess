@@ -6,27 +6,25 @@
 #define IR_SENDER_PIN PD0
 
 // Uncomment to use custom logical spaces instead of NEC timings.
-#define USE_NEC_PROTOCOL
+// #define USE_NEC_PROTOCOL
 
 #ifdef USE_NEC_PROTOCOL
-static const ir_config_t ir_config = {
-	.leader_mark_us = NEC_LEADER_MARK_US,
-	.leader_space_us = NEC_LEADER_SPACE_US,
-	.carrier_mark_us = NEC_LOGICAL_0_US,
-	.logical_1_space_us = NEC_LOGICAL_1_US,
-	.logical_0_space_us = NEC_LOGICAL_0_US,
-};
+	static const ir_config_t ir_config = {
+		.leader_mark_us = NEC_LEADER_MARK_US,
+		.leader_space_us = NEC_LEADER_SPACE_US,
+		.carrier_mark_us = NEC_LOGICAL_0_US,
+		.logical_1_space_us = NEC_LOGICAL_1_US,
+		.logical_0_space_us = NEC_LOGICAL_0_US,
+	};
 #else
-
-static const ir_config_t ir_config = {
-	.leader_mark_us = NEC_LEADER_MARK_US,
-	.leader_space_us = NEC_LEADER_SPACE_US,
-	.carrier_mark_us = 300,
-	.logical_1_space_us = 600,
-	.logical_0_space_us = 300,
-};
-#endif
-
+	static const ir_config_t ir_config = {
+		.leader_mark_us = NEC_LEADER_MARK_US,
+		.leader_space_us = NEC_LEADER_SPACE_US,
+		.carrier_mark_us = 400,
+		.logical_1_space_us = 800,
+		.logical_0_space_us = 400,
+	};
+#endif // USE_NEC_PROTOCOL
 
 // static u8 data_out[] = { 0x00, 0xFF, 0xAA, 0x11 };
 // Forty pairs: the first byte counts up from 0x00 while the second counts down from 0xFF.
