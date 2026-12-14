@@ -16,8 +16,8 @@
 // Comment this out to disable SSD1306 output.
 #define IR_RECEIVER_USE_SSD1306
 
-// Nine words hold up to 18 bytes before printing can pause polling.
-#define IR_NEC_BUFFER_LEN 60
+// 40 sender pairs are 80 bytes, stored as 40 16-bit words by this receiver.
+#define IR_NEC_BUFFER_WORDS 40
 
 // 10 ms timeout
 #define IR_DECODE_TIMEOUT_TICKS (10000u * SYSTICK_ONE_MICROSECOND)
@@ -61,7 +61,7 @@
 		return i2c_write_raw(&display, data, (size_t)length);
 	}
 
-	static char received_hex[IR_NEC_BUFFER_LEN * 5u + 1u];
+	static char received_hex[IR_NEC_BUFFER_WORDS * 5u + 1u];
 #endif // IR_RECEIVER_USE_SSD1306
 
 
@@ -73,7 +73,7 @@ typedef enum {
 
 // DMA receiver state and decoded data buffer.
 static ir_receiver_state_t ir_state = IR_RX_START;
-static u16 ir_buffer[IR_NEC_BUFFER_LEN];
+static u16 ir_buffer[IR_NEC_BUFFER_WORDS];
 static u32 ir_bits_processed;
 static u32 ir_last_event_ticks;
 static u16 ir_last_capture_ticks;
@@ -129,17 +129,17 @@ void ir_dma_init(void) {
 void ir_receiver_flush(void) {
 	// Print the completed packet.
 	printf("\nreceived NEC data\n");
-	for (int i = 0; i < IR_NEC_BUFFER_LEN; i++) {
+	for (int i = 0; i < IR_NEC_BUFFER_WORDS; i++) {
 		printf("0x%04X  ", ir_buffer[i]);
 		// Each word contains two bytes, so wrap after four words (eight bytes).
 		if ((i + 1) % 4 == 0) printf("\n");
 	}
-	if (IR_NEC_BUFFER_LEN % 4 != 0) printf("\n");
+	if (IR_NEC_BUFFER_WORDS % 4 != 0) printf("\n");
 
 	#ifdef IR_RECEIVER_USE_SSD1306
 		// Convert the decoded words into space-separated hex for wrapped display.
 		uint16_t hex_length = 0;
-		for (u16 i = 0; i < IR_NEC_BUFFER_LEN; i++) {
+		for (u16 i = 0; i < IR_NEC_BUFFER_WORDS; i++) {
 			if (hex_length) received_hex[hex_length++] = ' ';
 			ssd1306_word_to_hex(ir_buffer[i], received_hex + hex_length);
 			hex_length += HEX_WORD_LEN;
@@ -154,7 +154,7 @@ void ir_receiver_flush(void) {
 	#endif // IR_RECEIVER_USE_SSD1306
 
 	//# clear out ir data
-	memset(ir_buffer, 0, IR_NEC_BUFFER_LEN * sizeof(ir_buffer[0]));
+	memset(ir_buffer, 0, IR_NEC_BUFFER_WORDS * sizeof(ir_buffer[0]));
 	ir_bits_processed = 0;
 }
 
@@ -196,6 +196,8 @@ int main() {
 
 		if (head != ir_counter_idx) {
 			u16 time_of_event = ir_ticks_buff[ir_counter_idx];
+			// Any captured edge resets the receive timeout, even if its interval is discarded.
+			ir_last_event_ticks = moment;
 
 			//! Performs modulus to loop back.
 			ir_counter_idx = (ir_counter_idx + 1) & (IR_MAX_PULSES - 1);
@@ -232,12 +234,12 @@ int main() {
 						ir_buffer[word_idx] |= (1 << bit_pos);	// MSB first (reversed)
 
 					//! STEP 4: Complete frame
-					if (bit_pos == 0 && word_idx == IR_NEC_BUFFER_LEN - 1)
+					if (bit_pos == 0 && word_idx == IR_NEC_BUFFER_WORDS - 1) {
 						ir_receiver_flush();
+						ir_state = IR_RX_WAITING;
+					}
 				}
 			}
-
-			ir_last_event_ticks = moment;
 		}
 		util_benchmark_update(&loop_benchmark);
 
