@@ -10,17 +10,17 @@
 
 #define IR_RECEIVER_PIN PD2
 
+// Comment this out to receive the custom half-width logical spaces.
+#define USE_NEC_PROTOCOL
+
 // Comment this out to disable SSD1306 output.
 #define IR_RECEIVER_USE_SSD1306
 
 // Nine words hold up to 18 bytes before printing can pause polling.
-#define IR_NEC_BUFFER_LEN 9
+#define IR_NEC_BUFFER_LEN 60
 
 // 10 ms timeout
 #define IR_DECODE_TIMEOUT_TICKS (10000u * SYSTICK_ONE_MICROSECOND)
-
-// Comment this out to receive the custom half-width logical spaces.
-#define USE_NEC_PROTOCOL
 
 
 // NEC timing is specified in microseconds; the thresholds below convert to TIM1 capture ticks.
@@ -123,7 +123,7 @@ void ir_dma_init(void) {
 
 	//# Enable TIM1
 	TIM1->CTLR1 = TIM_ARPE | TIM_CEN;
-	TIM1->DMAINTENR = TIM_CC1DE | TIM_UDE; // Enable DMA for T1CC1
+	TIM1->DMAINTENR = TIM_CC1DE; // Request DMA only for captured IR input edges.
 }
 
 void ir_receiver_flush(void) {
@@ -131,8 +131,10 @@ void ir_receiver_flush(void) {
 	printf("\nreceived NEC data\n");
 	for (int i = 0; i < IR_NEC_BUFFER_LEN; i++) {
 		printf("0x%04X  ", ir_buffer[i]);
+		// Each word contains two bytes, so wrap after four words (eight bytes).
+		if ((i + 1) % 4 == 0) printf("\n");
 	}
-	printf("\n");
+	if (IR_NEC_BUFFER_LEN % 4 != 0) printf("\n");
 
 	#ifdef IR_RECEIVER_USE_SSD1306
 		// Convert the decoded words into space-separated hex for wrapped display.
@@ -146,9 +148,8 @@ void ir_receiver_flush(void) {
 
 		memset(frame_buffer, 0, sizeof(frame_buffer));
 		ssd1306_displayPages(0, SSD1306_MAX_PAGE_IDX);
-		ssd1306_render_str_line("Received NEC data:", 0, 0, 1);
 		// Wrap at spaces so complete hex words stay together on each line.
-		ssd1306_render_wrapped_str(received_hex, 1, 0, 1, 1);
+		ssd1306_render_wrapped_str(received_hex, 0, 0, 1, 1);
 		ssd1306_displayPages(0, SSD1306_MAX_PAGE_IDX);
 	#endif // IR_RECEIVER_USE_SSD1306
 
