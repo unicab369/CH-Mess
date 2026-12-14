@@ -32,15 +32,16 @@
 
 typedef enum {
 	IR_RX_WAITING,
-	IR_RX_START,
+	IR_RX_START, // Seed the previous timestamp from the first DMA capture.
 	IR_RX_RECEIVING,
 } ir_receiver_state_t;
 
 // DMA receiver state and decoded data buffer.
-static ir_receiver_state_t ir_state = IR_RX_WAITING;
+static ir_receiver_state_t ir_state = IR_RX_START;
 static u16 ir_buffer[IR_NEC_BUFFER_LEN];
 static u32 ir_bits_processed;
 static u32 ir_last_event_ticks;
+static u16 ir_last_capture_ticks;
 static int16_t ir_counter_idx;
 
 // TIM2_CH1 -> PD2 -> DMA1_CH2
@@ -104,7 +105,7 @@ int main() {
 	printf("IRReceiver DMA init\n");
 	funPinMode(IR_RECEIVER_PIN, GPIO_CFGLR_IN_PUPD);
 	funDigitalWrite(IR_RECEIVER_PIN, 1);
-	ir_state = IR_RX_WAITING;
+	ir_state = IR_RX_START;
 
 	ir_dma_init();
 	benchmark_t loop_benchmark;
@@ -120,39 +121,46 @@ int main() {
 		int head = (IR_MAX_PULSES - IR_DMA_IN->CNTR) & (IR_MAX_PULSES - 1);
 
 		if (head != ir_counter_idx) {
-			u32 time_of_event = ir_ticks_buff[ir_counter_idx];
-			u8 prev_event_idx = (ir_counter_idx - 1) & (IR_MAX_PULSES - 1); // modulus to loop back
-			// Unsigned 16-bit subtraction handles one timer wraparound.
-			u16 elapsed = (u16)(time_of_event - ir_ticks_buff[prev_event_idx]);
+			u16 time_of_event = ir_ticks_buff[ir_counter_idx];
 
 			//! Performs modulus to loop back.
 			ir_counter_idx = (ir_counter_idx + 1) & (IR_MAX_PULSES - 1);
 
-			if (elapsed > IR_START_THRESHOLD_TICKS) {
-				if (ir_state == IR_RX_WAITING) {
-					//! STEP 1: filter HIGH start frame. Expect > 1200 ticks
-					// printf("\nFrame HIGH: %d\n", elapsed);
-					ir_state = IR_RX_RECEIVING;
-					ir_bits_processed = 0;
-				} else {
-					//! STEP 2: filter LOW start frame (> 1000 ticks)
-					// printf("\nFrame LOW: %d\n", elapsed);
-					util_benchmark_update(&loop_benchmark);
-					continue;
+			if (ir_state == IR_RX_START) {
+				// The first capture has no earlier timestamp to subtract from.
+				ir_last_capture_ticks = time_of_event;
+				ir_state = IR_RX_WAITING;
+			} else {
+				// Unsigned 16-bit subtraction handles one timer wraparound.
+				u16 elapsed = (u16)(time_of_event - ir_last_capture_ticks);
+				ir_last_capture_ticks = time_of_event;
+
+				if (elapsed > IR_START_THRESHOLD_TICKS) {
+					if (ir_state == IR_RX_WAITING) {
+						//! STEP 1: filter HIGH start frame. Expect > 1200 ticks
+						// printf("\nFrame HIGH: %d\n", elapsed);
+						ir_state = IR_RX_RECEIVING;
+						ir_bits_processed = 0;
+					} else {
+						//! STEP 2: filter LOW start frame (> 1000 ticks)
+						// printf("\nFrame LOW: %d\n", elapsed);
+						util_benchmark_update(&loop_benchmark);
+						continue;
+					}
+				} else if (ir_state != IR_RX_WAITING) {
+					// printf("elapsed: %d\n", elapsed);
+					int bit_pos = 15 - (ir_bits_processed & 0x0F);	// bits_processed % 16
+					int word_idx = ir_bits_processed >> 4;				// bits_processed / 16
+					ir_bits_processed++;
+
+					//! STEP 3: Collect data, filter for Logical HIGH
+					if (elapsed > IR_LOGICAL_1_THRESHOLD_TICKS)
+						ir_buffer[word_idx] |= (1 << bit_pos);	// MSB first (reversed)
+
+					//! STEP 4: Complete frame
+					if (bit_pos == 0 && word_idx == IR_NEC_BUFFER_LEN - 1)
+						ir_receiver_flush();
 				}
-			} else if (ir_state != IR_RX_WAITING) {
-				// printf("elapsed: %d\n", elapsed);
-				int bit_pos = 15 - (ir_bits_processed & 0x0F);	// bits_processed % 16
-				int word_idx = ir_bits_processed >> 4;			// bits_processed / 16
-				ir_bits_processed++;
-
-				//! STEP 3: Collect data, filter for Logical HIGH
-				if (elapsed > IR_LOGICAL_1_THRESHOLD_TICKS)
-					ir_buffer[word_idx] |= (1 << bit_pos);	// MSB first (reversed)
-
-				//! STEP 4: Complete frame
-				if (bit_pos == 0 && word_idx == IR_NEC_BUFFER_LEN - 1)
-					ir_receiver_flush();
 			}
 
 			ir_last_event_ticks = moment;
@@ -160,7 +168,7 @@ int main() {
 		util_benchmark_update(&loop_benchmark);
 
 		//! STEP 5: handle timeout
-		if (ir_state != IR_RX_WAITING &&
+		if (ir_state == IR_RX_RECEIVING &&
 			(moment - ir_last_event_ticks > IR_DECODE_TIMEOUT_TICKS)
 		) {
 			// printf("Timeout ticks: %lu\n", (unsigned long)(moment - ir_last_event_ticks));
