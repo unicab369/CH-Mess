@@ -32,7 +32,7 @@
 
 typedef enum {
 	IR_RX_WAITING,
-	IR_RX_START, // Seed the previous timestamp from the first DMA capture.
+	IR_RX_START, // Skip the first capture because it has no previous timestamp.
 	IR_RX_RECEIVING,
 } ir_receiver_state_t;
 
@@ -52,6 +52,9 @@ static int16_t ir_counter_idx;
 uint16_t ir_ticks_buff[IR_MAX_PULSES];
 
 void ir_dma_init(void) {
+	ir_counter_idx = 0;
+	ir_state = IR_RX_START;
+
 	// Enable GPIOs
 	RCC->APB2PCENR |= RCC_APB2Periph_TIM1 | RCC_APB2Periph_AFIO;
 	RCC->AHBPCENR |= RCC_AHBPeriph_DMA1;
@@ -70,6 +73,10 @@ void ir_dma_init(void) {
 	   	 				DMA_CFGR1_EN;			// Enable
 	IR_DMA_IN->CNTR = IR_MAX_PULSES;
 
+	// TIM1 counts continuously as a stopwatch for the IR input.
+	// Each configured input edge copies the current count into CH1CVR.
+	// DMA stores those captured counts in ir_ticks_buff without CPU polling.
+	// The main loop subtracts consecutive counts to measure each signal interval.
 	TIM1->PSC = IR_TIM1_PRESCALER;		// set TIM1 clock prescaler divider (Massive prescaler)
 	TIM1->ATRLR = 65535;				// set PWM total cycle width
 	//# Tim 1 input / capture (CC1S = 01)
@@ -105,7 +112,6 @@ int main() {
 	printf("IRReceiver DMA init\n");
 	funPinMode(IR_RECEIVER_PIN, GPIO_CFGLR_IN_PUPD);
 	funDigitalWrite(IR_RECEIVER_PIN, 1);
-	ir_state = IR_RX_START;
 
 	ir_dma_init();
 	benchmark_t loop_benchmark;
