@@ -23,16 +23,16 @@
 
 #define IR_RECEIVER_TIMEOUT_US 300000	// 300ms
 
-// #define IR_RECEIVER_DEBUG_LOG
+#define IR_RECEIVER_DEBUG_LOG
 
 //! ####################################
 //! RECEIVE FUNCTIONS USING GPIO
 //! ####################################
 
 #ifdef IR_RECEIVER_DEBUG_LOG
-	u16 DEBUG_BUFFER[100] = {0};
+	u16 DEBUG_BUFFER[200] = {0};
 	u16 debug_buffer_idx = 0;
-	const u16 debug_buffer_len = 100;
+	const u16 debug_buffer_len = 200;
 #endif
 
 #define BYTE_BITS_LEN 8
@@ -97,13 +97,19 @@ void _ir_processBuffer(IR_Receiver_t *model) {
 	#ifdef IR_RECEIVER_DEBUG_LOG
 		if (debug_buffer_idx > 0) {
 			printf("\nDEBUG BUFFER\n");
-
+			u8 debug_byte = 0;
 			for (int i = 0; i < debug_buffer_idx; i++) {
-				u8 bit = DEBUG_BUFFER[i] > 1000;
+				u8 bit = ABS(model->logical_1_us - DEBUG_BUFFER[i]) <
+						ABS(model->logical_0_us - DEBUG_BUFFER[i]);
+				debug_byte = (debug_byte << 1) | bit;
 				printf("[%3d] %d \t%d\n", i, DEBUG_BUFFER[i], bit);
-				if (i % 8 == 7) printf("\n");
+				if (i % 8 == 7) {
+					printf("0x%02X\n", debug_byte);
+					debug_byte = 0;
+				}
 			}
-			printf("\n");
+			if (debug_buffer_idx % 8 != 0)
+				printf("0x%02X (partial)\n", debug_byte << (8 - debug_buffer_idx % 8));
 			// Clear captured timings before collecting the next frame.
 			memset(DEBUG_BUFFER, 0, sizeof(DEBUG_BUFFER));
 			debug_buffer_idx = 0;
@@ -116,14 +122,11 @@ void fun_irReceiver_task(IR_Receiver_t* model) {
 	u8 new_state = funDigitalRead(model->pin);
 	u32 moment = micros();
 
-	//! check for state change
+	// Decode NEC data on falling edges, measuring the preceding high interval.
 	if (new_state != model->prev_state) {
 		u16 elapsed = moment - model->last_edge_us;
 
-		//! STEP 1: Filter out high thresholds
-		// NEC protocol uses the PWM's OFF state spacing for LOGICAL value
-		u8 valid_signal = (elapsed < model->start_signal_threshold_us) &&
-						(model->logical_1_us != IR_NEC_LOGICAL_1_US || !new_state);
+		u8 valid_signal = (elapsed < model->start_signal_threshold_us) && !new_state;
 
 		if (valid_signal) {
 			//! prevent overflow
@@ -144,7 +147,6 @@ void fun_irReceiver_task(IR_Receiver_t* model) {
 					DEBUG_BUFFER[debug_buffer_idx++] = elapsed;
 			#endif
 
-			// Determine bit value
 			int bit = ABS(model->logical_1_us - elapsed) < ABS(model->logical_0_us - elapsed);
 			u8 bit_pos = 7 - (model->bit_idx % 8);
 			// Set bit in current byte (MSB first)
@@ -157,7 +159,7 @@ void fun_irReceiver_task(IR_Receiver_t* model) {
             }
 		}
 
-		model->last_edge_us = model->last_activity_us = micros();
+		model->last_edge_us = model->last_activity_us = moment;
 	}
 
 	//! STEP 4: Timeout handler
