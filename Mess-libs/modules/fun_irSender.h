@@ -42,8 +42,8 @@ typedef struct {
 	u16 leader_mark_us;       // Carrier burst at the start of the frame.
 	u16 leader_space_us;      // Quiet interval after the leader burst.
 	u16 carrier_mark_us;      // Carrier burst before each data bit.
-	u16 logical_1_space_us;   // Quiet interval representing a data bit 1.
 	u16 logical_0_space_us;   // Quiet interval representing a data bit 0.
+	u16 logical_1_space_us;   // Quiet interval representing a data bit 1.
 } ir_config_t;
 
 static volatile u16 timer_total_bits;

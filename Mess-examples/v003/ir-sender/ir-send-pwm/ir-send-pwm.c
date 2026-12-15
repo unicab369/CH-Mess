@@ -13,34 +13,22 @@
 		.leader_mark_us = NEC_LEADER_MARK_US,
 		.leader_space_us = NEC_LEADER_SPACE_US,
 		.carrier_mark_us = NEC_LOGICAL_0_US,
-		.logical_1_space_us = NEC_LOGICAL_1_US,
 		.logical_0_space_us = NEC_LOGICAL_0_US,
+		.logical_1_space_us = NEC_LOGICAL_1_US,
 	};
 #else
-	// 400 + (800 + 400)/2 = 1000
-	// 300 + (600 + 300)/2 = 750
-	// 250 + (400 + 250)/2 = 575  	// low=500us, hi=650us. at 575us cutoff
-	// 160 + (400 + 250)/2 = 485
-	// 160 + (360 + 220)/2 = 450
-	// 160 + (320 + 220)/2 = 430	// low=380us, hi=480us. at 430us cutoff
-
 	static const ir_config_t ir_config = {
-		.leader_mark_us = 1000,
-		.leader_space_us = 1000,
-		.carrier_mark_us = 160,
-		.logical_1_space_us = 320,
-		.logical_0_space_us = 220,
+		.leader_mark_us = 2000,
+		.leader_space_us = 2000,
+		.carrier_mark_us = 360,
+		.logical_0_space_us = 360,
+		.logical_1_space_us = 500,
 	};
 #endif // USE_NEC_PROTOCOL
 
 // static u8 data_out[] = { 0x00, 0xFF, 0xAA, 0x11 };
 // Forty pairs: the first byte counts up from 0x00 while the second counts down from 0xFF.
 static u8 data_out[] = {
-	0x00, 0xFF, 0x01, 0xFE, 0x02, 0xFD, 0x03, 0xFC,
-	0x04, 0xFB, 0x05, 0xFA, 0x06, 0xF9, 0x07, 0xF8,
-	0x08, 0xF7, 0x09, 0xF6, 0x0A, 0xF5, 0x0B, 0xF4,
-	0x0C, 0xF3, 0x0D, 0xF2, 0x0E, 0xF1, 0x0F, 0xF0,
-
 	0x00, 0xFF, 0x01, 0xFE, 0x02, 0xFD, 0x03, 0xFC,
 	0x04, 0xFB, 0x05, 0xFA, 0x06, 0xF9, 0x07, 0xF8,
 	0x08, 0xF7, 0x09, 0xF6, 0x0A, 0xF5, 0x0B, 0xF4,
@@ -77,7 +65,7 @@ int main() {
 	u32 moment = millis();
 
 	while(1) {
-		if ((millis() - moment) <= 5000u) continue;
+		if ((millis() - moment) <= 3000u) continue;
 		u32 ref = millis();
 
 		fun_ir_send_pwm(ir_config.leader_mark_us);

@@ -17,8 +17,7 @@
 #define IR_RECEIVER_USE_SSD1306
 
 // 40 sender pairs are 80 bytes, stored as 40 16-bit words by this receiver.
-// #define IR_NEC_BUFFER_WORDS 40
-#define IR_NEC_BUFFER_WORDS 64
+#define IR_NEC_BUFFER_WORDS 48
 
 // 10 ms timeout
 #define IR_DECODE_TIMEOUT_TICKS (10000u * SYSTICK_ONE_MICROSECOND)
@@ -41,22 +40,17 @@
 #ifdef USE_NEC_PROTOCOL
 	// NEC intervals are about 1120 us for 0 and 2250 us for 1; use a 1400 us cutoff.
 	#define IR_LOGICAL_1_THRESHOLD_TICKS (1400u * IR_TIM1_TICK_HZ / 1000000u)
-	// The NEC leader interval is longer than 4000 us.
+	// 4000us less than (the leader mark + space) and greater than (carrier mark + logical 1)
 	#define IR_START_THRESHOLD_TICKS (4000u * IR_TIM1_TICK_HZ / 1000000u)
 #else
 	// Cutoff equation: carrier_mark_us + (logical_1_space_us + logical_0_space_us) / 2.
-	// Example: 400 + (800 + 400) / 2 = 1000 us.
 	// Captured square-wave intervals (marks carry the IR signal; spaces do not):
 	// 0: |=========|_________|
-	//       400us	+  400us  = 800us
 	// 1: |=========|___________________|
-	//       400us  +      800us        = 1200 us
-	#define IR_LOGICAL_1_THRESHOLD_TICKS (430 * IR_TIM1_TICK_HZ / 1000000u)
-	// The custom protocol keeps the NEC leader interval.
-	#define IR_START_THRESHOLD_TICKS (900 * IR_TIM1_TICK_HZ / 1000000u)
+	#define IR_LOGICAL_1_THRESHOLD_TICKS (790 * IR_TIM1_TICK_HZ / 1000000u)
+	// 2000us less than (the leader mark + space) and greater than (carrier mark + logical 1)
+	#define IR_START_THRESHOLD_TICKS (1500 * IR_TIM1_TICK_HZ / 1000000u)
 #endif // USE_NEC_PROTOCOL
-
-// 300 + (800+300)/2
 
 #ifdef IR_RECEIVER_USE_SSD1306
 	#include "../../../../Mess-libs/i2c/lib_i2c.h"
