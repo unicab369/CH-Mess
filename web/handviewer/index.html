@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hand viewer</title>
-<script type="module" src="https://cdn.jsdelivr.net/npm/@babylonjs/viewer/dist/babylon-viewer-lite.esm.min.js"></script>
+<script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.4.0/model-viewer.min.js"></script>
 <style>
   html, body { width: 100%; height: 100%; margin: 0; }
-  babylon-viewer { display: block; width: 100%; height: 100vh; }
+  model-viewer { display: block; width: 100%; height: 100vh; background-color: #151922; }
 </style>
 </head>
 <body>
-<babylon-viewer source="hand-2k.glb" clear-color="#151922"></babylon-viewer>
+<model-viewer src="hand-2k.glb" camera-controls min-camera-orbit="auto auto 10%" max-camera-orbit="auto auto 1000%"></model-viewer>
 </body>
 </html>
