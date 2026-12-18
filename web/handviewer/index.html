@@ -18,24 +18,36 @@
   body { background: #151922; color: #f2f4f8; font: 14px system-ui, sans-serif; }
   canvas { display: block; width: 100%; height: 100%; touch-action: none; }
   #viewer { position: fixed; inset: 0; }
-  #controls { position: fixed; top: 16px; left: 16px; width: min(280px, calc(100vw - 32px)); padding: 16px; border: 1px solid #ffffff20; border-radius: 14px; background: #10131bdd; backdrop-filter: blur(10px); }
+  #controls { position: fixed; right: 16px; bottom: 16px; width: min(300px, calc(100vw - 32px)); padding: 16px; border: 1px solid #ffffff20; border-radius: 14px; background: #10131bdd; backdrop-filter: blur(10px); }
+  #controls-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
   #controls h1 { margin: 0 0 4px; font-size: 17px; }
   #controls p { margin: 0 0 14px; color: #aab2c0; font-size: 12px; }
   .finger { display: grid; grid-template-columns: 58px 1fr 34px; align-items: center; gap: 8px; margin: 11px 0; }
   .finger input { width: 100%; accent-color: #83b7ff; }
   .finger output { color: #aab2c0; text-align: right; font-variant-numeric: tabular-nums; }
   button { margin-top: 8px; padding: 7px 11px; border: 1px solid #ffffff30; border-radius: 8px; background: #ffffff12; color: inherit; cursor: pointer; }
-  #status { position: fixed; right: 16px; bottom: 12px; color: #aab2c0; font-size: 12px; }
+  #hide-controls { margin: 0; padding: 5px 8px; }
+  #show-controls { position: fixed; right: 16px; bottom: 16px; }
+  #action-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+  #action-buttons button { margin-top: 0; }
+  #status { position: fixed; left: 16px; bottom: 12px; color: #aab2c0; font-size: 12px; }
 </style>
 </head>
 <body>
 <div id="viewer"></div>
 <section id="controls">
-  <h1>Hand controls</h1>
+  <div id="controls-header">
+    <h1>Hand controls</h1>
+    <button id="hide-controls" type="button" aria-label="Hide hand controls">Hide</button>
+  </div>
   <p>Drag to rotate the view; scroll or pinch to zoom.</p>
   <div id="finger-controls"></div>
-  <button id="reset" type="button">Reset fingers</button>
+  <div id="action-buttons">
+    <button id="center-hand" type="button">Center hand</button>
+    <button id="reset" type="button">Reset fingers</button>
+  </div>
 </section>
+<button id="show-controls" type="button" aria-label="Show hand controls" hidden>Show controls</button>
 <div id="status">Loading hand…</div>
 <script type="module" src="./app.js"></script>
 </body>

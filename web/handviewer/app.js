@@ -5,6 +5,8 @@ import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.180.0/exampl
 const viewer = document.querySelector('#viewer');
 const status = document.querySelector('#status');
 const controlsPanel = document.querySelector('#finger-controls');
+const controlsCard = document.querySelector('#controls');
+const showControlsButton = document.querySelector('#show-controls');
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color('#151922');
@@ -29,6 +31,23 @@ scene.add(fillLight);
 const orbit = new OrbitControls(camera, renderer.domElement);
 orbit.enableDamping = true;
 orbit.dampingFactor = 0.07;
+let homeCameraPosition = null;
+let homeTarget = null;
+
+document.querySelector('#hide-controls').addEventListener('click', () => {
+  controlsCard.hidden = true;
+  showControlsButton.hidden = false;
+});
+showControlsButton.addEventListener('click', () => {
+  controlsCard.hidden = false;
+  showControlsButton.hidden = true;
+});
+document.querySelector('#center-hand').addEventListener('click', () => {
+  if (!homeCameraPosition || !homeTarget) return;
+  camera.position.copy(homeCameraPosition);
+  orbit.target.copy(homeTarget);
+  orbit.update();
+});
 
 // Joint order runs from the palm toward each fingertip. Angles are local X rotations.
 const fingers = {
@@ -133,6 +152,8 @@ new GLTFLoader().load(
     orbit.minDistance = Math.max(size * 0.04, 0.02);
     orbit.maxDistance = size * 12;
     orbit.update();
+    homeCameraPosition = camera.position.clone();
+    homeTarget = orbit.target.clone();
     status.textContent = 'Ready';
   },
   undefined,
