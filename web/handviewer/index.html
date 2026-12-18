@@ -4,13 +4,39 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hand viewer</title>
-<script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.4.0/model-viewer.min.js"></script>
+<link rel="icon" href="data:,">
+<script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    }
+  }
+</script>
 <style>
-  html, body { width: 100%; height: 100%; margin: 0; }
-  model-viewer { display: block; width: 100%; height: 100vh; background-color: #151922; }
+  * { box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; }
+  body { background: #151922; color: #f2f4f8; font: 14px system-ui, sans-serif; }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+  #viewer { position: fixed; inset: 0; }
+  #controls { position: fixed; top: 16px; left: 16px; width: min(280px, calc(100vw - 32px)); padding: 16px; border: 1px solid #ffffff20; border-radius: 14px; background: #10131bdd; backdrop-filter: blur(10px); }
+  #controls h1 { margin: 0 0 4px; font-size: 17px; }
+  #controls p { margin: 0 0 14px; color: #aab2c0; font-size: 12px; }
+  .finger { display: grid; grid-template-columns: 58px 1fr 34px; align-items: center; gap: 8px; margin: 11px 0; }
+  .finger input { width: 100%; accent-color: #83b7ff; }
+  .finger output { color: #aab2c0; text-align: right; font-variant-numeric: tabular-nums; }
+  button { margin-top: 8px; padding: 7px 11px; border: 1px solid #ffffff30; border-radius: 8px; background: #ffffff12; color: inherit; cursor: pointer; }
+  #status { position: fixed; right: 16px; bottom: 12px; color: #aab2c0; font-size: 12px; }
 </style>
 </head>
 <body>
-<model-viewer src="hand-2k.glb" camera-controls min-camera-orbit="auto auto 10%" max-camera-orbit="auto auto 1000%"></model-viewer>
+<div id="viewer"></div>
+<section id="controls">
+  <h1>Hand controls</h1>
+  <p>Drag to rotate the view; scroll or pinch to zoom.</p>
+  <div id="finger-controls"></div>
+  <button id="reset" type="button">Reset fingers</button>
+</section>
+<div id="status">Loading hand…</div>
+<script type="module" src="./app.js"></script>
 </body>
 </html>
