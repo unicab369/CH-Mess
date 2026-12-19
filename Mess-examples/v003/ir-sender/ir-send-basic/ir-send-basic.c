@@ -1,8 +1,8 @@
 #include "ch32fun.h"
 #include <stdio.h>
-#include "../../../../Mess-libs/modules/systick_irq.h"
 
 #define IR_SENDER_PIN PD0
+#define GET_TICKS() funSysTick32()
 
 #define NEC_LEADER_MARK_US 9000u // Carrier burst at the start of a NEC frame.
 #define NEC_LEADER_SPACE_US 4500u // Quiet space immediately after the leader mark.
@@ -28,7 +28,6 @@ static void ir_carrier_pulse_gpio(u32 duration_us) {
 
 int main(void) {
 	SystemInit();
-	systick_init();
 	Delay_Ms(100);
 	funGpioInitAll();
 	funPinMode(IR_SENDER_PIN, GPIO_CFGLR_OUT_50Mhz_PP);
@@ -38,10 +37,10 @@ int main(void) {
 	static const u8 data_out[] = { 0x00, 0xFF, 0xAA, 0x11, 0x22, 0x33, 0x44,
 									0x55, 0x66, 0x77, 0x88, 0x99, 0xAA, 0xBB };
 
-	u32 last_send_ms = millis();
+	u32 last_send_ticks = GET_TICKS();
 
 	while (1) {
-		if (millis() - last_send_ms < 3000u) continue;
+		if (GET_TICKS() - last_send_ticks < 3u * FUNCONF_SYSTEM_CORE_CLOCK) continue;
 
 		// NEC leader: 9 ms carrier burst, then a 4.5 ms gap.
 		ir_carrier_pulse_gpio(NEC_LEADER_MARK_US);
@@ -60,6 +59,6 @@ int main(void) {
 
 		// End the frame with its final carrier burst.
 		ir_carrier_pulse_gpio(NEC_LOGIC_0_WIDTH_US);
-		last_send_ms = millis();
+		last_send_ticks = GET_TICKS();
 	}
 }
