@@ -1,9 +1,21 @@
 #include "ch32fun.h"
 #include <stdio.h>
-#include "../../../../Mess-libs/modules/fun_irSender.h"
 
 #define IR_SENDER_PIN PD0
 #define GET_TICKS() funSysTick32()
+
+#define NEC_LOGICAL_1_US 1600u
+#define NEC_LOGICAL_0_US 560u
+#define NEC_LEADER_MARK_US 9000u
+#define NEC_LEADER_SPACE_US 4500u
+
+typedef struct {
+	u16 leader_mark_us;
+	u16 leader_space_us;
+	u16 carrier_mark_us;
+	u16 logical_0_space_us;
+	u16 logical_1_space_us;
+} ir_config_t;
 
 // Uncomment to use custom logical spaces instead of NEC timings.
 #define USE_NEC_PROTOCOL
@@ -52,13 +64,38 @@ static void fun_ir_send_pwm(u32 duration_us) {
 	TIM1->CCER &= ~TIM_CC1NE;
 }
 
+static void ir_pwm_init(int pin) {
+	funPinMode(pin, GPIO_Speed_10MHz | GPIO_CNF_OUT_PP_AF);
+
+	// Enable TIM1
+	RCC->APB2PCENR |= RCC_APB2Periph_TIM1;
+	// Reset TIM1 to init all regs
+	RCC->APB2PRSTR |= RCC_APB2Periph_TIM1;
+	RCC->APB2PRSTR &= ~RCC_APB2Periph_TIM1;
+
+	// PWM settings
+	TIM1->PSC = 0x0000;			// Prescaler
+	TIM1->ATRLR = 1263;			// PWM period: 48Mhz/38kHz = 1263
+	TIM1->CH1CVR = 632;			// PWM duty cycle: 50% = 1263/2
+	TIM1->SWEVGR |= TIM_UG;		// Reload immediately
+
+	// CH1 Mode is output, PWM1 (CC1S = 00, OC1M = 110)
+	TIM1->CHCTLR1 |= TIM_OC1M_2 | TIM_OC1M_1;
+	TIM1->BDTR |= TIM_MOE;		// Enable TIM1 outputs
+	TIM1->CTLR1 |= TIM_CEN;		// Enable TIM1
+	// Set complementary channel polarity for the IR output.
+	TIM1->CCER |= TIM_CC1NP;
+	// Keep the carrier off until a mark is explicitly requested.
+	TIM1->CCER &= ~TIM_CC1NE;
+}
+
 int main() {
 	SystemInit();
 	Delay_Ms(100);
 	funGpioInitAll();
 
-	printf("\r\nIR Sender Basic Test\r\n");
-	fun_irSender_init(IR_SENDER_PIN, &ir_config);
+	printf("\r\nIR Sender PWM Blocking Test\r\n");
+	ir_pwm_init(IR_SENDER_PIN);
 	printf("Mode: TIM1 PWM\r\n");
 
 	u32 moment_ticks = GET_TICKS();

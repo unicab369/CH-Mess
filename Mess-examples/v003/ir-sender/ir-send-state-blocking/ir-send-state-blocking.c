@@ -1,11 +1,25 @@
 #include "ch32fun.h"
 #include <stdio.h>
 #include "../../../../Mess-libs/modules/fun_utilities.h"
-#include "../../../../Mess-libs/modules/fun_irSender.h"
 
 #define IR_SENDER_PIN PD0
 #define GET_TICKS() funSysTick32()
 #define IR_TICKS_PER_MICROSECOND (FUNCONF_SYSTEM_CORE_CLOCK / 1000000u)
+
+#define NEC_LOGICAL_1_US 1600u
+#define NEC_LOGICAL_0_US 560u
+#define NEC_LEADER_MARK_US 9000u
+#define NEC_LEADER_SPACE_US 4500u
+
+typedef struct {
+	u16 leader_mark_us;
+	u16 leader_space_us;
+	u16 carrier_mark_us;
+	u16 logical_0_space_us;
+	u16 logical_1_space_us;
+} ir_config_t;
+
+static ir_config_t sender_config;
 
 // Comment this out to use the custom NfS timings instead of NEC.
 #define USE_NEC_PROTOCOL
@@ -31,6 +45,37 @@ static ir_state_t blocking_state = IR_IDLE;
 static u32 blocking_time_ref;
 static u16 blocking_bit_idx;
 
+static void ir_pwm_init(int pin, const ir_config_t *config) {
+	if (!config || !config->leader_mark_us || !config->leader_space_us ||
+		!config->carrier_mark_us || !config->logical_1_space_us ||
+		!config->logical_0_space_us
+	) return;
+	sender_config = *config;
+
+	funPinMode(pin, GPIO_Speed_10MHz | GPIO_CNF_OUT_PP_AF);
+
+	// Enable TIM1
+	RCC->APB2PCENR |= RCC_APB2Periph_TIM1;
+	// Reset TIM1 to init all regs
+	RCC->APB2PRSTR |= RCC_APB2Periph_TIM1;
+	RCC->APB2PRSTR &= ~RCC_APB2Periph_TIM1;
+
+	// PWM settings
+	TIM1->PSC = 0x0000;			// Prescaler
+	TIM1->ATRLR = 1263;			// PWM period: 48Mhz/38kHz = 1263
+	TIM1->CH1CVR = 632;			// PWM duty cycle: 50% = 1263/2
+	TIM1->SWEVGR |= TIM_UG;		// Reload immediately
+
+	// CH1 Mode is output, PWM1 (CC1S = 00, OC1M = 110)
+	TIM1->CHCTLR1 |= TIM_OC1M_2 | TIM_OC1M_1;
+	TIM1->BDTR |= TIM_MOE;		// Enable TIM1 outputs
+	TIM1->CTLR1 |= TIM_CEN;		// Enable TIM1
+	// Set complementary channel polarity for the IR output.
+	TIM1->CCER |= TIM_CC1NP;
+	// Keep the carrier off until a mark is explicitly requested.
+	TIM1->CCER &= ~TIM_CC1NE;
+}
+
 int main() {
 	SystemInit();
 	Delay_Ms(100);
@@ -54,8 +99,8 @@ int main() {
 	};
 	#endif // USE_NEC_PROTOCOL
 
-	printf("\r\nIR Sender Test 1.\r\n");
-	fun_irSender_init(IR_SENDER_PIN, &ir_config);
+	printf("\r\nIR Sender State Blocking Test\r\n");
+	ir_pwm_init(IR_SENDER_PIN, &ir_config);
 
 	u32 moment_ticks = GET_TICKS();
 	u32 report_ticks = moment_ticks;
