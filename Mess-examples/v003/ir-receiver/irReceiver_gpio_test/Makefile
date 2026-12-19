@@ -1,5 +1,5 @@
 TARGET_MCU := CH32V003
-TARGET := irReceiver_custom
+TARGET := irReceiver_gpio_test
 
 include ../../../../ch32fun/ch32fun/ch32fun.mk
 
