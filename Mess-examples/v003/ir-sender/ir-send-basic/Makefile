@@ -1,5 +1,5 @@
 TARGET_MCU := CH32V003
-TARGET := ir-send-gpio
+TARGET := ir-send-basic
 
 include ../../../../ch32fun/ch32fun/ch32fun.mk
 

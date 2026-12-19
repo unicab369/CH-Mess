@@ -1,6 +1,6 @@
 # Timer-driven IR sender
 
-This example pairs with `ir-send-blocking` and shows a timer-driven alternative.
+This example pairs with `ir-send-state-blocking` and shows a timer-driven alternative.
 
 - TIM1 generates the 38 kHz carrier on PD0.
 - TIM2 schedules the NEC leader, data marks, data spaces, and final mark using interrupts.

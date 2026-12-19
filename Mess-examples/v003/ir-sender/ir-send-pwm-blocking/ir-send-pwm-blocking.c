@@ -1,9 +1,9 @@
 #include "ch32fun.h"
 #include <stdio.h>
-#include "../../../../Mess-libs/modules/systick_irq.h"
 #include "../../../../Mess-libs/modules/fun_irSender.h"
 
 #define IR_SENDER_PIN PD0
+#define GET_TICKS() funSysTick32()
 
 // Uncomment to use custom logical spaces instead of NEC timings.
 #define USE_NEC_PROTOCOL
@@ -54,7 +54,6 @@ static void fun_ir_send_pwm(u32 duration_us) {
 
 int main() {
 	SystemInit();
-	systick_init();			//! REQUIRED for millis()
 	Delay_Ms(100);
 	funGpioInitAll();
 
@@ -62,11 +61,10 @@ int main() {
 	fun_irSender_init(IR_SENDER_PIN, &ir_config);
 	printf("Mode: TIM1 PWM\r\n");
 
-	u32 moment = millis();
+	u32 moment_ticks = GET_TICKS();
 
 	while(1) {
-		if ((millis() - moment) <= 3000u) continue;
-		u32 ref = millis();
+		if ((GET_TICKS() - moment_ticks) <= 3u * FUNCONF_SYSTEM_CORE_CLOCK) continue;
 
 		fun_ir_send_pwm(ir_config.leader_mark_us);
 		Delay_Us(ir_config.leader_space_us);
@@ -83,7 +81,6 @@ int main() {
 
 		// Finish the frame with its final carrier pulse.
 		fun_ir_send_pwm(ir_config.carrier_mark_us);
-		printf("messages in %lu ms\r\n", (unsigned long)(millis() - ref));
-		moment = millis();
+		moment_ticks = GET_TICKS();
 	}
 }

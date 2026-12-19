@@ -35,8 +35,8 @@ int main(void) {
 	funDigitalWrite(IR_SENDER_PIN, 0);
 
 	printf("\r\nIR Sender GPIO Test\r\n");
-	printf("Sending NEC bytes: 00 FF AA 11 on PD0\r\n");
-	static const u8 data_out[] = { 0x00, 0xFF, 0xAA, 0x11 };
+	static const u8 data_out[] = { 0x00, 0xFF, 0xAA, 0x11, 0x22, 0x33, 0x44,
+									0x55, 0x66, 0x77, 0x88, 0x99, 0xAA, 0xBB };
 
 	u32 last_send_ms = millis();
 
