@@ -5,7 +5,6 @@
 #include "ch32fun.h"
 #include <stdio.h>
 #include <string.h>
-#include "../../../../Mess-libs/modules/systick_irq.h"
 
 #define IR_RECEIVER_PIN PD2
 
@@ -21,13 +20,14 @@
 // Bit 0:  | 560 us mark | 560 us space |
 // Bit 1:  | 560 us mark |------ 1690 us space ------|
 // NEC data spaces are about 560 us for 0 and 1690 us for 1; use 1000 us to distinguish them.
-#define IR_LOGIC_1_THRESHOLD_TICKS (1000 * SYSTICK_ONE_MICROSECOND)
+#define IR_TICKS_PER_MICROSECOND (FUNCONF_SYSTEM_CORE_CLOCK / 1000000u)
+#define IR_LOGIC_1_THRESHOLD_TICKS (1000u * IR_TICKS_PER_MICROSECOND)
 
 // NEC begins with a 9000 us mark and a 4500 us space; only check that one
 // of the first two measured intervals is longer than 2000 us to detect it.
-#define IR_START_THRESHOLD_TICKS (2000 * SYSTICK_ONE_MICROSECOND)
+#define IR_START_THRESHOLD_TICKS (2000u * IR_TICKS_PER_MICROSECOND)
 // 10ms timeout
-#define IR_DECODE_TIMEOUT_TICKS (10000 * SYSTICK_ONE_MICROSECOND)
+#define IR_DECODE_TIMEOUT_TICKS (10000u * IR_TICKS_PER_MICROSECOND)
 #define IR_PULSE_BUF_LEN (IR_NEC_BUFFER_LEN * 16u)
 
 typedef enum {
@@ -87,7 +87,6 @@ void ir_receiver_flush(void) {
 
 int main() {
 	SystemInit();
-	systick_init();			//! REQUIRED for millis()
 	Delay_Ms(100);
 	funGpioInitAll();
 

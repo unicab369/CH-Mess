@@ -39,6 +39,15 @@
 #define IR_NEC_LOGICAL_0_TICKS ((uint64_t)560u * FUNCONF_SYSTEM_CORE_CLOCK / 1000000u)
 #define IR_NEC_START_SIGNAL_THRESHOLD_TICKS ((uint64_t)2200u * FUNCONF_SYSTEM_CORE_CLOCK / 1000000u)
 
+// The including application implements these hardware access interfaces.
+// The tick counter must use the same core-clock tick units as the timing values.
+u8 FUN_DIGITAL_READ(u8 pin);
+u32 GET_TICKS(void);
+
+// Implement this interface in the application to receive decoded IR data.
+void IR_ON_RECEIVE_DATA(u8 *data, u16 len);
+
+
 typedef struct {
 	u8 pin;
 	u16 bit_idx;
@@ -53,14 +62,6 @@ typedef struct {
 	u32 logical_0_ticks;
 	u32 start_signal_threshold_ticks;
 } IR_Receiver_t;
-
-// The including application implements these hardware access interfaces.
-// The tick counter must use the same core-clock tick units as the timing values.
-u8 FUN_DIGITAL_READ(u8 pin);
-u32 GET_TICKS(void);
-
-// Implement this interface in the application to receive decoded IR data.
-void IR_ON_RECEIVE_DATA(u8 *data, u16 len);
 
 void fun_irReceiver_gpio_init(IR_Receiver_t* model) {
 	printf("IRReceiver init\n");

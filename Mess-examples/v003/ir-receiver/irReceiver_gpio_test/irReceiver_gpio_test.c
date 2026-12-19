@@ -1,4 +1,3 @@
-#include "../../../../Mess-libs/modules/systick_irq.h"
 #include "../../../../Mess-libs/modules/fun_irReceiver_gpio.h"
 
 #define IR_RECEIVER_PIN PD2
@@ -40,7 +39,6 @@ void IR_ON_RECEIVE_DATA(u8 *data, u16 len) {
 
 int main() {
 	SystemInit();
-	systick_init();			//! REQUIRED for millis()
 	funGpioInitAll();
 
 	printf("\r\nIR Receiver Test.\r\n");
@@ -64,15 +62,18 @@ int main() {
 
 	benchmark_t receiver_benchmark;
 	util_benchmark_clear(&receiver_benchmark);
-	u32 report_ms = millis();
+	u32 report_ticks = GET_TICKS();
+	const u32 report_interval_ticks = FUNCONF_SYSTEM_CORE_CLOCK;
 
 	while(1) {
 		util_benchmark_begin(&receiver_benchmark);
 		fun_irReceiver_gpio_task(&receiver);
 		util_benchmark_update(&receiver_benchmark);
 
-		if (millis() - report_ms < 1000u) continue;
-		util_benchmark_flush(&receiver_benchmark, "IR receive loop");
-		report_ms = millis();
+		u32 now_ticks = GET_TICKS();
+		if (now_ticks - report_ticks >= report_interval_ticks) {
+			util_benchmark_flush(&receiver_benchmark, "IR receive loop");
+			report_ticks = now_ticks;
+		}
 	}
 }
