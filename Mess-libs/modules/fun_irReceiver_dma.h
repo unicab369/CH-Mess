@@ -52,17 +52,22 @@ typedef enum {
 	IR_RX_RECEIVING,
 } ir_receiver_state_t;
 
-extern ir_receiver_state_t ir_state;
-extern u16 ir_buffer[IR_NEC_BUFFER_WORDS];
-extern u32 ir_bits_processed;
-extern u32 ir_last_event_ticks;
-extern u16 ir_last_capture_ticks;
-extern int16_t ir_counter_idx;
-extern uint16_t ir_ticks_buff[IR_MAX_PULSES];
+static ir_receiver_state_t ir_state = IR_RX_START;
+static u16 ir_buffer[IR_NEC_BUFFER_WORDS];
+static u32 ir_bits_processed;
+static u32 ir_last_event_ticks;
+static u16 ir_last_capture_ticks;
+static int16_t ir_counter_idx;
+static uint16_t ir_ticks_buff[IR_MAX_PULSES];
 
-void ir_dma_init(void) {
+// Implement this callback in the application to print or otherwise handle decoded data.
+void IR_RECEIVER_FLUSH(u16 *data, u16 word_count);
+
+void fun_irReceiver_dma_init(void) {
 	ir_counter_idx = 0;
 	ir_state = IR_RX_START;
+	funPinMode(IR_RECEIVER_PIN, GPIO_CFGLR_IN_PUPD);
+	funDigitalWrite(IR_RECEIVER_PIN, 1);
 
 	// Enable GPIOs
 	RCC->APB2PCENR |= RCC_APB2Periph_TIM1 | RCC_APB2Periph_AFIO;
@@ -98,6 +103,76 @@ void ir_dma_init(void) {
 	//# Enable TIM1
 	TIM1->CTLR1 = TIM_ARPE | TIM_CEN;
 	TIM1->DMAINTENR = TIM_CC1DE; // Request DMA only for captured IR input edges.
+}
+
+void fun_irReceiver_dma_task(void) {
+	u32 moment = GET_TICKS();
+	// TIM1 captures IR edge timestamps; DMA copies them into a circular buffer.
+	// This loop reads new timestamps, measures their intervals, and decodes NEC bits.
+	// Must perform modulus here, in case DMA_IN->CNTR == 0.
+	int head = (IR_MAX_PULSES - IR_DMA_IN->CNTR) & (IR_MAX_PULSES - 1);
+
+	if (head != ir_counter_idx) {
+		u16 time_of_event = ir_ticks_buff[ir_counter_idx];
+		// Any captured edge resets the receive timeout, even if its interval is discarded.
+		ir_last_event_ticks = moment;
+
+		//! Performs modulus to loop back.
+		ir_counter_idx = (ir_counter_idx + 1) & (IR_MAX_PULSES - 1);
+
+		if (ir_state == IR_RX_START) {
+			// The first capture has no earlier timestamp to subtract from.
+			ir_last_capture_ticks = time_of_event;
+			ir_state = IR_RX_WAITING;
+		} else {
+			// Unsigned 16-bit subtraction handles one timer wraparound.
+			u16 elapsed = (u16)(time_of_event - ir_last_capture_ticks);
+			ir_last_capture_ticks = time_of_event;
+
+			if (elapsed > IR_START_THRESHOLD_TICKS) {
+				if (ir_state == IR_RX_WAITING) {
+					//! STEP 1: filter HIGH start frame. Expect > 1200 ticks
+					// printf("\nFrame HIGH: %d\n", elapsed);
+					ir_state = IR_RX_RECEIVING;
+					ir_bits_processed = 0;
+				} else {
+					//! STEP 2: filter LOW start frame (> 1000 ticks)
+					// printf("\nFrame LOW: %d\n", elapsed);
+					return;
+				}
+			} else if (ir_state != IR_RX_WAITING) {
+				// printf("elapsed: %d\n", elapsed);
+				int bit_pos = 15 - (ir_bits_processed & 0x0F);	// bits_processed % 16
+				int word_idx = ir_bits_processed >> 4;				// bits_processed / 16
+				ir_bits_processed++;
+
+				//! STEP 3: Collect data, filter for Logical HIGH
+				if (elapsed > IR_LOGICAL_1_THRESHOLD_TICKS)
+					ir_buffer[word_idx] |= (1 << bit_pos);	// MSB first (reversed)
+
+				//! STEP 4: Complete frame
+				if (bit_pos == 0 && word_idx == IR_NEC_BUFFER_WORDS - 1) {
+					IR_RECEIVER_FLUSH(ir_buffer, IR_NEC_BUFFER_WORDS);
+					// Clear out IR data before receiving the next frame.
+					memset(ir_buffer, 0, sizeof(ir_buffer));
+					ir_bits_processed = 0;
+					ir_state = IR_RX_WAITING;
+				}
+			}
+		}
+	}
+
+	//! STEP 5: handle timeout
+	if (ir_state == IR_RX_RECEIVING &&
+		(moment - ir_last_event_ticks > IR_DECODE_TIMEOUT_TICKS)
+	) {
+		// printf("Timeout ticks: %lu\n", (unsigned long)(moment - ir_last_event_ticks));
+		IR_RECEIVER_FLUSH(ir_buffer, IR_NEC_BUFFER_WORDS);
+		// Clear out IR data before receiving the next frame.
+		memset(ir_buffer, 0, sizeof(ir_buffer));
+		ir_bits_processed = 0;
+		ir_state = IR_RX_WAITING;
+	}
 }
 
 #endif // FUN_IRRECEIVER_DMA_H

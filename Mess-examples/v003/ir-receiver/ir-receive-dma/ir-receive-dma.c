@@ -34,31 +34,22 @@
 #endif // IR_RECEIVER_USE_SSD1306
 
 
-// DMA receiver state and decoded data buffer.
-ir_receiver_state_t ir_state = IR_RX_START;
-u16 ir_buffer[IR_NEC_BUFFER_WORDS];
-u32 ir_bits_processed;
-u32 ir_last_event_ticks;
-u16 ir_last_capture_ticks;
-int16_t ir_counter_idx;
-uint16_t ir_ticks_buff[IR_MAX_PULSES];
-
-void ir_receiver_flush(void) {
+void IR_RECEIVER_FLUSH(u16 *data, u16 word_count) {
 	// Print the completed packet.
 	printf("\nreceived NEC data\n");
-	for (int i = 0; i < IR_NEC_BUFFER_WORDS; i++) {
-		printf("0x%04X  ", ir_buffer[i]);
+	for (int i = 0; i < word_count; i++) {
+		printf("0x%04X  ", data[i]);
 		// Each word contains two bytes, so wrap after four words (eight bytes).
 		if ((i + 1) % 4 == 0) printf("\n");
 	}
-	if (IR_NEC_BUFFER_WORDS % 4 != 0) printf("\n");
+	if (word_count % 4 != 0) printf("\n");
 
 	#ifdef IR_RECEIVER_USE_SSD1306
 		// Convert the decoded words into space-separated hex for wrapped display.
 		uint16_t hex_length = 0;
-		for (u16 i = 0; i < IR_NEC_BUFFER_WORDS; i++) {
+		for (u16 i = 0; i < word_count; i++) {
 			if (hex_length) received_hex[hex_length++] = ' ';
-			ssd1306_word_to_hex(ir_buffer[i], received_hex + hex_length);
+			ssd1306_word_to_hex(data[i], received_hex + hex_length);
 			hex_length += HEX_WORD_LEN;
 		}
 		received_hex[hex_length] = '\0';
@@ -69,10 +60,6 @@ void ir_receiver_flush(void) {
 		ssd1306_render_wrapped_str(received_hex, 0, 0, 1, 1);
 		ssd1306_displayPages(0, SSD1306_MAX_PAGE_IDX);
 	#endif // IR_RECEIVER_USE_SSD1306
-
-	//# clear out ir data
-	memset(ir_buffer, 0, IR_NEC_BUFFER_WORDS * sizeof(ir_buffer[0]));
-	ir_bits_processed = 0;
 }
 
 int main() {
@@ -94,10 +81,7 @@ int main() {
 		#endif // IR_RECEIVER_USE_SSD1306
 
 	printf("IRReceiver DMA init\n");
-	funPinMode(IR_RECEIVER_PIN, GPIO_CFGLR_IN_PUPD);
-	funDigitalWrite(IR_RECEIVER_PIN, 1);
-
-	ir_dma_init();
+	fun_irReceiver_dma_init();
 	benchmark_t loop_benchmark;
 	util_benchmark_clear(&loop_benchmark);
 	u32 report_ticks = GET_TICKS();
@@ -105,69 +89,8 @@ int main() {
 
 	while(1) {
 		util_benchmark_begin(&loop_benchmark);
-		u32 moment = GET_TICKS();
-		// TIM1 captures IR edge timestamps; DMA copies them into a circular buffer.
-		// This loop reads new timestamps, measures their intervals, and decodes NEC bits.
-		// Must perform modulus here, in case DMA_IN->CNTR == 0.
-		int head = (IR_MAX_PULSES - IR_DMA_IN->CNTR) & (IR_MAX_PULSES - 1);
-
-		if (head != ir_counter_idx) {
-			u16 time_of_event = ir_ticks_buff[ir_counter_idx];
-			// Any captured edge resets the receive timeout, even if its interval is discarded.
-			ir_last_event_ticks = moment;
-
-			//! Performs modulus to loop back.
-			ir_counter_idx = (ir_counter_idx + 1) & (IR_MAX_PULSES - 1);
-
-			if (ir_state == IR_RX_START) {
-				// The first capture has no earlier timestamp to subtract from.
-				ir_last_capture_ticks = time_of_event;
-				ir_state = IR_RX_WAITING;
-			} else {
-				// Unsigned 16-bit subtraction handles one timer wraparound.
-				u16 elapsed = (u16)(time_of_event - ir_last_capture_ticks);
-				ir_last_capture_ticks = time_of_event;
-
-				if (elapsed > IR_START_THRESHOLD_TICKS) {
-					if (ir_state == IR_RX_WAITING) {
-						//! STEP 1: filter HIGH start frame. Expect > 1200 ticks
-						// printf("\nFrame HIGH: %d\n", elapsed);
-						ir_state = IR_RX_RECEIVING;
-						ir_bits_processed = 0;
-					} else {
-						//! STEP 2: filter LOW start frame (> 1000 ticks)
-						// printf("\nFrame LOW: %d\n", elapsed);
-						util_benchmark_update(&loop_benchmark);
-						continue;
-					}
-				} else if (ir_state != IR_RX_WAITING) {
-					// printf("elapsed: %d\n", elapsed);
-					int bit_pos = 15 - (ir_bits_processed & 0x0F);	// bits_processed % 16
-					int word_idx = ir_bits_processed >> 4;				// bits_processed / 16
-					ir_bits_processed++;
-
-					//! STEP 3: Collect data, filter for Logical HIGH
-					if (elapsed > IR_LOGICAL_1_THRESHOLD_TICKS)
-						ir_buffer[word_idx] |= (1 << bit_pos);	// MSB first (reversed)
-
-					//! STEP 4: Complete frame
-					if (bit_pos == 0 && word_idx == IR_NEC_BUFFER_WORDS - 1) {
-						ir_receiver_flush();
-						ir_state = IR_RX_WAITING;
-					}
-				}
-			}
-		}
+		fun_irReceiver_dma_task();
 		util_benchmark_update(&loop_benchmark);
-
-		//! STEP 5: handle timeout
-		if (ir_state == IR_RX_RECEIVING &&
-			(moment - ir_last_event_ticks > IR_DECODE_TIMEOUT_TICKS)
-		) {
-			// printf("Timeout ticks: %lu\n", (unsigned long)(moment - ir_last_event_ticks));
-			ir_receiver_flush();
-			ir_state = IR_RX_WAITING;
-		}
 
 		u32 now_ticks = GET_TICKS();
 		if (now_ticks - report_ticks >= report_interval_ticks) {
