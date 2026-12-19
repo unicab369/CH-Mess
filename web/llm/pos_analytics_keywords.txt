@@ -1,0 +1,182 @@
+point of sale
+POS
+POS system
+POS terminal
+POS analytics
+sales analytics
+retail analytics
+transaction
+transactions
+sale
+sales
+order
+orders
+receipt
+receipts
+invoice
+invoices
+checkout
+payment
+payments
+payment method
+payment type
+cash
+credit card
+debit card
+contactless payment
+mobile payment
+digital wallet
+refund
+refunds
+return
+returns
+void
+voided transaction
+discount
+discounts
+promotion
+promotions
+coupon
+coupons
+tax
+sales tax
+subtotal
+total
+gross sales
+net sales
+net revenue
+revenue
+revenue growth
+average transaction value
+average order value
+basket size
+units per transaction
+quantity sold
+items sold
+sales volume
+profit
+gross profit
+profit margin
+cost of goods sold
+COGS
+markup
+markdown
+price
+pricing
+unit price
+product
+products
+item
+items
+SKU
+product category
+category
+category performance
+product performance
+best seller
+top selling product
+slow moving product
+sales mix
+inventory
+stock
+stock level
+stock on hand
+inventory turnover
+sell-through rate
+stockout
+out of stock
+reorder point
+reorder
+shrinkage
+supplier
+vendor
+location
+store
+store performance
+branch
+region
+sales by location
+sales by channel
+sales channel
+online sales
+in-store sales
+omnichannel
+customer
+customers
+customer profile
+customer segment
+customer lifetime value
+CLV
+repeat customer
+new customer
+loyalty
+loyalty program
+loyalty points
+customer retention
+customer acquisition
+customer churn
+purchase history
+employee
+staff
+cashier
+sales associate
+employee performance
+sales per employee
+shift
+shift performance
+register
+cash drawer
+cash reconciliation
+tender
+tender type
+cash flow
+opening balance
+closing balance
+cash variance
+sales target
+quota
+conversion rate
+foot traffic
+traffic
+peak hours
+hourly sales
+daily sales
+weekly sales
+monthly sales
+year over year
+week over week
+day over day
+sales trend
+forecast
+sales forecast
+demand forecast
+seasonality
+time period
+date range
+KPI
+dashboard
+report
+sales report
+transaction report
+inventory report
+exception report
+anomaly
+fraud
+chargeback
+declined payment
+failed transaction
+transaction status
+transaction timestamp
+transaction ID
+customer ID
+product ID
+barcode
+receipt number
+currency
+exchange rate
+data export
+data import
+integration
+API
+real-time analytics
+

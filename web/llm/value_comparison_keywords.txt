@@ -1,0 +1,965 @@
+value comparison
+compare values
+compare amounts
+price comparison
+compare prices
+cost comparison
+compare costs
+price
+prices
+unit price
+list price
+retail price
+selling price
+sale price
+original price
+discounted price
+price per unit
+price range
+average price
+cost
+costs
+unit cost
+purchase cost
+wholesale cost
+product cost
+cost of goods sold
+COGS
+total cost
+operating cost
+expense
+expenses
+revenue
+sales value
+sales amount
+transaction value
+order value
+average transaction value
+average order value
+gross sales
+net sales
+gross revenue
+net revenue
+gross profit
+net profit
+profit
+profitability
+profit margin
+gross margin
+net margin
+markup
+markdown
+discount
+discount amount
+discount rate
+tax amount
+subtotal
+total
+grand total
+amount due
+amount paid
+refund amount
+return value
+payment amount
+currency
+currency conversion
+exchange rate
+percentage change
+absolute change
+value change
+price change
+cost change
+revenue change
+profit change
+increase
+decrease
+growth
+decline
+difference
+variance
+percentage difference
+percentage variance
+price variance
+cost variance
+revenue variance
+profit variance
+current value
+previous value
+baseline value
+target value
+actual value
+budgeted value
+forecast value
+minimum value
+maximum value
+median value
+mean value
+average value
+lowest price
+highest price
+price trend
+cost trend
+value trend
+price history
+cost history
+before and after
+price versus cost
+sales versus profit
+actual versus target
+budget versus actual
+year over year change
+month over month change
+week over week change
+discount percentage
+price elasticity
+margin variance
+contribution margin
+break-even point
+cost per item
+revenue per customer
+price band
+price tier
+profit per transaction
+greater than
+less than
+equal to
+at least
+at most
+between
+above
+below
+higher than
+lower than
+changed by
+pricing comparison
+compare unit prices
+compare selling prices
+compare list prices
+compare sale prices
+compare regular price and sale price
+price difference
+price variance percentage
+price movement
+price adjustment
+price increase
+price decrease
+price reduction
+price premium
+competitive price
+competitor pricing
+price position
+price point
+price threshold
+price floor
+price ceiling
+price sensitivity
+price index
+price distribution
+price range analysis
+price band analysis
+price tier analysis
+price per ounce
+price per pound
+price per kilogram
+price per liter
+price per item
+price per customer
+price per transaction
+price per order
+price per category
+price per location
+price per channel
+price by product
+price by SKU
+cost comparison by product
+cost per unit
+cost per transaction
+cost per order
+cost per customer
+cost per category
+cost per location
+cost per channel
+landed cost
+acquisition cost
+production cost
+labor cost
+shipping cost
+fulfillment cost
+packaging cost
+payment processing fee
+transaction fee
+fixed cost
+variable cost
+direct cost
+indirect cost
+overhead cost
+unit economics
+total expenses
+cost breakdown
+cost allocation
+cost allocation variance
+cost to serve
+cost efficiency
+cost reduction
+cost savings
+cost overrun
+cost per acquisition
+customer acquisition cost
+CAC
+average cost
+median cost
+minimum cost
+maximum cost
+revenue per item
+revenue per unit
+revenue per transaction
+revenue per order
+revenue per product
+revenue per category
+revenue per store
+revenue per location
+revenue per employee
+revenue per square foot
+revenue by product
+revenue by SKU
+revenue by customer
+revenue by segment
+revenue by channel
+revenue by payment method
+revenue breakdown
+revenue share
+revenue contribution
+revenue mix
+recurring revenue
+incremental revenue
+sales revenue
+sales growth
+sales decline
+sales variance
+sales variance percentage
+sales target variance
+sales versus budget
+sales versus forecast
+sales per unit
+sales per customer
+sales per transaction
+sales per employee
+sales per location
+sales per store
+sales per category
+sales per channel
+gross merchandise value
+GMV
+net sales value
+average selling price
+ASP
+average unit retail
+AUR
+total sales value
+profit per item
+profit per unit
+profit per order
+profit per customer
+profit per product
+profit per category
+profit per location
+profit per store
+profit per channel
+profit contribution
+profit contribution percentage
+contribution profit
+operating profit
+operating income
+earnings
+EBITDA
+return on investment
+ROI
+return on sales
+ROS
+return on ad spend
+ROAS
+margin percentage
+margin rate
+gross margin percentage
+net margin percentage
+operating margin
+contribution margin percentage
+margin per item
+margin per unit
+margin per transaction
+margin per order
+margin by product
+margin by category
+margin by location
+margin by channel
+margin mix
+margin contribution
+margin erosion
+margin improvement
+margin compression
+margin expansion
+break-even sales
+break-even quantity
+break-even revenue
+break-even analysis
+unit contribution
+unit contribution margin
+markup percentage
+markdown percentage
+discount value
+discount impact
+discount depth
+discount frequency
+discount comparison
+promotion cost
+promotion lift
+promotional sales
+promotional revenue
+promotion profitability
+coupon value
+coupon redemption value
+tax rate
+effective tax rate
+taxable amount
+tax inclusive price
+tax exclusive price
+before tax
+after tax
+pre-tax amount
+post-tax amount
+gross amount
+net amount
+net of tax
+inclusive of tax
+shipping amount
+service charge
+gratuity
+tip amount
+fee amount
+surcharge
+cash discount
+refund rate
+refund value
+refund impact
+return rate
+chargeback amount
+chargeback rate
+void amount
+void rate
+payment total
+cash total
+card total
+tender amount
+outstanding balance
+balance due
+amount refunded
+amount returned
+amount discounted
+amount before discount
+amount after discount
+gross amount before discount
+net amount after discount
+currency amount
+local currency value
+converted amount
+exchange rate variance
+foreign exchange gain
+foreign exchange loss
+budget variance
+budget variance percentage
+forecast variance
+forecast accuracy
+actual to budget
+actual to forecast
+target attainment
+target achievement percentage
+plan versus actual
+plan versus forecast
+actual versus previous period
+current versus previous period
+current versus same period last year
+period change
+period variance
+year over year growth
+month over month growth
+week over week growth
+quarter over quarter growth
+year over year variance
+month over month variance
+week over week variance
+quarter over quarter variance
+year to date value
+month to date value
+quarter to date value
+rolling average
+moving average
+weighted average
+weighted average price
+weighted average cost
+median price
+median selling price
+percentile
+quartile
+distribution
+range
+spread
+standard deviation
+outlier value
+minimum amount
+maximum amount
+sum
+count
+total value
+aggregate value
+aggregated sales
+average amount
+value per unit
+percentage of total
+share of total
+mix percentage
+contribution percentage
+change in dollars
+change in currency
+change in percentage
+percentage point change
+absolute variance
+relative variance
+favorable variance
+unfavorable variance
+positive variance
+negative variance
+over target
+under target
+over budget
+under budget
+above target
+below target
+within target
+exceeds
+does not exceed
+is greater than
+is less than
+is equal to
+is not equal to
+greater than or equal to
+less than or equal to
+more than
+fewer than
+exactly
+not equal to
+not between
+outside range
+within range
+from value
+to value
+minimum threshold
+maximum threshold
+change threshold
+increase by
+decrease by
+increased from
+decreased from
+changed from
+changed to
+percent increase
+percent decrease
+percentage increase
+percentage decrease
+absolute increase
+absolute decrease
+relative increase
+relative decrease
+positive change
+negative change
+no change
+price is higher
+price is lower
+cost is higher
+cost is lower
+value is greater
+value is lower
+extended price
+line item amount
+line total
+item total
+merchandise subtotal
+order subtotal
+sales subtotal
+net transaction amount
+transaction subtotal
+transaction total
+receipt total
+register total
+drawer total
+cash collected
+cash received
+cash paid out
+cash overage
+cash shortage
+cash variance amount
+deposit amount
+settlement amount
+settlement total
+batch total
+card settlement
+payment settlement
+tip percentage
+tip total
+gratuity amount
+service fee
+convenience fee
+delivery fee
+handling fee
+commission amount
+commission rate
+sales commission
+transaction charge
+processing cost
+interchange fee
+gateway fee
+merchant fee
+payment processor fee
+gift card balance
+gift card liability
+gift card sales
+gift card redemption
+store credit balance
+store credit issued
+store credit redeemed
+loyalty reward value
+loyalty points value
+loyalty discount value
+cashback amount
+cashback rate
+rewards value
+installment amount
+amount financed
+payment balance
+remaining balance
+partial payment
+split payment amount
+preauthorization amount
+captured amount
+settled amount
+authorized amount
+declined amount
+failed payment amount
+unpaid amount
+past due amount
+accounts receivable
+accounts payable
+net payment amount
+payment reconciliation variance
+reconciliation difference
+deposit variance
+cash-up variance
+sales reconciliation
+inventory value
+inventory valuation
+inventory cost value
+retail inventory value
+stock value
+stock valuation
+ending inventory value
+beginning inventory value
+average inventory value
+inventory at cost
+inventory at retail
+inventory cost method
+FIFO value
+LIFO value
+replacement cost
+salvage value
+residual value
+depreciated value
+asset value
+purchase order value
+goods received value
+supplier invoice amount
+vendor cost
+vendor price
+wholesale price
+landed unit cost
+freight cost
+customs duty
+import duty
+tariff cost
+disposal cost
+waste cost
+spoilage value
+shrink value
+shrink cost
+inventory loss
+stock loss value
+write-off amount
+write-down amount
+inventory adjustment value
+inventory adjustment cost
+reorder cost
+carrying cost
+holding cost
+storage cost
+stockout cost
+lost sales value
+lost profit
+lost revenue
+opportunity cost
+product level margin
+SKU margin
+brand margin
+department margin
+category margin percentage
+subcategory revenue
+product revenue share
+SKU revenue share
+brand revenue share
+category revenue share
+department sales value
+category sales mix
+product sales mix
+item profitability
+SKU profitability
+product contribution
+category contribution
+brand contribution
+supplier profitability
+vendor profitability
+store profitability
+location profitability
+channel profitability
+employee sales value
+employee profit contribution
+sales per labor hour
+labor cost percentage
+payroll cost
+labor expense
+sales to labor ratio
+sales per square meter
+sales per labor cost
+product cost percentage
+cost of sales percentage
+cost ratio
+expense ratio
+sales to expense ratio
+revenue to cost ratio
+profit to revenue ratio
+gross profit return on inventory
+GMROI
+inventory investment
+return on inventory investment
+GMROII
+customer spend
+customer spend per visit
+spend per visit
+average spend
+average customer spend
+average basket value
+basket value
+basket total
+basket revenue
+basket profit
+basket margin
+basket discount
+items per basket
+revenue per visit
+customer revenue
+customer profit
+customer margin
+customer lifetime value
+CLV
+customer lifetime revenue
+customer lifetime profit
+revenue per loyalty member
+loyalty member spend
+new customer revenue
+repeat customer revenue
+segment revenue
+segment profitability
+customer segment value
+cohort revenue
+cohort value
+retention revenue
+churned revenue
+recurring customer value
+subscription revenue
+subscription value
+membership revenue
+membership fee
+one-time purchase value
+first purchase value
+repeat purchase value
+upsell revenue
+cross-sell revenue
+add-on sales value
+attach rate value
+incremental sales value
+incremental profit
+incremental margin
+average revenue per user
+ARPU
+average revenue per account
+ARPA
+revenue per square meter
+revenue per labor hour
+revenue per basket
+profit per visit
+profit per basket
+profit per labor hour
+profit per square foot
+profit per square meter
+sales per square foot
+sales per register
+sales per shift
+sales per business day
+sales per hour
+revenue per hour
+profit per hour
+hourly revenue
+daily revenue
+weekly revenue
+monthly revenue
+quarterly revenue
+annual revenue
+cumulative revenue
+cumulative sales
+cumulative profit
+running total
+running balance
+daily total
+weekly total
+monthly total
+quarterly total
+annual total
+period total
+year end value
+month end value
+quarter end value
+opening value
+closing value
+beginning balance
+ending balance
+opening balance amount
+closing balance amount
+balance change
+net change
+net difference
+net increase
+net decrease
+delta
+value delta
+price delta
+cost delta
+revenue delta
+profit delta
+margin delta
+variance amount
+variance rate
+variance ratio
+variance to plan
+variance to budget
+variance to forecast
+variance to target
+actual amount
+planned amount
+planned value
+projected amount
+projected value
+expected amount
+expected value
+estimated amount
+estimated value
+standard cost
+standard price
+standard margin
+list versus net price
+regular versus promotional price
+cost versus retail price
+cost versus selling price
+price compared with average
+price compared with median
+value compared with average
+value compared with target
+value compared with budget
+value compared with forecast
+compare total amounts
+compare average amounts
+compare unit amounts
+compare percentage values
+compare dollar values
+compare currency values
+compare per-item values
+compare per-order values
+compare per-customer values
+compare product values
+compare store values
+compare location values
+compare category values
+compare channel values
+rank by value
+rank by price
+rank by cost
+rank by revenue
+rank by profit
+highest value
+lowest value
+largest amount
+smallest amount
+most profitable
+least profitable
+most expensive
+least expensive
+highest margin
+lowest margin
+top revenue
+bottom revenue
+top profit
+bottom profit
+top selling value
+bottom selling value
+value leader
+value ranking
+price ranking
+cost ranking
+profit ranking
+revenue ranking
+value outlier
+price outlier
+cost outlier
+revenue outlier
+profit outlier
+unusual price
+unusual cost
+unusual amount
+unusual variance
+value anomaly
+price anomaly
+cost anomaly
+margin anomaly
+price floor violation
+price ceiling violation
+below cost
+at cost
+above cost
+below retail
+at retail
+above retail
+negative profit
+negative margin
+zero revenue
+zero cost
+zero value
+positive profit
+positive margin
+loss making
+loss leader
+profitable sale
+unprofitable sale
+margin target
+profit target
+revenue target
+sales target amount
+cost target
+price target
+discount target
+budget amount
+forecast amount
+quota amount
+goal amount
+plan amount
+target amount
+target margin
+target profit
+target revenue
+target cost
+target price
+target discount
+threshold amount
+threshold value
+lower limit
+upper limit
+minimum amount threshold
+maximum amount threshold
+value cap
+spending limit
+minimum spend
+minimum order value
+maximum order value
+minimum purchase amount
+maximum purchase amount
+over a value
+under a value
+equal or above
+equal or below
+not greater than
+not less than
+more than or equal to
+greater than a value
+less than a value
+equal to a value
+between two values
+within a value range
+outside a value range
+value is above threshold
+value is below threshold
+compare against threshold
+compare against benchmark
+benchmark value
+industry benchmark
+peer benchmark
+reference value
+reference price
+reference cost
+reference margin
+market average price
+market price comparison
+competitive benchmark
+price benchmark
+cost benchmark
+revenue benchmark
+profit benchmark
+margin benchmark
+value normalization
+inflation adjusted value
+real value
+nominal value
+constant currency value
+tax adjusted value
+discount adjusted value
+inflation adjustment
+seasonally adjusted revenue
+same store sales
+comparable store sales
+comps
+like for like sales
+organic sales growth
+comparable revenue growth
+price volume mix
+volume variance
+price volume variance
+sales mix variance
+mix variance
+quantity variance
+unit variance
+rate variance
+yield variance
+realized price
+realized revenue
+realized margin
+realized cost
+effective selling price
+effective unit cost
+net realized price
+net realized margin
+price realization
+revenue realization
+margin realization
+discount leakage
+promo leakage
+gross to net bridge
+revenue bridge
+profit bridge
+margin bridge
+price waterfall
+revenue waterfall
+profit waterfall
+value waterfall

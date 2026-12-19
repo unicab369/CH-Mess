@@ -1,0 +1,729 @@
+today
+yesterday
+this week
+last week
+week to date
+previous week
+this month
+last month
+month to date
+previous month
+this quarter
+last quarter
+quarter to date
+previous quarter
+this year
+last year
+year to date
+previous year
+custom date range
+date range
+date period
+time period
+start date
+end date
+from date
+to date
+date
+time
+timestamp
+transaction date
+sale date
+sales date
+order date
+purchase date
+payment date
+receipt date
+created date
+updated date
+business day
+calendar day
+trading day
+fiscal year
+fiscal quarter
+fiscal month
+date comparison
+period comparison
+compare dates
+compare date ranges
+compare periods
+comparison period
+current period
+previous period
+prior period
+same period last year
+same period previous year
+year over year
+year on year
+YoY
+month over month
+month on month
+MoM
+week over week
+week on week
+WoW
+day over day
+day on day
+DoD
+quarter over quarter
+quarter on quarter
+QoQ
+period over period
+like for like
+date filter
+date filters
+time filter
+time filters
+filter by date
+filter by date range
+filter by period
+date sorting
+sort by date
+sort by time
+chronological order
+reverse chronological order
+newest first
+oldest first
+ascending order
+descending order
+ascending
+descending
+sort ascending
+sort descending
+date range selector
+date picker
+calendar picker
+relative date
+rolling period
+rolling 7 days
+rolling 30 days
+rolling 90 days
+last 7 days
+last 30 days
+last 90 days
+next 7 days
+next 30 days
+next 90 days
+date interval
+time interval
+hourly
+daily
+weekly
+monthly
+quarterly
+yearly
+now
+current date
+current time
+today so far
+through today
+as of today
+end of day
+start of day
+beginning of day
+end of previous day
+previous day
+prior day
+day before yesterday
+tomorrow
+next day
+next week
+next month
+next quarter
+next year
+weekend
+weekday
+weekdays
+weekends
+Monday
+Tuesday
+Wednesday
+Thursday
+Friday
+Saturday
+Sunday
+Monday to Sunday
+Sunday to Saturday
+first day of week
+last day of week
+first day of month
+last day of month
+first day of quarter
+last day of quarter
+first day of year
+last day of year
+start of week
+end of week
+start of month
+end of month
+start of quarter
+end of quarter
+start of year
+end of year
+month end
+quarter end
+year end
+month beginning
+quarter beginning
+year beginning
+calendar year
+calendar quarter
+calendar month
+calendar week
+fiscal week
+fiscal period
+fiscal date
+fiscal calendar
+fiscal year to date
+fiscal quarter to date
+fiscal month to date
+fiscal week to date
+previous fiscal year
+previous fiscal quarter
+previous fiscal month
+previous fiscal week
+current fiscal year
+current fiscal quarter
+current fiscal month
+current fiscal week
+last business day
+previous business day
+next business day
+business week
+business month
+business quarter
+business year
+trading week
+trading month
+trading quarter
+trading year
+retail calendar
+retail week
+retail month
+retail quarter
+retail year
+4-4-5 calendar
+4-5-4 calendar
+5-4-4 calendar
+52 week year
+53 week year
+ISO week
+week number
+calendar week number
+fiscal week number
+day of week
+day of month
+day of quarter
+day of year
+week of month
+week of quarter
+week of year
+month of quarter
+month of year
+quarter of year
+year number
+date of sale
+sale timestamp
+transaction timestamp
+order timestamp
+payment timestamp
+refund date
+return date
+void date
+discount date
+promotion start date
+promotion end date
+inventory date
+stock count date
+business date
+report date
+settlement date
+deposit date
+fulfillment date
+delivery date
+created at
+updated at
+closed date
+open date
+opening date
+closing date
+effective date
+valid from
+valid until
+expiration date
+expiry date
+date created
+date modified
+date processed
+date completed
+date submitted
+date paid
+date refunded
+date returned
+date voided
+date settled
+date reconciled
+date range start
+date range end
+range start date
+range end date
+start time
+end time
+time of day
+business hours
+opening hours
+closing hours
+store opening time
+store closing time
+operating hours
+hour of day
+minute of hour
+morning
+afternoon
+evening
+overnight
+after hours
+before opening
+after closing
+peak period
+off-peak period
+peak hours
+slow hours
+date interval filter
+date range filter
+period filter
+time period filter
+filter by transaction date
+filter by sale date
+filter by order date
+filter by payment date
+filter by receipt date
+filter by business date
+filter by timestamp
+filter by weekday
+filter by weekend
+filter by month
+filter by quarter
+filter by year
+filter by fiscal period
+filter by hour
+filter by time of day
+filter by date and time
+date selection
+date selector
+time selector
+date range control
+date range dropdown
+date range preset
+date range presets
+quick date range
+quick date filter
+date filter preset
+time filter preset
+calendar date filter
+calendar range
+calendar date range
+start and end date
+date from and date to
+between dates
+between date range
+within date range
+outside date range
+on date
+on or after date
+on or before date
+after date
+before date
+not on date
+equals date
+does not equal date
+greater than date
+less than date
+date is after
+date is before
+date is between
+date is within
+date is not within
+date is before or on
+date is after or on
+date range includes
+date range excludes
+include start date
+include end date
+inclusive date range
+exclusive date range
+date boundary
+time boundary
+timezone
+time zone
+local time
+UTC
+GMT
+timezone conversion
+daylight saving time
+DST
+local business time
+store local time
+date format
+time format
+date and time format
+ISO date
+ISO 8601
+UTC timestamp
+local timestamp
+date parsing
+date normalization
+date truncation
+date grouping
+group by date
+group by time
+group by day
+group by week
+group by month
+group by quarter
+group by year
+group by hour
+date aggregation
+time aggregation
+date granularity
+time granularity
+hourly breakdown
+daily breakdown
+weekly breakdown
+monthly breakdown
+quarterly breakdown
+annual breakdown
+sales by date
+sales by day
+sales by week
+sales by month
+sales by quarter
+sales by year
+sales by hour
+transactions by date
+transactions by day
+transactions by hour
+orders by date
+revenue by date
+revenue by day
+revenue by week
+revenue by month
+revenue by quarter
+revenue by year
+profit by date
+profit by day
+profit by week
+profit by month
+profit by quarter
+profit by year
+date trend
+time trend
+daily trend
+weekly trend
+monthly trend
+quarterly trend
+annual trend
+sales trend by date
+sales trend over time
+time series
+time series comparison
+time series analysis
+historical trend
+historical data
+historical period
+historical comparison
+date based comparison
+time based comparison
+compare dates side by side
+side by side period comparison
+period over period comparison
+date range comparison
+date to date comparison
+same day comparison
+same week comparison
+same month comparison
+same quarter comparison
+same year comparison
+same weekday comparison
+same business day comparison
+same trading day comparison
+same fiscal period comparison
+comparable period
+comparable dates
+comparable date range
+comparison date range
+comparison start date
+comparison end date
+comparison date
+comparison dates
+comparison timeframe
+reference period
+reference date range
+baseline period
+baseline date range
+prior year period
+prior year comparison
+prior year to date
+same weekday last year
+same week last year
+same month last year
+same quarter last year
+same date last year
+same dates last year
+same days last year
+same trading days last year
+same fiscal period last year
+previous day comparison
+previous week comparison
+previous month comparison
+previous quarter comparison
+previous year comparison
+day over day comparison
+week over week comparison
+month over month comparison
+quarter over quarter comparison
+year over year comparison
+year to date comparison
+month to date comparison
+quarter to date comparison
+week to date comparison
+fiscal year over fiscal year
+fiscal period comparison
+period change
+period difference
+date range difference
+date range change
+compare current and prior period
+compare current and previous period
+compare current and last year
+compare this week to last week
+compare this month to last month
+compare this quarter to last quarter
+compare this year to last year
+compare today to yesterday
+compare same dates last year
+compare matching weekdays
+matching dates
+matched date range
+aligned periods
+period alignment
+date alignment
+calendar alignment
+comparable sales period
+same store period comparison
+like-for-like period
+like-for-like dates
+date offset
+period offset
+shift date range
+shift comparison period
+move date range
+previous matching period
+next matching period
+prior equivalent period
+equivalent period
+equivalent date range
+rolling date range
+rolling window
+rolling week
+rolling month
+rolling quarter
+rolling year
+trailing period
+trailing 7 days
+trailing 14 days
+trailing 28 days
+trailing 30 days
+trailing 60 days
+trailing 90 days
+trailing 12 months
+last 24 hours
+last 48 hours
+last 14 days
+last 28 days
+last 60 days
+last 12 months
+past 24 hours
+past 7 days
+past 14 days
+past 30 days
+past 90 days
+past 12 months
+previous 7 days
+previous 14 days
+previous 30 days
+previous 90 days
+next 24 hours
+next 14 days
+next 12 months
+last complete day
+last complete week
+last complete month
+last complete quarter
+last complete year
+current complete week
+current complete month
+current complete quarter
+current complete year
+completed period
+incomplete period
+partial period
+full period
+elapsed period
+remaining period
+date range duration
+period duration
+number of days
+number of weeks
+number of months
+number of quarters
+number of years
+days between dates
+weeks between dates
+months between dates
+quarters between dates
+years between dates
+date difference
+time difference
+days elapsed
+days remaining
+days since
+days until
+weeks since
+weeks until
+months since
+months until
+years since
+years until
+date arithmetic
+add days
+subtract days
+add weeks
+subtract weeks
+add months
+subtract months
+add quarters
+subtract quarters
+add years
+subtract years
+date offset days
+date offset weeks
+date offset months
+date offset years
+shift by one day
+shift by one week
+shift by one month
+shift by one quarter
+shift by one year
+same day last week
+same day last month
+same date last quarter
+day number
+days in month
+days in year
+leap year
+leap day
+week 53
+month number
+quarter number
+date dimension
+calendar dimension
+date table
+date field
+date column
+time field
+timestamp field
+date key
+calendar date key
+transaction date key
+business date key
+fiscal date key
+date index
+date hierarchy
+calendar hierarchy
+time hierarchy
+date drilldown
+drill down by date
+date drill up
+sort by newest
+sort by oldest
+sort dates ascending
+sort dates descending
+sort time ascending
+sort time descending
+earliest first
+latest first
+first to last
+last to first
+ascending chronological
+descending chronological
+sort chronologically
+sort reverse chronologically
+date order
+time order
+chronological sorting
+reverse chronological sorting
+latest date
+earliest date
+most recent date
+least recent date
+newest transaction
+oldest transaction
+first transaction date
+last transaction date
+date of first sale
+date of last sale
+earliest sale
+latest sale
+minimum date
+maximum date
+min date
+max date
+date range validation
+invalid date range
+start date after end date
+future date
+past date
+date is today
+date is yesterday
+date is in current week
+date is in previous week
+date is in current month
+date is in previous month
+date is in current quarter
+date is in previous quarter
+date is in current year
+date is in previous year
+date relative to today
+relative time period
+relative date filter
+dynamic date range
+dynamic period
+automatically updated date range
+default date range
+saved date range
+favorite date range
+recent date ranges
+date range history
+date range label
+date range name
+date preset name
+date range selection
+select dates
+select date range
+choose date range
+pick a date
+pick a date range
+set start date
+set end date
+clear date filter
+reset date range
+apply date filter
+apply date range
+date filter applied
+date filter removed
+all dates
+all time
+all available dates
+no date filter
+unfiltered dates
