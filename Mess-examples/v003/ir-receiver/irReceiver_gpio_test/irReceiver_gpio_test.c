@@ -1,15 +1,8 @@
+#define FUN_DIGITAL_READ(pin) funDigitalRead(pin)
+#define GET_TICKS() funSysTick32()
 #include "../../../../Mess-libs/modules/fun_irReceiver_gpio.h"
 
 #define IR_RECEIVER_PIN PD2
-
-// Hardware interface required by fun_irReceiver_gpio.h.
-u8 FUN_DIGITAL_READ(u8 pin) {
-	return funDigitalRead(pin);
-}
-
-u32 GET_TICKS(void) {
-	return funSysTick32();
-}
 
 // how many lines of log to show when printing long data
 #define IR_RECEIVER_LINE_LOG 255

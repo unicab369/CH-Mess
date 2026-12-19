@@ -39,10 +39,16 @@
 #define IR_NEC_LOGICAL_0_TICKS ((uint64_t)560u * FUNCONF_SYSTEM_CORE_CLOCK / 1000000u)
 #define IR_NEC_START_SIGNAL_THRESHOLD_TICKS ((uint64_t)2200u * FUNCONF_SYSTEM_CORE_CLOCK / 1000000u)
 
-// The including application implements these hardware access interfaces.
-// The tick counter must use the same core-clock tick units as the timing values.
-u8 FUN_DIGITAL_READ(u8 pin);
-u32 GET_TICKS(void);
+// Applications may define these macros before including this file to provide
+// custom hardware access. Defaults use ch32fun's GPIO read and core tick counter.
+#ifndef FUN_DIGITAL_READ
+	#define FUN_DIGITAL_READ(pin) funDigitalRead(pin)
+#endif
+
+// Must return ticks in the same core-clock units used by the timing values.
+#ifndef GET_TICKS
+	#define GET_TICKS() funSysTick32()
+#endif
 
 // Implement this interface in the application to receive decoded IR data.
 void IR_ON_RECEIVE_DATA(u8 *data, u16 len);

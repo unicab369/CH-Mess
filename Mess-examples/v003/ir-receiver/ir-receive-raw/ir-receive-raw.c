@@ -1,39 +1,8 @@
 // IR debugging example only: storing raw timings uses substantial RAM.
 // It is not intended as a normal application IR receive function.
 
-#include "../../../../Mess-libs/modules/systick_irq.h"
 #include "../../../../Mess-libs/modules/fun_irReceiver_gpio.h"
-
-// Hardware interface required by fun_irReceiver_gpio.h.
-u8 FUN_DIGITAL_READ(u8 pin) {
-	return funDigitalRead(pin);
-}
-
-u32 GET_TICKS(void) {
-	return funSysTick32();
-}
 #include "../../../../Mess-libs/modules/fun_utilities.h"
-
-// Comment this out to disable SSD1306 output.
-#define IR_RECEIVER_USE_SSD1306
-
-#ifdef IR_RECEIVER_USE_SSD1306
-#include <stdio.h>
-#include "../../../../Mess-libs/i2c/lib_i2c.h"
-
-i2c_device_t display = {
-	.clkr = I2C_CLK_100KHZ,
-	.type = I2C_ADDR_7BIT,
-	.addr = 0x3C,
-	.regb = 1,
-};
-
-#include "../../../../Mess-libs/i2c/fun_ssd1306.h"
-
-uint8_t SSD1306_DATA(uint8_t *data, int length) {
-	return i2c_write_raw(&display, data, (size_t)length);
-}
-#endif
 
 #define IR_RECEIVER_PIN PD2
 
@@ -42,13 +11,26 @@ uint8_t SSD1306_DATA(uint8_t *data, int length) {
 #define IR_HEX_WORD_TEXT_WIDTH 5u // Four hex digits and one separating space.
 #define IR_RECEIVED_HEX_MAX_CHARS 100u
 
-#ifdef IR_RECEIVER_USE_SSD1306
-// Keep the display text in static RAM instead of using more stack during capture processing.
-static char received_hex[IR_RECEIVED_HEX_MAX_CHARS + 1u];
-#endif
+// Comment this out to disable SSD1306 output.
+#define IR_RECEIVER_USE_SSD1306
 
-#ifndef ABS
-	#define ABS(x) ((x) < 0 ? -(x) : (x))
+#ifdef IR_RECEIVER_USE_SSD1306
+	#include "../../../../Mess-libs/i2c/lib_i2c.h"
+	#include "../../../../Mess-libs/i2c/fun_ssd1306.h"
+
+	i2c_device_t display = {
+		.clkr = I2C_CLK_100KHZ,
+		.type = I2C_ADDR_7BIT,
+		.addr = 0x3C,
+		.regb = 1,
+	};
+
+	uint8_t SSD1306_DATA(uint8_t *data, int length) {
+		return i2c_write_raw(&display, data, (size_t)length);
+	}
+
+	// Keep the display text in static RAM instead of using more stack during capture processing.
+	static char received_hex[IR_RECEIVED_HEX_MAX_CHARS + 1u];
 #endif
 
 // Track the timing range for entries in the main capture table.
@@ -104,12 +86,10 @@ void irReceiver_processCapture(
 		for (u16 i = 0; i < receive_buf_idx; i++) {
 			// Capture storage uses half-ticks to fit the timing buffer in RAM.
 			u32 timing_ticks = (u32)receive_buf[i] * 2u;
-			u32 delta_1 = (logical_1_ticks > timing_ticks)
-							? logical_1_ticks - timing_ticks
-							: timing_ticks - logical_1_ticks;
-			u32 delta_0 = (logical_0_ticks > timing_ticks)
-							? logical_0_ticks - timing_ticks
-							: timing_ticks - logical_0_ticks;
+			u32 delta_1 = (logical_1_ticks > timing_ticks) ? logical_1_ticks - timing_ticks
+															: timing_ticks - logical_1_ticks;
+			u32 delta_0 = (logical_0_ticks > timing_ticks) ? logical_0_ticks - timing_ticks
+															: timing_ticks - logical_0_ticks;
 			u32 delta_diff = delta_1 > delta_0 ? delta_1 - delta_0
 												: delta_0 - delta_1;
 			int bit = delta_1 < delta_0;
@@ -176,7 +156,6 @@ benchmark_t cycle;
 
 int main() {
 	SystemInit();
-	systick_init();			//! REQUIRED for millis()
 	Delay_Ms(100);
 	funGpioInitAll();
 
