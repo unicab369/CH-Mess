@@ -22,7 +22,7 @@
       "output": {
         "action": "filter",
         "field": "category_name",
-        "order": "contain"
+        "operator": "contains"
       }
     },
     {
@@ -30,7 +30,7 @@
       "output": {
         "action": "filter",
         "field": "category_name",
-        "order": "start_with"
+        "operator": "starts_with"
       }
     },
     {
@@ -38,7 +38,7 @@
       "output": {
         "action": "filter",
         "field": "category_name",
-        "order": "in"
+        "operator": "in"
       }
     },
     {
@@ -46,7 +46,7 @@
       "output": {
         "action": "filter",
         "field": "category_name",
-        "order": "not_in"
+        "operator": "not_in"
       }
     }
   ],
@@ -74,7 +74,7 @@
       "output": {
         "action": "filter",
         "field": "name",
-        "order": "contain"
+        "operator": "contains"
       }
     },
     {
@@ -82,7 +82,7 @@
       "output": {
         "action": "filter",
         "field": "name",
-        "order": "start_with"
+        "operator": "starts_with"
       }
     },
     {
@@ -90,7 +90,7 @@
       "output": {
         "action": "filter",
         "field": "name",
-        "order": "in"
+        "operator": "in"
       }
     },
     {
@@ -98,7 +98,7 @@
       "output": {
         "action": "filter",
         "field": "name",
-        "order": "not_in"
+        "operator": "not_in"
       }
     }
   ],
@@ -126,7 +126,7 @@
       "output": {
         "action": "filter",
         "field": "price",
-        "order": "match"
+        "operator": "match"
       }
     },
     {
@@ -134,7 +134,7 @@
       "output": {
         "action": "filter",
         "field": "price",
-        "order": "between"
+        "operator": "between"
       }
     },
     {
@@ -142,7 +142,7 @@
       "output": {
         "action": "filter",
         "field": "price",
-        "order": "greater_than"
+        "operator": ">"
       }
     },
     {
@@ -150,7 +150,7 @@
       "output": {
         "action": "filter",
         "field": "price",
-        "order": "less_than"
+        "operator": "<"
       }
     },
     {
@@ -158,7 +158,7 @@
       "output": {
         "action": "filter",
         "field": "price",
-        "order": "greater_than_or_equal"
+        "operator": ">="
       }
     },
     {
@@ -166,7 +166,7 @@
       "output": {
         "action": "filter",
         "field": "price",
-        "order": "less_than_or_equal"
+        "operator": "<="
       }
     },
     {
@@ -174,7 +174,7 @@
       "output": {
         "action": "filter",
         "field": "price",
-        "order": "equals"
+        "operator": "=="
       }
     },
     {
@@ -182,7 +182,7 @@
       "output": {
         "action": "filter",
         "field": "price",
-        "order": "not_equal"
+        "operator": "!="
       }
     },
     {
@@ -190,7 +190,7 @@
       "output": {
         "action": "filter",
         "field": "price",
-        "order": "not_between"
+        "operator": "not_between"
       }
     },
     {
@@ -198,7 +198,7 @@
       "output": {
         "action": "filter",
         "field": "price",
-        "order": "in"
+        "operator": "in"
       }
     },
     {
@@ -206,7 +206,7 @@
       "output": {
         "action": "filter",
         "field": "price",
-        "order": "not_in"
+        "operator": "not_in"
       }
     },
     {
@@ -214,7 +214,7 @@
       "output": {
         "action": "filter",
         "field": "price",
-        "order": "min"
+        "operator": "min"
       }
     },
     {
@@ -222,7 +222,7 @@
       "output": {
         "action": "filter",
         "field": "price",
-        "order": "max"
+        "operator": "max"
       }
     }
   ],
@@ -250,7 +250,7 @@
       "output": {
         "action": "filter",
         "field": "cost",
-        "order": "match"
+        "operator": "match"
       }
     },
     {
@@ -258,7 +258,7 @@
       "output": {
         "action": "filter",
         "field": "cost",
-        "order": "between"
+        "operator": "between"
       }
     },
     {
@@ -266,7 +266,7 @@
       "output": {
         "action": "filter",
         "field": "cost",
-        "order": "greater_than"
+        "operator": ">"
       }
     },
     {
@@ -274,7 +274,7 @@
       "output": {
         "action": "filter",
         "field": "cost",
-        "order": "less_than"
+        "operator": "<"
       }
     },
     {
@@ -282,7 +282,7 @@
       "output": {
         "action": "filter",
         "field": "cost",
-        "order": "greater_than_or_equal"
+        "operator": ">="
       }
     },
     {
@@ -290,7 +290,7 @@
       "output": {
         "action": "filter",
         "field": "cost",
-        "order": "less_than_or_equal"
+        "operator": "<="
       }
     },
     {
@@ -298,7 +298,7 @@
       "output": {
         "action": "filter",
         "field": "cost",
-        "order": "equals"
+        "operator": "=="
       }
     },
     {
@@ -306,7 +306,7 @@
       "output": {
         "action": "filter",
         "field": "cost",
-        "order": "not_equal"
+        "operator": "!="
       }
     },
     {
@@ -314,7 +314,7 @@
       "output": {
         "action": "filter",
         "field": "cost",
-        "order": "not_between"
+        "operator": "not_between"
       }
     },
     {
@@ -322,7 +322,7 @@
       "output": {
         "action": "filter",
         "field": "cost",
-        "order": "in"
+        "operator": "in"
       }
     },
     {
@@ -330,7 +330,7 @@
       "output": {
         "action": "filter",
         "field": "cost",
-        "order": "not_in"
+        "operator": "not_in"
       }
     },
     {
@@ -338,7 +338,7 @@
       "output": {
         "action": "filter",
         "field": "cost",
-        "order": "min"
+        "operator": "min"
       }
     },
     {
@@ -346,7 +346,7 @@
       "output": {
         "action": "filter",
         "field": "cost",
-        "order": "max"
+        "operator": "max"
       }
     }
   ],
@@ -374,7 +374,7 @@
       "output": {
         "action": "filter",
         "field": "date",
-        "order": "before"
+        "operator": "<"
       }
     },
     {
@@ -382,7 +382,7 @@
       "output": {
         "action": "filter",
         "field": "date",
-        "order": "after"
+        "operator": ">"
       }
     },
     {
@@ -390,7 +390,7 @@
       "output": {
         "action": "filter",
         "field": "date",
-        "order": "on"
+        "operator": "=="
       }
     },
     {
@@ -398,7 +398,7 @@
       "output": {
         "action": "filter",
         "field": "date",
-        "order": "not_on"
+        "operator": "!="
       }
     },
     {
@@ -406,7 +406,7 @@
       "output": {
         "action": "filter",
         "field": "date",
-        "order": "between"
+        "operator": "between"
       }
     },
     {
@@ -414,7 +414,7 @@
       "output": {
         "action": "filter",
         "field": "date",
-        "order": "not_between"
+        "operator": "not_between"
       }
     },
     {
@@ -422,7 +422,7 @@
       "output": {
         "action": "filter",
         "field": "date",
-        "order": "today"
+        "operator": "today"
       }
     },
     {
@@ -430,7 +430,7 @@
       "output": {
         "action": "filter",
         "field": "date",
-        "order": "yesterday"
+        "operator": "yesterday"
       }
     },
     {
@@ -438,7 +438,7 @@
       "output": {
         "action": "filter",
         "field": "date",
-        "order": "this_week"
+        "operator": "this_week"
       }
     },
     {
@@ -446,7 +446,7 @@
       "output": {
         "action": "filter",
         "field": "date",
-        "order": "last_week"
+        "operator": "last_week"
       }
     },
     {
@@ -454,7 +454,7 @@
       "output": {
         "action": "filter",
         "field": "date",
-        "order": "this_month"
+        "operator": "this_month"
       }
     },
     {
@@ -462,7 +462,7 @@
       "output": {
         "action": "filter",
         "field": "date",
-        "order": "last_month"
+        "operator": "last_month"
       }
     },
     {
@@ -470,7 +470,7 @@
       "output": {
         "action": "filter",
         "field": "date",
-        "order": "this_year"
+        "operator": "this_year"
       }
     },
     {
@@ -478,7 +478,7 @@
       "output": {
         "action": "filter",
         "field": "date",
-        "order": "last_year"
+        "operator": "last_year"
       }
     },
     {
@@ -486,7 +486,7 @@
       "output": {
         "action": "filter",
         "field": "date",
-        "order": "last_n_days"
+        "operator": "last_n_days"
       }
     },
     {
@@ -494,7 +494,7 @@
       "output": {
         "action": "filter",
         "field": "date",
-        "order": "next_n_days"
+        "operator": "next_n_days"
       }
     },
     {
@@ -502,7 +502,7 @@
       "output": {
         "action": "filter",
         "field": "date",
-        "order": "is_empty"
+        "operator": "==null"
       }
     },
     {
@@ -510,7 +510,7 @@
       "output": {
         "action": "filter",
         "field": "date",
-        "order": "is_not_empty"
+        "operator": "!=null"
       }
     },
     {
@@ -518,7 +518,7 @@
       "output": {
         "action": "filter",
         "field": "date",
-        "order": "same_period_last_year"
+        "operator": "same_period_last_year"
       }
     },
     {
@@ -526,7 +526,7 @@
       "output": {
         "action": "filter",
         "field": "date",
-        "order": "previous_period"
+        "operator": "previous_period"
       }
     },
     {
@@ -534,7 +534,7 @@
       "output": {
         "action": "filter",
         "field": "date",
-        "order": "on_or_before"
+        "operator": "<="
       }
     },
     {
@@ -542,7 +542,7 @@
       "output": {
         "action": "filter",
         "field": "date",
-        "order": "on_or_after"
+        "operator": ">="
       }
     },
     {
@@ -550,7 +550,7 @@
       "output": {
         "action": "filter",
         "field": "date",
-        "order": "last_n_weeks"
+        "operator": "last_n_weeks"
       }
     },
     {
@@ -558,7 +558,7 @@
       "output": {
         "action": "filter",
         "field": "date",
-        "order": "last_n_months"
+        "operator": "last_n_months"
       }
     },
     {
@@ -566,7 +566,7 @@
       "output": {
         "action": "filter",
         "field": "date",
-        "order": "last_n_years"
+        "operator": "last_n_years"
       }
     },
     {
@@ -574,7 +574,7 @@
       "output": {
         "action": "filter",
         "field": "date",
-        "order": "this_quarter"
+        "operator": "this_quarter"
       }
     },
     {
@@ -582,7 +582,7 @@
       "output": {
         "action": "filter",
         "field": "date",
-        "order": "last_quarter"
+        "operator": "last_quarter"
       }
     },
     {
@@ -590,7 +590,7 @@
       "output": {
         "action": "filter",
         "field": "date",
-        "order": "year_to_date"
+        "operator": "year_to_date"
       }
     },
     {
@@ -598,7 +598,7 @@
       "output": {
         "action": "filter",
         "field": "date",
-        "order": "quarter_to_date"
+        "operator": "quarter_to_date"
       }
     },
     {
@@ -606,7 +606,7 @@
       "output": {
         "action": "filter",
         "field": "date",
-        "order": "weekday"
+        "operator": "weekday"
       }
     },
     {
@@ -614,7 +614,7 @@
       "output": {
         "action": "filter",
         "field": "date",
-        "order": "weekend"
+        "operator": "weekend"
       }
     },
     {
@@ -622,7 +622,7 @@
       "output": {
         "action": "filter",
         "field": "date",
-        "order": "day_of_week"
+        "operator": "day_of_week"
       }
     },
     {
@@ -630,7 +630,7 @@
       "output": {
         "action": "filter",
         "field": "date",
-        "order": "previous_week"
+        "operator": "previous_week"
       }
     },
     {
@@ -638,7 +638,7 @@
       "output": {
         "action": "filter",
         "field": "date",
-        "order": "previous_month"
+        "operator": "previous_month"
       }
     },
     {
@@ -646,7 +646,7 @@
       "output": {
         "action": "filter",
         "field": "date",
-        "order": "same_weekday_last_year"
+        "operator": "same_weekday_last_year"
       }
     },
     {
@@ -654,7 +654,7 @@
       "output": {
         "action": "filter",
         "field": "date",
-        "order": "fiscal_year"
+        "operator": "fiscal_year"
       }
     },
     {
@@ -662,7 +662,7 @@
       "output": {
         "action": "filter",
         "field": "date",
-        "order": "fiscal_year_to_date"
+        "operator": "fiscal_year_to_date"
       }
     },
     {
@@ -670,7 +670,7 @@
       "output": {
         "action": "filter",
         "field": "date",
-        "order": "fiscal_quarter"
+        "operator": "fiscal_quarter"
       }
     }
   ],
@@ -698,7 +698,7 @@
       "output": {
         "action": "filter",
         "field": "time",
-        "order": "between"
+        "operator": "between"
       }
     },
     {
@@ -706,7 +706,7 @@
       "output": {
         "action": "filter",
         "field": "time",
-        "order": "less_than"
+        "operator": "<"
       }
     },
     {
@@ -714,7 +714,7 @@
       "output": {
         "action": "filter",
         "field": "time",
-        "order": "greater_than"
+        "operator": ">"
       }
     },
     {
@@ -722,7 +722,7 @@
       "output": {
         "action": "filter",
         "field": "time",
-        "order": "equals"
+        "operator": "=="
       }
     },
     {
@@ -730,7 +730,7 @@
       "output": {
         "action": "filter",
         "field": "time",
-        "order": "not_equal"
+        "operator": "!="
       }
     },
     {
@@ -738,7 +738,7 @@
       "output": {
         "action": "filter",
         "field": "time",
-        "order": "less_than_or_equal"
+        "operator": "<="
       }
     },
     {
@@ -746,7 +746,7 @@
       "output": {
         "action": "filter",
         "field": "time",
-        "order": "greater_than_or_equal"
+        "operator": ">="
       }
     },
     {
@@ -754,7 +754,7 @@
       "output": {
         "action": "filter",
         "field": "time",
-        "order": "not_between"
+        "operator": "not_between"
       }
     },
     {
@@ -762,7 +762,7 @@
       "output": {
         "action": "filter",
         "field": "time",
-        "order": "in"
+        "operator": "in"
       }
     },
     {
@@ -770,7 +770,7 @@
       "output": {
         "action": "filter",
         "field": "time",
-        "order": "not_in"
+        "operator": "not_in"
       }
     },
     {
@@ -778,7 +778,7 @@
       "output": {
         "action": "filter",
         "field": "time",
-        "order": "is_empty"
+        "operator": "==null"
       }
     },
     {
@@ -786,7 +786,7 @@
       "output": {
         "action": "filter",
         "field": "time",
-        "order": "is_not_empty"
+        "operator": "!=null"
       }
     },
     {
@@ -794,7 +794,7 @@
       "output": {
         "action": "filter",
         "field": "time",
-        "order": "morning"
+        "operator": "morning"
       }
     },
     {
@@ -802,7 +802,7 @@
       "output": {
         "action": "filter",
         "field": "time",
-        "order": "afternoon"
+        "operator": "afternoon"
       }
     },
     {
@@ -810,7 +810,7 @@
       "output": {
         "action": "filter",
         "field": "time",
-        "order": "evening"
+        "operator": "evening"
       }
     },
     {
@@ -818,7 +818,7 @@
       "output": {
         "action": "filter",
         "field": "time",
-        "order": "overnight"
+        "operator": "overnight"
       }
     },
     {
@@ -826,7 +826,7 @@
       "output": {
         "action": "filter",
         "field": "time",
-        "order": "hour"
+        "operator": "hour"
       }
     },
     {
@@ -834,7 +834,7 @@
       "output": {
         "action": "filter",
         "field": "time",
-        "order": "minute"
+        "operator": "minute"
       }
     },
     {
@@ -842,7 +842,7 @@
       "output": {
         "action": "filter",
         "field": "time",
-        "order": "time_hour"
+        "operator": "time_hour"
       }
     },
     {
@@ -850,7 +850,7 @@
       "output": {
         "action": "filter",
         "field": "time",
-        "order": "time_minute"
+        "operator": "time_minute"
       }
     }
   ]
