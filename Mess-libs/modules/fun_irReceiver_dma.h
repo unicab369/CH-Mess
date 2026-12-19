@@ -10,7 +10,7 @@
 #define IR_NEC_BUFFER_WORDS 48
 
 // 10 ms timeout
-#define IR_DECODE_TIMEOUT_TICKS (10000u * SYSTICK_ONE_MICROSECOND)
+#define IR_DECODE_TIMEOUT_TICKS (10000u * (FUNCONF_SYSTEM_CORE_CLOCK / 1000000u))
 
 // NEC timing is specified in microseconds; the thresholds below convert to TIM1 capture ticks.
 // NEC signal timing (mark = carrier on, space = carrier off):

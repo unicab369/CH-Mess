@@ -5,12 +5,15 @@
 #include "ch32fun.h"
 #include <stdio.h>
 #include <string.h>
-#include "../../../../Mess-libs/modules/systick_irq.h"
 #include "../../../../Mess-libs/modules/fun_utilities.h"
-#include "../../../../Mess-libs/modules/fun_irReceiver_dma.h"
+
+// System tick source for DMA timeout and benchmark reporting.
+#define GET_TICKS() funSysTick32()
 
 // Comment this out to disable SSD1306 output.
 #define IR_RECEIVER_USE_SSD1306
+
+#include "../../../../Mess-libs/modules/fun_irReceiver_dma.h"
 
 #ifdef IR_RECEIVER_USE_SSD1306
 	#include "../../../../Mess-libs/i2c/lib_i2c.h"
@@ -74,7 +77,6 @@ void ir_receiver_flush(void) {
 
 int main() {
 	SystemInit();
-	systick_init();			//! REQUIRED for millis()
 	Delay_Ms(100);
 	funGpioInitAll();
 
@@ -98,11 +100,12 @@ int main() {
 	ir_dma_init();
 	benchmark_t loop_benchmark;
 	util_benchmark_clear(&loop_benchmark);
-	u32 report_ms = millis();
+	u32 report_ticks = GET_TICKS();
+	const u32 report_interval_ticks = FUNCONF_SYSTEM_CORE_CLOCK;
 
 	while(1) {
 		util_benchmark_begin(&loop_benchmark);
-		u32 moment = funSysTick32();
+		u32 moment = GET_TICKS();
 		// TIM1 captures IR edge timestamps; DMA copies them into a circular buffer.
 		// This loop reads new timestamps, measures their intervals, and decodes NEC bits.
 		// Must perform modulus here, in case DMA_IN->CNTR == 0.
@@ -166,9 +169,10 @@ int main() {
 			ir_state = IR_RX_WAITING;
 		}
 
-		if (millis() - report_ms >= 1000u) {
+		u32 now_ticks = GET_TICKS();
+		if (now_ticks - report_ticks >= report_interval_ticks) {
 			util_benchmark_flush(&loop_benchmark, "IR DMA loop");
-			report_ms = millis();
+			report_ticks = now_ticks;
 		}
 	}
 }
