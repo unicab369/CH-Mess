@@ -2,7 +2,16 @@
 // It is not intended as a normal application IR receive function.
 
 #include "../../../../Mess-libs/modules/systick_irq.h"
-#include "../../../../Mess-libs/modules/fun_irReceiver.h"
+#include "../../../../Mess-libs/modules/fun_irReceiver_gpio.h"
+
+// Hardware interface required by fun_irReceiver_gpio.h.
+u8 FUN_DIGITAL_READ(u8 pin) {
+	return funDigitalRead(pin);
+}
+
+u32 GET_TICKS(void) {
+	return funSysTick32();
+}
 #include "../../../../Mess-libs/modules/fun_utilities.h"
 
 // Comment this out to disable SSD1306 output.
@@ -194,7 +203,7 @@ int main() {
 		.start_signal_threshold_ticks = IR_NEC_START_SIGNAL_THRESHOLD_TICKS
 	};
 
-	fun_irReceiver_init(&receiver);
+	fun_irReceiver_gpio_init(&receiver);
 	util_benchmark_clear(&cycle);
 	receiver.last_edge_ticks = funSysTick32();
 	receiver.last_activity_ticks = receiver.last_edge_ticks;

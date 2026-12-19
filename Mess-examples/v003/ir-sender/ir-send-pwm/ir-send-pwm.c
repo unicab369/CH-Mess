@@ -6,7 +6,7 @@
 #define IR_SENDER_PIN PD0
 
 // Uncomment to use custom logical spaces instead of NEC timings.
-// #define USE_NEC_PROTOCOL
+#define USE_NEC_PROTOCOL
 
 #ifdef USE_NEC_PROTOCOL
 	static const ir_config_t ir_config = {

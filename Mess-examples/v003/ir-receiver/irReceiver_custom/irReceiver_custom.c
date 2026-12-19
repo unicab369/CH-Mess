@@ -1,7 +1,16 @@
 #include "../../../../Mess-libs/modules/systick_irq.h"
-#include "../../../../Mess-libs/modules/fun_irReceiver.h"
+#include "../../../../Mess-libs/modules/fun_irReceiver_gpio.h"
 
 #define IR_RECEIVER_PIN PD2
+
+// Hardware interface required by fun_irReceiver_gpio.h.
+u8 FUN_DIGITAL_READ(u8 pin) {
+	return funDigitalRead(pin);
+}
+
+u32 GET_TICKS(void) {
+	return funSysTick32();
+}
 
 // how many lines of log to show when printing long data
 #define IR_RECEIVER_LINE_LOG 255
@@ -51,7 +60,7 @@ int main() {
 		// .start_signal_threshold_ticks = 1000u * FUNCONF_SYSTEM_CORE_CLOCK / 1000000u,
 	};
 
-	fun_irReceiver_init(&receiver);
+	fun_irReceiver_gpio_init(&receiver);
 
 	benchmark_t receiver_benchmark;
 	util_benchmark_clear(&receiver_benchmark);
@@ -59,7 +68,7 @@ int main() {
 
 	while(1) {
 		util_benchmark_begin(&receiver_benchmark);
-		fun_irReceiver_task(&receiver);
+		fun_irReceiver_gpio_task(&receiver);
 		util_benchmark_update(&receiver_benchmark);
 
 		if (millis() - report_ms < 1000u) continue;

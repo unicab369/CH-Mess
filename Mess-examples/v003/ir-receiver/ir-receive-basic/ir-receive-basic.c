@@ -1,6 +1,6 @@
-// Debug-focused NEC receiver. Unlike fun_irReceiver_task(), this example stores
+// Debug-focused NEC receiver. Unlike fun_irReceiver_gpio_task(), this example stores
 // raw pulse timings and prints them before decoding, using more RAM and CPU time.
-// Use fun_irReceiver_task() for normal applications that only need received bytes.
+// Use fun_irReceiver_gpio_task() for normal applications that only need received bytes.
 
 #include "ch32fun.h"
 #include <stdio.h>

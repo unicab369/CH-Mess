@@ -1,6 +1,6 @@
-// Debug-focused NEC DMA receiver. Unlike fun_irReceiver_task(), this example
+// Debug-focused NEC DMA receiver. Unlike fun_irReceiver_gpio_task(), this example
 // stores timer timestamps and prints decoded words, using more RAM for capture.
-// Use fun_irReceiver_task() for normal applications that only need received bytes.
+// Use fun_irReceiver_gpio_task() for normal applications that only need received bytes.
 
 #include "ch32fun.h"
 #include <stdio.h>
