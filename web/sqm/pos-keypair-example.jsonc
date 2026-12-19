@@ -1,0 +1,857 @@
+{
+  // Sort records by category name in ascending or descending alphabetical order.
+  "category_name": [
+    {
+      "input": "Sort category name ascending",
+      "output": {
+        "action": "sort",
+        "field": "category_name",
+        "order": "ascending"
+      }
+    },
+    {
+      "input": "Sort category name descending",
+      "output": {
+        "action": "sort",
+        "field": "category_name",
+        "order": "descending"
+      }
+    },
+    {
+      "input": "Find category names containing {value}",
+      "output": {
+        "action": "filter",
+        "field": "category_name",
+        "order": "contain"
+      }
+    },
+    {
+      "input": "Find category names starting with {value}",
+      "output": {
+        "action": "filter",
+        "field": "category_name",
+        "order": "start_with"
+      }
+    },
+    {
+      "input": "Find category names matching any of {values}",
+      "output": {
+        "action": "filter",
+        "field": "category_name",
+        "order": "in"
+      }
+    },
+    {
+      "input": "Find category names not in {values}",
+      "output": {
+        "action": "filter",
+        "field": "category_name",
+        "order": "not_in"
+      }
+    }
+  ],
+
+  // Sort records by name in ascending or descending alphabetical order.
+  "name": [
+    {
+      "input": "Sort name ascending",
+      "output": {
+        "action": "sort",
+        "field": "name",
+        "order": "ascending"
+      }
+    },
+    {
+      "input": "Sort name descending",
+      "output": {
+        "action": "sort",
+        "field": "name",
+        "order": "descending"
+      }
+    },
+    {
+      "input": "Find names containing {value}",
+      "output": {
+        "action": "filter",
+        "field": "name",
+        "order": "contain"
+      }
+    },
+    {
+      "input": "Find names starting with {value}",
+      "output": {
+        "action": "filter",
+        "field": "name",
+        "order": "start_with"
+      }
+    },
+    {
+      "input": "Find names matching any of {values}",
+      "output": {
+        "action": "filter",
+        "field": "name",
+        "order": "in"
+      }
+    },
+    {
+      "input": "Find names not in {values}",
+      "output": {
+        "action": "filter",
+        "field": "name",
+        "order": "not_in"
+      }
+    }
+  ],
+
+  // Sort prices from lowest to highest or highest to lowest.
+  "price": [
+    {
+      "input": "Sort price ascending",
+      "output": {
+        "action": "sort",
+        "field": "price",
+        "order": "ascending"
+      }
+    },
+    {
+      "input": "Sort price descending",
+      "output": {
+        "action": "sort",
+        "field": "price",
+        "order": "descending"
+      }
+    },
+    {
+      "input": "Find price matching {value}",
+      "output": {
+        "action": "filter",
+        "field": "price",
+        "order": "match"
+      }
+    },
+    {
+      "input": "Find prices between {min} and {max}",
+      "output": {
+        "action": "filter",
+        "field": "price",
+        "order": "between"
+      }
+    },
+    {
+      "input": "Find prices greater than {value}",
+      "output": {
+        "action": "filter",
+        "field": "price",
+        "order": "greater_than"
+      }
+    },
+    {
+      "input": "Find prices less than {value}",
+      "output": {
+        "action": "filter",
+        "field": "price",
+        "order": "less_than"
+      }
+    },
+    {
+      "input": "Find prices greater than or equal to {value}",
+      "output": {
+        "action": "filter",
+        "field": "price",
+        "order": "greater_than_or_equal"
+      }
+    },
+    {
+      "input": "Find prices less than or equal to {value}",
+      "output": {
+        "action": "filter",
+        "field": "price",
+        "order": "less_than_or_equal"
+      }
+    },
+    {
+      "input": "Find prices equal to {value}",
+      "output": {
+        "action": "filter",
+        "field": "price",
+        "order": "equals"
+      }
+    },
+    {
+      "input": "Find prices not equal to {value}",
+      "output": {
+        "action": "filter",
+        "field": "price",
+        "order": "not_equal"
+      }
+    },
+    {
+      "input": "Find prices not between {min} and {max}",
+      "output": {
+        "action": "filter",
+        "field": "price",
+        "order": "not_between"
+      }
+    },
+    {
+      "input": "Find prices in {values}",
+      "output": {
+        "action": "filter",
+        "field": "price",
+        "order": "in"
+      }
+    },
+    {
+      "input": "Find prices not in {values}",
+      "output": {
+        "action": "filter",
+        "field": "price",
+        "order": "not_in"
+      }
+    },
+    {
+      "input": "Find the minimum price",
+      "output": {
+        "action": "filter",
+        "field": "price",
+        "order": "min"
+      }
+    },
+    {
+      "input": "Find the maximum price",
+      "output": {
+        "action": "filter",
+        "field": "price",
+        "order": "max"
+      }
+    }
+  ],
+
+  // Sort costs from lowest to highest or highest to lowest.
+  "cost": [
+    {
+      "input": "Sort cost ascending",
+      "output": {
+        "action": "sort",
+        "field": "cost",
+        "order": "ascending"
+      }
+    },
+    {
+      "input": "Sort cost descending",
+      "output": {
+        "action": "sort",
+        "field": "cost",
+        "order": "descending"
+      }
+    },
+    {
+      "input": "Find cost matching {value}",
+      "output": {
+        "action": "filter",
+        "field": "cost",
+        "order": "match"
+      }
+    },
+    {
+      "input": "Find costs between {min} and {max}",
+      "output": {
+        "action": "filter",
+        "field": "cost",
+        "order": "between"
+      }
+    },
+    {
+      "input": "Find costs greater than {value}",
+      "output": {
+        "action": "filter",
+        "field": "cost",
+        "order": "greater_than"
+      }
+    },
+    {
+      "input": "Find costs less than {value}",
+      "output": {
+        "action": "filter",
+        "field": "cost",
+        "order": "less_than"
+      }
+    },
+    {
+      "input": "Find costs greater than or equal to {value}",
+      "output": {
+        "action": "filter",
+        "field": "cost",
+        "order": "greater_than_or_equal"
+      }
+    },
+    {
+      "input": "Find costs less than or equal to {value}",
+      "output": {
+        "action": "filter",
+        "field": "cost",
+        "order": "less_than_or_equal"
+      }
+    },
+    {
+      "input": "Find costs equal to {value}",
+      "output": {
+        "action": "filter",
+        "field": "cost",
+        "order": "equals"
+      }
+    },
+    {
+      "input": "Find costs not equal to {value}",
+      "output": {
+        "action": "filter",
+        "field": "cost",
+        "order": "not_equal"
+      }
+    },
+    {
+      "input": "Find costs not between {min} and {max}",
+      "output": {
+        "action": "filter",
+        "field": "cost",
+        "order": "not_between"
+      }
+    },
+    {
+      "input": "Find costs in {values}",
+      "output": {
+        "action": "filter",
+        "field": "cost",
+        "order": "in"
+      }
+    },
+    {
+      "input": "Find costs not in {values}",
+      "output": {
+        "action": "filter",
+        "field": "cost",
+        "order": "not_in"
+      }
+    },
+    {
+      "input": "Find the minimum cost",
+      "output": {
+        "action": "filter",
+        "field": "cost",
+        "order": "min"
+      }
+    },
+    {
+      "input": "Find the maximum cost",
+      "output": {
+        "action": "filter",
+        "field": "cost",
+        "order": "max"
+      }
+    }
+  ],
+
+  // Sort dates chronologically or in reverse chronological order.
+  "date": [
+    {
+      "input": "Sort date ascending",
+      "output": {
+        "action": "sort",
+        "field": "date",
+        "order": "ascending"
+      }
+    },
+    {
+      "input": "Sort date descending",
+      "output": {
+        "action": "sort",
+        "field": "date",
+        "order": "descending"
+      }
+    },
+    {
+      "input": "Find dates before {date}",
+      "output": {
+        "action": "filter",
+        "field": "date",
+        "order": "before"
+      }
+    },
+    {
+      "input": "Find dates after {date}",
+      "output": {
+        "action": "filter",
+        "field": "date",
+        "order": "after"
+      }
+    },
+    {
+      "input": "Find records on {date}",
+      "output": {
+        "action": "filter",
+        "field": "date",
+        "order": "on"
+      }
+    },
+    {
+      "input": "Find records not on {date}",
+      "output": {
+        "action": "filter",
+        "field": "date",
+        "order": "not_on"
+      }
+    },
+    {
+      "input": "Find dates between {start_date} and {end_date}",
+      "output": {
+        "action": "filter",
+        "field": "date",
+        "order": "between"
+      }
+    },
+    {
+      "input": "Find dates not between {start_date} and {end_date}",
+      "output": {
+        "action": "filter",
+        "field": "date",
+        "order": "not_between"
+      }
+    },
+    {
+      "input": "Find records from today",
+      "output": {
+        "action": "filter",
+        "field": "date",
+        "order": "today"
+      }
+    },
+    {
+      "input": "Find records from yesterday",
+      "output": {
+        "action": "filter",
+        "field": "date",
+        "order": "yesterday"
+      }
+    },
+    {
+      "input": "Find records from this week",
+      "output": {
+        "action": "filter",
+        "field": "date",
+        "order": "this_week"
+      }
+    },
+    {
+      "input": "Find records from last week",
+      "output": {
+        "action": "filter",
+        "field": "date",
+        "order": "last_week"
+      }
+    },
+    {
+      "input": "Find records from this month",
+      "output": {
+        "action": "filter",
+        "field": "date",
+        "order": "this_month"
+      }
+    },
+    {
+      "input": "Find records from last month",
+      "output": {
+        "action": "filter",
+        "field": "date",
+        "order": "last_month"
+      }
+    },
+    {
+      "input": "Find records from this year",
+      "output": {
+        "action": "filter",
+        "field": "date",
+        "order": "this_year"
+      }
+    },
+    {
+      "input": "Find records from last year",
+      "output": {
+        "action": "filter",
+        "field": "date",
+        "order": "last_year"
+      }
+    },
+    {
+      "input": "Find records from the last {n} days",
+      "output": {
+        "action": "filter",
+        "field": "date",
+        "order": "last_n_days"
+      }
+    },
+    {
+      "input": "Find records from the next {n} days",
+      "output": {
+        "action": "filter",
+        "field": "date",
+        "order": "next_n_days"
+      }
+    },
+    {
+      "input": "Find records with no date",
+      "output": {
+        "action": "filter",
+        "field": "date",
+        "order": "is_empty"
+      }
+    },
+    {
+      "input": "Find records that have a date",
+      "output": {
+        "action": "filter",
+        "field": "date",
+        "order": "is_not_empty"
+      }
+    },
+    {
+      "input": "Find records from the same period last year",
+      "output": {
+        "action": "filter",
+        "field": "date",
+        "order": "same_period_last_year"
+      }
+    },
+    {
+      "input": "Find records from the previous period",
+      "output": {
+        "action": "filter",
+        "field": "date",
+        "order": "previous_period"
+      }
+    },
+    {
+      "input": "Find dates on or before {date}",
+      "output": {
+        "action": "filter",
+        "field": "date",
+        "order": "on_or_before"
+      }
+    },
+    {
+      "input": "Find dates on or after {date}",
+      "output": {
+        "action": "filter",
+        "field": "date",
+        "order": "on_or_after"
+      }
+    },
+    {
+      "input": "Find records from the last {n} weeks",
+      "output": {
+        "action": "filter",
+        "field": "date",
+        "order": "last_n_weeks"
+      }
+    },
+    {
+      "input": "Find records from the last {n} months",
+      "output": {
+        "action": "filter",
+        "field": "date",
+        "order": "last_n_months"
+      }
+    },
+    {
+      "input": "Find records from the last {n} years",
+      "output": {
+        "action": "filter",
+        "field": "date",
+        "order": "last_n_years"
+      }
+    },
+    {
+      "input": "Find records from this quarter",
+      "output": {
+        "action": "filter",
+        "field": "date",
+        "order": "this_quarter"
+      }
+    },
+    {
+      "input": "Find records from last quarter",
+      "output": {
+        "action": "filter",
+        "field": "date",
+        "order": "last_quarter"
+      }
+    },
+    {
+      "input": "Find records year to date",
+      "output": {
+        "action": "filter",
+        "field": "date",
+        "order": "year_to_date"
+      }
+    },
+    {
+      "input": "Find records quarter to date",
+      "output": {
+        "action": "filter",
+        "field": "date",
+        "order": "quarter_to_date"
+      }
+    },
+    {
+      "input": "Find records from weekdays",
+      "output": {
+        "action": "filter",
+        "field": "date",
+        "order": "weekday"
+      }
+    },
+    {
+      "input": "Find records from weekends",
+      "output": {
+        "action": "filter",
+        "field": "date",
+        "order": "weekend"
+      }
+    },
+    {
+      "input": "Find records from {day_of_week}",
+      "output": {
+        "action": "filter",
+        "field": "date",
+        "order": "day_of_week"
+      }
+    },
+    {
+      "input": "Find records from the previous week",
+      "output": {
+        "action": "filter",
+        "field": "date",
+        "order": "previous_week"
+      }
+    },
+    {
+      "input": "Find records from the previous month",
+      "output": {
+        "action": "filter",
+        "field": "date",
+        "order": "previous_month"
+      }
+    },
+    {
+      "input": "Find records from the same weekday last year",
+      "output": {
+        "action": "filter",
+        "field": "date",
+        "order": "same_weekday_last_year"
+      }
+    },
+    {
+      "input": "Find records from fiscal year {year}",
+      "output": {
+        "action": "filter",
+        "field": "date",
+        "order": "fiscal_year"
+      }
+    },
+    {
+      "input": "Find records from fiscal year to date",
+      "output": {
+        "action": "filter",
+        "field": "date",
+        "order": "fiscal_year_to_date"
+      }
+    },
+    {
+      "input": "Find records from fiscal quarter {quarter}",
+      "output": {
+        "action": "filter",
+        "field": "date",
+        "order": "fiscal_quarter"
+      }
+    }
+  ],
+
+  // Filter records by time of day or sort them chronologically by time.
+  "time": [
+    {
+      "input": "Sort time ascending",
+      "output": {
+        "action": "sort",
+        "field": "time",
+        "order": "ascending"
+      }
+    },
+    {
+      "input": "Sort time descending",
+      "output": {
+        "action": "sort",
+        "field": "time",
+        "order": "descending"
+      }
+    },
+    {
+      "input": "Find records during {start_time} to {end_time}",
+      "output": {
+        "action": "filter",
+        "field": "time",
+        "order": "between"
+      }
+    },
+    {
+      "input": "Find records before {time}",
+      "output": {
+        "action": "filter",
+        "field": "time",
+        "order": "less_than"
+      }
+    },
+    {
+      "input": "Find records after {time}",
+      "output": {
+        "action": "filter",
+        "field": "time",
+        "order": "greater_than"
+      }
+    },
+    {
+      "input": "Find records at exactly {time}",
+      "output": {
+        "action": "filter",
+        "field": "time",
+        "order": "equals"
+      }
+    },
+    {
+      "input": "Find records not at {time}",
+      "output": {
+        "action": "filter",
+        "field": "time",
+        "order": "not_equal"
+      }
+    },
+    {
+      "input": "Find records at or before {time}",
+      "output": {
+        "action": "filter",
+        "field": "time",
+        "order": "less_than_or_equal"
+      }
+    },
+    {
+      "input": "Find records at or after {time}",
+      "output": {
+        "action": "filter",
+        "field": "time",
+        "order": "greater_than_or_equal"
+      }
+    },
+    {
+      "input": "Find records not between {start_time} and {end_time}",
+      "output": {
+        "action": "filter",
+        "field": "time",
+        "order": "not_between"
+      }
+    },
+    {
+      "input": "Find records at any of {times}",
+      "output": {
+        "action": "filter",
+        "field": "time",
+        "order": "in"
+      }
+    },
+    {
+      "input": "Find records not at any of {times}",
+      "output": {
+        "action": "filter",
+        "field": "time",
+        "order": "not_in"
+      }
+    },
+    {
+      "input": "Find records with no time",
+      "output": {
+        "action": "filter",
+        "field": "time",
+        "order": "is_empty"
+      }
+    },
+    {
+      "input": "Find records that have a time",
+      "output": {
+        "action": "filter",
+        "field": "time",
+        "order": "is_not_empty"
+      }
+    },
+    {
+      "input": "Find records in the morning",
+      "output": {
+        "action": "filter",
+        "field": "time",
+        "order": "morning"
+      }
+    },
+    {
+      "input": "Find records in the afternoon",
+      "output": {
+        "action": "filter",
+        "field": "time",
+        "order": "afternoon"
+      }
+    },
+    {
+      "input": "Find records in the evening",
+      "output": {
+        "action": "filter",
+        "field": "time",
+        "order": "evening"
+      }
+    },
+    {
+      "input": "Find records overnight",
+      "output": {
+        "action": "filter",
+        "field": "time",
+        "order": "overnight"
+      }
+    },
+    {
+      "input": "Find records during hour {hour}",
+      "output": {
+        "action": "filter",
+        "field": "time",
+        "order": "hour"
+      }
+    },
+    {
+      "input": "Find records during minute {minute}",
+      "output": {
+        "action": "filter",
+        "field": "time",
+        "order": "minute"
+      }
+    },
+    {
+      "input": "Find records with time hour {hour}",
+      "output": {
+        "action": "filter",
+        "field": "time",
+        "order": "time_hour"
+      }
+    },
+    {
+      "input": "Find records with time minute {minute}",
+      "output": {
+        "action": "filter",
+        "field": "time",
+        "order": "time_minute"
+      }
+    }
+  ]
+}
