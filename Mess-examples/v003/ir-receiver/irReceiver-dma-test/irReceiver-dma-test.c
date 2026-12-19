@@ -2,18 +2,17 @@
 // stores timer timestamps and prints decoded words, using more RAM for capture.
 // Use fun_irReceiver_gpio_task() for normal applications that only need received bytes.
 
+// System tick source for DMA timeout and benchmark reporting.
+#define GET_TICKS() funSysTick32()
+
 #include "ch32fun.h"
 #include <stdio.h>
 #include <string.h>
 #include "../../../../Mess-libs/modules/fun_utilities.h"
-
-// System tick source for DMA timeout and benchmark reporting.
-#define GET_TICKS() funSysTick32()
+#include "../../../../Mess-libs/modules/fun_irReceiver_dma.h"
 
 // Comment this out to disable SSD1306 output.
 #define IR_RECEIVER_USE_SSD1306
-
-#include "../../../../Mess-libs/modules/fun_irReceiver_dma.h"
 
 #ifdef IR_RECEIVER_USE_SSD1306
 	#include "../../../../Mess-libs/i2c/lib_i2c.h"
