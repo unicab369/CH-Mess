@@ -49,32 +49,39 @@ document.querySelector('#center-hand').addEventListener('click', () => {
   orbit.update();
 });
 
-// Joint order runs from the palm toward each fingertip. Angles are local X rotations.
+// Joint names in plain language:
+// MCP = base knuckle, where the finger joins the palm.
+// PIP = middle knuckle.
+// DIP = knuckle nearest the fingertip.
+// Thumb_CMC = thumb base at the palm; Thumb_MCP = thumb's middle knuckle;
+// Thumb_IP = thumb's fingertip knuckle.
+// Each number is the maximum curl angle in degrees when that finger's slider reaches 100%.
+// Joint order runs from the palm toward the fingertip. Angles use each joint's local X axis.
 const fingers = {
   Thumb: [
-    ['Thumb_CMC', 24],
-    ['Thumb_MCP', 32],
-    ['Thumb_IP', 38],
+    ['Thumb_CMC', -20],
+    ['Thumb_MCP', -50],
+    ['Thumb_IP', -50],
   ],
   Index: [
-    ['Index_MCP', 28],
-    ['Index_PIP', 62],
-    ['Index_DIP', 38],
+    ['Index_MCP', 80],
+    ['Index_PIP', 80],
+    ['Index_DIP', 80],
   ],
   Middle: [
-    ['Middle_MCP', 28],
-    ['Middle_PIP', 62],
-    ['Middle_DIP', 38],
+    ['Middle_MCP', 80],
+    ['Middle_PIP', 80],
+    ['Middle_DIP', 75],
   ],
   Ring: [
-    ['Ring_MCP', 28],
-    ['Ring_PIP', 62],
-    ['Ring_DIP', 38],
+    ['Ring_MCP', 80],
+    ['Ring_PIP', 80],
+    ['Ring_DIP', 75],
   ],
   Pinky: [
-    ['Pinky_MCP', 28],
-    ['Pinky_PIP', 62],
-    ['Pinky_DIP', 38],
+    ['Pinky_MCP', 80],
+    ['Pinky_PIP', 80],
+    ['Pinky_DIP', 75],
   ],
 };
 
