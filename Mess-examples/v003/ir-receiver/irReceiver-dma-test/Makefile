@@ -1,5 +1,5 @@
 TARGET_MCU := CH32V003
-TARGET := ir-receive-dma
+TARGET := irReceiver-dma-test
 
 ADDITIONAL_C_FILES += ../../../../Mess-libs/i2c/lib_i2c.c
 
