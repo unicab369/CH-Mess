@@ -32,7 +32,7 @@ let sortColumn = activeDataset === 'Price' ? 2 : null;
 let sortDirection = 1;
 const defaultVisibleColumns = new Set([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 16]);
 const visibleColumns = new Set(defaultVisibleColumns);
-const columnWidths = [38, 82, 62, 52, 52, 62, 62, 56, 42, 42, 42, 42, 54, 54, 96, 72, 100];
+const columnWidths = [38, 82, 100, 52, 80, 62, 62, 56, 42, 42, 42, 42, 54, 54, 96, 72, 100];
 
 function parseCSV(text) {
   const rows = [];
@@ -146,7 +146,7 @@ function buildColumnPicker() {
 
 function applyColumnVisibility() {
   const widths = activeDataset === 'Price'
-    ? [38, 90, 102, 102, 70, 70, 90, 60]
+    ? [38, 90, 102, 102, 100, 70, 110, 60, 90]
     : columnWidths;
   const visibleWidth = columns.reduce((total, _, index) => total + (visibleColumns.has(index) ? widths[index] : 0), 0);
   table.style.width = `${visibleWidth}px`;
@@ -201,7 +201,7 @@ function render() {
       const row = document.createElement('tr');
       chip.forEach((value, index) => {
         const cell = document.createElement('td');
-        if (activeDataset === 'Price' && columns[index] === 'Link' && value.trim()) {
+        if (activeDataset === 'Price' && ['Link', 'Datasheet'].includes(columns[index]) && value.trim()) {
           try {
             const url = new URL(value.trim());
             if (url.protocol === 'http:' || url.protocol === 'https:') {
@@ -247,7 +247,7 @@ async function loadChips(datasetName = activeDataset) {
   try {
     const isPrice = datasetName === 'Price';
     columns = isPrice
-      ? ['#', 'Part No.', 'Price', 'Price 2', 'Freq', 'SRAM', 'Flash', 'Link']
+      ? ['#', 'Part No.', 'Price', 'Price 2', 'Freq', 'SRAM', 'Flash', 'Link', 'Datasheet']
       : ['#', 'Part No.', 'Freq', 'SRAM', 'Flash', 'VDD MIN', 'VDD MAX', 'GPIO', 'SPI', 'IIC', 'UART', 'RTC', 'IIS', 'CAN', 'USB2.0', 'Features', 'Package'];
     visibleColumns.clear();
     (isPrice ? columns.map((_, index) => index) : defaultVisibleColumns).forEach((index) => visibleColumns.add(index));
