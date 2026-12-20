@@ -272,9 +272,16 @@ function readBlockData() {
   return text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean).map((line) => {
     const segments = line.split(';').map((segment) => segment.trim());
     const headerParts = (segments.shift() || '').split(',').map((item) => item.trim()).filter(Boolean);
-    const columns = segments.filter(Boolean).map((segment) => segment.split(',').map((item) => item.trim()).filter(Boolean));
-    return { name: headerParts[0], headerParts, columns };
-  }).filter((chip) => chip.name && chip.columns.length);
+    const sections = segments.filter(Boolean).map((segment) => {
+      const isRow = segment.startsWith('#r:');
+      const content = isRow ? segment.slice(3).trim() : segment;
+      return {
+        type: isRow ? 'row' : 'column',
+        items: isRow ? (content ? [content] : []) : content.split(',').map((item) => item.trim()).filter(Boolean)
+      };
+    });
+    return { name: headerParts[0], headerParts, sections };
+  }).filter((chip) => chip.name && chip.sections.length);
 }
 
 const blockChips = readBlockData();
@@ -302,22 +309,47 @@ function renderBlockDiagram() {
     });
     block.append(header);
 
-    const columns = document.createElement('div');
-    columns.className = 'chip-system-columns';
-    columns.style.gridTemplateColumns = `repeat(${chip.columns.length}, minmax(180px, max-content))`;
-    chip.columns.forEach((items, index) => {
-      const column = document.createElement('section');
-      column.className = `block-group block-group-${index + 1}`;
-      const list = document.createElement('ul');
-      items.forEach((item) => {
-        const entry = document.createElement('li');
-        entry.textContent = item;
-        list.append(entry);
+    let columnRun = [];
+    let columnIndex = 0;
+    const flushColumns = () => {
+      if (!columnRun.length) return;
+      const columns = document.createElement('div');
+      columns.className = 'chip-system-columns';
+      columns.style.gridTemplateColumns = `repeat(${columnRun.length}, minmax(180px, max-content))`;
+      columnRun.forEach((items) => {
+        columnIndex += 1;
+        const column = document.createElement('section');
+        column.className = `block-group block-group-${columnIndex}`;
+        const list = document.createElement('ul');
+        items.forEach((item) => {
+          const entry = document.createElement('li');
+          entry.textContent = item;
+          list.append(entry);
+        });
+        column.append(list);
+        columns.append(column);
       });
-      column.append(list);
-      columns.append(column);
+      block.append(columns);
+      columnRun = [];
+    };
+
+    chip.sections.forEach((section) => {
+      if (section.type === 'column') {
+        columnRun.push(section.items);
+        return;
+      }
+      flushColumns();
+      const row = document.createElement('div');
+      row.className = 'block-data-row';
+      row.style.gridTemplateColumns = `repeat(${section.items.length}, minmax(0, 1fr))`;
+      section.items.forEach((item) => {
+        const cell = document.createElement('span');
+        cell.textContent = item;
+        row.append(cell);
+      });
+      block.append(row);
     });
-    block.append(columns);
+    flushColumns();
     blockDiagram.append(block);
   });
 }

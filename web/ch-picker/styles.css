@@ -32,6 +32,7 @@ h1 { margin: 0; font-family: 'Space Grotesk', 'DM Sans', sans-serif; font-size: 
 .block-group { min-width: 0; margin: 10px 5px; padding: 12px 14px; border: 1px solid #354b43; border-radius: 10px; background: #1d2b29; }
 .block-group ul { display: grid; gap: 7px; margin: 0; padding: 0; list-style: none; }
 .block-group li { padding: 3px 0; color: var(--text); font: 12px var(--mono); }
+.block-data-row { display: grid; gap: 18px; margin: 2px 5px 10px; padding: 8px 14px; border: 1px solid #354b43; border-radius: 10px; background: #1d2b29; color: var(--text); font: 12px var(--mono); }
 .block-empty { margin: 0; padding: 48px 20px; border: 1px dashed #40584d; border-radius: 12px; color: var(--muted); text-align: center; }
 .catalog { overflow: hidden; border: 1px solid var(--line); border-radius: 15px; background: color-mix(in srgb, var(--panel) 95%, transparent); box-shadow: 0 24px 70px #0003; }
 .catalog-bottom { padding: 12px 16px; }
