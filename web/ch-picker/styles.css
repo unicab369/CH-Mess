@@ -24,6 +24,15 @@ h1 { margin: 0; font-family: 'Space Grotesk', 'DM Sans', sans-serif; font-size: 
 .family-tabs button { position: relative; padding: 0 2px 11px; border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 13px; cursor: pointer; }
 .family-tabs button.active { color: var(--accent); }
 .family-tabs button.active::after { position: absolute; right: 0; bottom: -1px; left: 0; height: 2px; background: var(--accent); content: ''; }
+.block-view { overflow: hidden; border: 1px solid var(--line); border-radius: 15px; background: color-mix(in srgb, var(--panel) 95%, transparent); box-shadow: 0 24px 70px #0003; }
+.block-diagram { display: grid; justify-items: center; gap: 18px; overflow-x: auto; padding: clamp(16px, 4vw, 42px); }
+.chip-system-block { width: max-content; min-width: 0; overflow: hidden; border: 1px solid #40584d; border-radius: 16px; background: #172524; box-shadow: 0 18px 44px #0004; }
+.chip-system-name { display: grid; align-items: center; margin: 0; padding: 7px 12px; border-bottom: 1px solid var(--accent); background: #263628; color: var(--accent); font: 400 12px 'Space Grotesk', sans-serif; text-align: center; }
+.chip-system-columns { display: grid; }
+.block-group { min-width: 0; margin: 10px 5px; padding: 12px 14px; border: 1px solid #354b43; border-radius: 10px; background: #1d2b29; }
+.block-group ul { display: grid; gap: 7px; margin: 0; padding: 0; list-style: none; }
+.block-group li { padding: 3px 0; color: var(--text); font: 12px var(--mono); }
+.block-empty { margin: 0; padding: 48px 20px; border: 1px dashed #40584d; border-radius: 12px; color: var(--muted); text-align: center; }
 .catalog { overflow: hidden; border: 1px solid var(--line); border-radius: 15px; background: color-mix(in srgb, var(--panel) 95%, transparent); box-shadow: 0 24px 70px #0003; }
 .catalog-bottom { padding: 12px 16px; }
 .result-count { color: var(--muted); font: 12px var(--mono); padding-bottom: 3px; }
@@ -96,4 +105,6 @@ code { color: #b8c9be; font-family: var(--mono); }
   .column-picker { min-width: 0; }
   .column-picker summary { justify-content: space-between; gap: 8px; padding: 0 10px; }
   .filter-wrap select { width: 100%; min-width: 0; padding: 0 22px 0 8px; }
+  .family-tabs { gap: 17px; overflow-x: auto; }
+  .block-diagram { padding: 14px; }
 }

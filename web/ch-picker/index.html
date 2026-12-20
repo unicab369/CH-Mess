@@ -11,12 +11,13 @@
   <main class="shell">
     <header class="hero">
       <h1>WCH Chip Picker</h1>
-      <nav class="family-tabs" role="tablist" aria-label="Chip family">
+      <nav class="family-tabs" role="tablist" aria-label="Chip family and view">
         <button type="button" class="active" role="tab" aria-selected="true" data-dataset="CH32V">CH32V</button>
         <button type="button" role="tab" aria-selected="false" data-dataset="CH32X">CH32X</button>
         <button type="button" role="tab" aria-selected="false" data-dataset="CH32L">CH32L</button>
         <button type="button" role="tab" aria-selected="false" data-dataset="CH5xx">CH5xx</button>
         <button type="button" role="tab" aria-selected="false" data-dataset="Price">Price</button>
+        <button type="button" role="tab" aria-selected="false" data-dataset="Block">Block</button>
       </nav>
     </header>
 
@@ -47,6 +48,9 @@
       <div class="catalog-bottom">
         <div class="result-count" id="result-count" aria-live="polite">Loading chips…</div>
       </div>
+    </section>
+    <section class="block-view" id="block-view" aria-label="Chip block diagram" hidden>
+      <div id="block-diagram" class="block-diagram" aria-live="polite"></div>
     </section>
   </main>
   <script id="embedded-ch32v-csv" type="text/plain">
@@ -177,6 +181,16 @@
 ,X033 F8P6,$0.35 @30+,$0.29 @72+,48MHz,20K,65K
 ,X035 F7P6,$0.35 @30+,$0.29 @72+,48MHz,20K,65K
   </script>
+  <script id="embedded-block-data" type="text/plain">
+CH32V002, 48Mhz, 4KB RAM, 16KB Flash; GPTM*1, AdvancedTM*1, SysTick*1, WDOG*2; GPIO*18, UART*1, I2C*1, SPI*1; 12bit ADC*8
+CH32V003, 48Mhz, 2KB RAM, 16KB Flash; GPTM*1, AdvancedTM*1, SysTick*1, WDOG*2; GPIO*18, UART*1, I2C*1, SPI*1; 10bit ADC*8, OPA*1
+CH32V004, 48Mhz, 6KB RAM, 32KB Flash; GPTM*1, AdvancedTM*1, SysTick*1, WDOG*2; GPIO*18, UART*1, I2C*1, SPI*1; 12bit ADC*8
+CH32V005, 48Mhz, 6KB RAM, 32KB Flash; GPTM*1, AdvancedTM*1, SysTick*1, WDOG*2; GPIO*22, UART*2, I2C*1, SPI*1; 12bit ADC*8, OPA*1
+CH32V006, 48Mhz, 8KB RAM, 32KB Flash; GPTM*1, AdvancedTM*1, SLTM*1, SysTick*1, WDOG*2; GPIO*31, UART*2, I2C*1, SPI*1; 12bit ADC*8, TouchKey*8, CAN*1
+CH32V007, 48Mhz, 8KB RAM, 65KB Flash; GPTM*1, AdvancedTM*1, SLTM*1, SysTick*1, WDOG*2; GPIO*31, UART*2, I2C*1, SPI*1; 12bit ADC*8, TouchKey*8, OPA*1, CMP*2
+CH32X035, 48Mhz, 20KB RAM, 62KB Flash; GPTM*1, AdvancedTM*1, SysTick*1, WDOG*2; GPIO*60, UART*4, I2C*1, SPI*1, PIOC*1; 12bit ADC*4, TouchKey*14, OPA*2, CMP*3
+
+</script>
   <script src="app.js" defer></script>
 </body>
 </html>

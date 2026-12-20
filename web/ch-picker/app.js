@@ -12,6 +12,9 @@ const table = document.querySelector('table');
 const columnPicker = document.querySelector('#column-picker');
 const columnMenu = document.querySelector('#column-menu');
 const familyButtons = document.querySelectorAll('[data-dataset]');
+const catalog = document.querySelector('.catalog');
+const blockView = document.querySelector('#block-view');
+const blockDiagram = document.querySelector('#block-diagram');
 
 const datasets = {
   CH32V: '#embedded-ch32v-csv',
@@ -22,7 +25,9 @@ const datasets = {
 };
 
 let chips = [];
-let activeDataset = 'CH32V';
+const validDatasets = new Set(['CH32V', 'CH32X', 'CH32L', 'CH5xx', 'Price', 'Block']);
+const initialDataset = new URLSearchParams(window.location.search).get('family');
+let activeDataset = validDatasets.has(initialDataset) ? initialDataset : 'CH32V';
 let sortColumn = null;
 let sortDirection = 1;
 const defaultVisibleColumns = new Set([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 16]);
@@ -262,24 +267,108 @@ async function loadChips(datasetName = activeDataset) {
   }
 }
 
-function switchDataset(datasetName) {
-  if (datasetName === activeDataset) return;
+function readBlockData() {
+  const text = document.querySelector('#embedded-block-data')?.textContent || '';
+  return text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean).map((line) => {
+    const segments = line.split(';').map((segment) => segment.trim());
+    const headerParts = (segments.shift() || '').split(',').map((item) => item.trim()).filter(Boolean);
+    const columns = segments.filter(Boolean).map((segment) => segment.split(',').map((item) => item.trim()).filter(Boolean));
+    return { name: headerParts[0], headerParts, columns };
+  }).filter((chip) => chip.name && chip.columns.length);
+}
+
+const blockChips = readBlockData();
+
+function renderBlockDiagram() {
+  blockDiagram.replaceChildren();
+  if (!blockChips.length) {
+    const message = document.createElement('p');
+    message.className = 'block-empty';
+    message.textContent = 'No block diagram data is available yet.';
+    blockDiagram.append(message);
+    return;
+  }
+
+  blockChips.forEach((chip) => {
+    const block = document.createElement('article');
+    block.className = 'chip-system-block';
+    const header = document.createElement('h2');
+    header.className = 'chip-system-name';
+    header.style.gridTemplateColumns = `repeat(${chip.headerParts.length}, minmax(0, 1fr))`;
+    chip.headerParts.forEach((item) => {
+      const cell = document.createElement('span');
+      cell.textContent = item;
+      header.append(cell);
+    });
+    block.append(header);
+
+    const columns = document.createElement('div');
+    columns.className = 'chip-system-columns';
+    columns.style.gridTemplateColumns = `repeat(${chip.columns.length}, minmax(180px, max-content))`;
+    chip.columns.forEach((items, index) => {
+      const column = document.createElement('section');
+      column.className = `block-group block-group-${index + 1}`;
+      const list = document.createElement('ul');
+      items.forEach((item) => {
+        const entry = document.createElement('li');
+        entry.textContent = item;
+        list.append(entry);
+      });
+      column.append(list);
+      columns.append(column);
+    });
+    block.append(columns);
+    blockDiagram.append(block);
+  });
+}
+
+function showDataset(datasetName) {
+  const isBlock = datasetName === 'Block';
+  catalog.hidden = isBlock;
+  blockView.hidden = !isBlock;
+  if (isBlock) renderBlockDiagram();
+}
+
+function switchDataset(datasetName, updateUrl = true) {
+  if (!validDatasets.has(datasetName)) return;
+  if (datasetName === activeDataset) {
+    const currentFamily = new URLSearchParams(window.location.search).get('family');
+    if (updateUrl && currentFamily !== datasetName) {
+      const url = new URL(window.location.href);
+      url.searchParams.set('family', datasetName);
+      window.history.pushState({ family: datasetName }, '', url);
+    }
+    return;
+  }
   activeDataset = datasetName;
   familyButtons.forEach((button) => {
     const active = button.dataset.dataset === datasetName;
     button.classList.toggle('active', active);
     button.setAttribute('aria-selected', String(active));
   });
-  search.value = '';
-  packageFilter.value = '';
-  sortColumn = datasetName === 'Price' ? 2 : null;
-  sortDirection = 1;
-  loadChips(datasetName);
+  showDataset(datasetName);
+  if (datasetName !== 'Block') {
+    search.value = '';
+    packageFilter.value = '';
+    sortColumn = datasetName === 'Price' ? 2 : null;
+    sortDirection = 1;
+    loadChips(datasetName);
+  }
+
+  if (updateUrl) {
+    const url = new URL(window.location.href);
+    url.searchParams.set('family', datasetName);
+    window.history.pushState({ family: datasetName }, '', url);
+  }
 }
 
 search.addEventListener('input', render);
 packageFilter.addEventListener('change', render);
 familyButtons.forEach((button) => button.addEventListener('click', () => switchDataset(button.dataset.dataset)));
+window.addEventListener('popstate', () => {
+  const family = new URLSearchParams(window.location.search).get('family');
+  switchDataset(validDatasets.has(family) ? family : 'CH32V', false);
+});
 document.addEventListener('keydown', (event) => {
   if (event.key === '/' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) {
     event.preventDefault();
@@ -296,4 +385,11 @@ document.addEventListener('click', (event) => {
   if (columnPicker.open && !columnPicker.contains(event.target)) columnPicker.open = false;
 });
 
-loadChips();
+familyButtons.forEach((button) => {
+  const active = button.dataset.dataset === activeDataset;
+  button.classList.toggle('active', active);
+  button.setAttribute('aria-selected', String(active));
+});
+showDataset(activeDataset);
+if (activeDataset === 'Block') renderBlockDiagram();
+else loadChips(activeDataset);
