@@ -277,7 +277,9 @@ function readBlockData() {
       const content = isRow ? segment.slice(3).trim() : segment;
       return {
         type: isRow ? 'row' : 'column',
-        items: isRow ? (content ? [content] : []) : content.split(',').map((item) => item.trim()).filter(Boolean)
+        items: isRow
+          ? (content ? [content] : [])
+          : content.split(',').map((item) => item.trim()).filter(Boolean)
       };
     });
     return { name: headerParts[0], headerParts, sections };
