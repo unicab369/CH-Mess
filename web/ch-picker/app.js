@@ -28,7 +28,7 @@ let chips = [];
 const validDatasets = new Set(['CH32V', 'CH32X', 'CH32L', 'CH5xx', 'Price', 'Block']);
 const initialDataset = new URLSearchParams(window.location.search).get('family');
 let activeDataset = validDatasets.has(initialDataset) ? initialDataset : 'CH32V';
-let sortColumn = null;
+let sortColumn = activeDataset === 'Price' ? 2 : null;
 let sortDirection = 1;
 const defaultVisibleColumns = new Set([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 16]);
 const visibleColumns = new Set(defaultVisibleColumns);
@@ -146,7 +146,7 @@ function buildColumnPicker() {
 
 function applyColumnVisibility() {
   const widths = activeDataset === 'Price'
-    ? [38, 90, 102, 102, 62, 70, 94]
+    ? [38, 90, 102, 102, 70, 70, 90, 60]
     : columnWidths;
   const visibleWidth = columns.reduce((total, _, index) => total + (visibleColumns.has(index) ? widths[index] : 0), 0);
   table.style.width = `${visibleWidth}px`;
@@ -201,7 +201,19 @@ function render() {
       const row = document.createElement('tr');
       chip.forEach((value, index) => {
         const cell = document.createElement('td');
-        cell.textContent = index === 0 ? String(rowIndex + 1) : value;
+        if (activeDataset === 'Price' && columns[index] === 'Link' && value.trim()) {
+          try {
+            const url = new URL(value.trim());
+            if (url.protocol === 'http:' || url.protocol === 'https:') {
+              const link = document.createElement('a');
+              link.href = url.href;
+              link.textContent = 'link';
+              cell.append(link);
+            } else cell.textContent = value;
+          } catch {
+            cell.textContent = value;
+          }
+        } else cell.textContent = index === 0 ? String(rowIndex + 1) : value;
         if (index === 0) cell.className = 'chip-id';
         row.append(cell);
       });
@@ -235,7 +247,7 @@ async function loadChips(datasetName = activeDataset) {
   try {
     const isPrice = datasetName === 'Price';
     columns = isPrice
-      ? ['#', 'Part No.', 'Price', 'Price 2', 'Freq', 'SRAM', 'Flash']
+      ? ['#', 'Part No.', 'Price', 'Price 2', 'Freq', 'SRAM', 'Flash', 'Link']
       : ['#', 'Part No.', 'Freq', 'SRAM', 'Flash', 'VDD MIN', 'VDD MAX', 'GPIO', 'SPI', 'IIC', 'UART', 'RTC', 'IIS', 'CAN', 'USB2.0', 'Features', 'Package'];
     visibleColumns.clear();
     (isPrice ? columns.map((_, index) => index) : defaultVisibleColumns).forEach((index) => visibleColumns.add(index));
@@ -248,8 +260,12 @@ async function loadChips(datasetName = activeDataset) {
     const records = parseCSV(csvText);
     const header = records.shift();
     if (!header || header.length !== columns.length) throw new Error(`The ${datasetName} data should contain ${columns.length} columns.`);
-    chips = records.filter((record) => record.length === columns.length)
-      .map((record) => ['', ...record.slice(1)]);
+    chips = records
+      .filter((record) => isPrice ? record.length <= columns.length : record.length === columns.length)
+      .map((record) => {
+        const normalized = [...record, ...Array(Math.max(0, columns.length - record.length)).fill('')];
+        return ['', ...normalized.slice(1)];
+      });
     if (!chips.length) throw new Error(`The ${datasetName} CSV does not contain any chip rows.`);
 
     packageFilter.replaceChildren(new Option('All packages', ''));
