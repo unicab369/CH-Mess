@@ -333,7 +333,7 @@ function renderBlockDiagram() {
       if (!columnRun.length) return;
       const columns = document.createElement('div');
       columns.className = 'chip-system-columns';
-      columns.style.gridTemplateColumns = `repeat(${columnRun.length}, minmax(180px, max-content))`;
+      columns.style.gridTemplateColumns = `repeat(${columnRun.length}, minmax(110px, 1fr))`;
       columnRun.forEach((items) => {
         columnIndex += 1;
         const column = document.createElement('section');

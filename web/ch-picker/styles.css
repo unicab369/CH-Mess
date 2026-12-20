@@ -25,8 +25,8 @@ h1 { margin: 0; font-family: 'Space Grotesk', 'DM Sans', sans-serif; font-size: 
 .family-tabs button.active { color: var(--accent); }
 .family-tabs button.active::after { position: absolute; right: 0; bottom: -1px; left: 0; height: 2px; background: var(--accent); content: ''; }
 .block-view { overflow: hidden; border: 1px solid var(--line); border-radius: 15px; background: color-mix(in srgb, var(--panel) 95%, transparent); box-shadow: 0 24px 70px #0003; }
-.block-diagram { display: grid; justify-items: center; gap: 18px; overflow-x: auto; padding: clamp(16px, 4vw, 42px); }
-.chip-system-block { width: max-content; min-width: 0; overflow: hidden; border: 1px solid #40584d; border-radius: 16px; background: #172524; box-shadow: 0 18px 44px #0004; }
+.block-diagram { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 560px), 1fr)); align-items: start; gap: 18px; overflow-x: auto; padding: 20px 14px; }
+.chip-system-block { width: 100%; min-width: 0; overflow: hidden; border: 1px solid #40584d; border-radius: 16px; background: #172524; box-shadow: 0 18px 44px #0004; }
 .chip-system-name { display: grid; align-items: center; margin: 0; padding: 7px 12px; border-bottom: 1px solid var(--accent); background: #263628; color: var(--accent); font: 400 12px 'Space Grotesk', sans-serif; text-align: center; }
 .chip-system-columns { display: grid; }
 .block-group { min-width: 0; margin: 10px 5px; padding: 12px 14px; border: 1px solid #354b43; border-radius: 10px; background: #1d2b29; }
