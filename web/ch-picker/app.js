@@ -215,6 +215,7 @@ function render() {
           }
         } else cell.textContent = index === 0 ? String(rowIndex + 1) : value;
         if (index === 0) cell.className = 'chip-id';
+        if (columns[index] === 'Part No.' && value.includes('*')) cell.classList.add('part-no-asterisk');
         row.append(cell);
       });
       fragment.append(row);
