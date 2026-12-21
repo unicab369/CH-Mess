@@ -146,7 +146,7 @@ function buildColumnPicker() {
 
 function applyColumnVisibility() {
   const widths = activeDataset === 'Price'
-    ? [38, 90, 102, 102, 100, 70, 110, 60, 90]
+    ? [38, 90, 102, 102, 100, 70, 78, 90, 60, 90]
     : columnWidths;
   const visibleWidth = columns.reduce((total, _, index) => total + (visibleColumns.has(index) ? widths[index] : 0), 0);
   table.style.width = `${visibleWidth}px`;
@@ -248,7 +248,7 @@ async function loadChips(datasetName = activeDataset) {
   try {
     const isPrice = datasetName === 'Price';
     columns = isPrice
-      ? ['#', 'Part No.', 'Price', 'Price 2', 'Freq', 'SRAM', 'Flash', 'Link', 'Datasheet']
+      ? ['#', 'Part No.', 'Price', 'Price 2', 'Freq', 'SRAM', 'Flash', 'Package', 'Link', 'Datasheet']
       : ['#', 'Part No.', 'Freq', 'SRAM', 'Flash', 'VDD MIN', 'VDD MAX', 'GPIO', 'SPI', 'IIC', 'UART', 'RTC', 'IIS', 'CAN', 'USB2.0', 'Features', 'Package'];
     visibleColumns.clear();
     (isPrice ? columns.map((_, index) => index) : defaultVisibleColumns).forEach((index) => visibleColumns.add(index));
