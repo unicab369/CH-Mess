@@ -15,6 +15,9 @@ const familyButtons = document.querySelectorAll('[data-dataset]');
 const catalog = document.querySelector('.catalog');
 const blockView = document.querySelector('#block-view');
 const blockDiagram = document.querySelector('#block-diagram');
+const diagramView = document.querySelector('#diagram-view');
+const pinoutSelect = document.querySelector('#pinout-chip-select');
+const pinoutDiagram = document.querySelector('#pinout-diagram');
 
 const datasets = {
   CH32V: '#embedded-ch32v-csv',
@@ -25,7 +28,7 @@ const datasets = {
 };
 
 let chips = [];
-const validDatasets = new Set(['CH32V', 'CH32X', 'CH32L', 'CH5xx', 'Price', 'Block']);
+const validDatasets = new Set(['CH32V', 'CH32X', 'CH32L', 'CH5xx', 'Price', 'Block', 'Diagram']);
 const initialDataset = new URLSearchParams(window.location.search).get('family');
 let activeDataset = validDatasets.has(initialDataset) ? initialDataset : 'CH32V';
 let sortColumn = activeDataset === 'Price' ? 2 : null;
@@ -262,11 +265,9 @@ async function loadChips(datasetName = activeDataset) {
     const header = records.shift();
     if (!header || header.length !== columns.length) throw new Error(`The ${datasetName} data should contain ${columns.length} columns.`);
     chips = records
-      .filter((record) => isPrice ? record.length <= columns.length : record.length === columns.length)
-      .map((record) => {
-        const normalized = [...record, ...Array(Math.max(0, columns.length - record.length)).fill('')];
-        return ['', ...normalized.slice(1)];
-      });
+      .map((record) => record[0] === '' ? record.slice(1) : record)
+      .filter((record) => isPrice ? record.length <= columns.length - 1 : record.length === columns.length - 1)
+      .map((record) => ['', ...record, ...Array(Math.max(0, columns.length - 1 - record.length)).fill('')]);
     if (!chips.length) throw new Error(`The ${datasetName} CSV does not contain any chip rows.`);
 
     packageFilter.replaceChildren(new Option('All packages', ''));
@@ -304,6 +305,221 @@ function readBlockData() {
 }
 
 const blockChips = readBlockData();
+
+function parseColoredPinLabel(value) {
+  const text = value.trim();
+  const match = text.match(/^(.*?)\s*<color:(#[\da-fA-F]{3,8})>$/);
+  return match ? { text: match[1].trim(), color: match[2] } : { text, color: '' };
+}
+
+function readPinoutData() {
+  const text = document.querySelector('#embedded-pinout-data')?.textContent || '';
+  return text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean).map((line) => {
+    const segments = line.split(';').map((segment) => segment.trim());
+    const name = segments.shift() || '';
+    const packageName = segments.shift() || '';
+    const pins = segments.filter(Boolean).map((segment) => {
+      const fields = segment.split(',').map((field) => field.trim());
+      const pinMatch = fields.shift()?.match(/^(\d+)\s*(?:<color:(#[\da-fA-F]{3,8})>)?$/);
+      if (!pinMatch) return null;
+      return {
+        number: Number(pinMatch[1]),
+        numberColor: pinMatch[2] || '',
+        labels: fields.filter(Boolean).map(parseColoredPinLabel)
+      };
+    }).filter(Boolean);
+    return { name, packageName, pins };
+  }).filter((chip) => chip.name && chip.pins.length);
+}
+
+const pinoutChips = readPinoutData();
+const chipPinoutOptions = document.createElement('optgroup');
+chipPinoutOptions.label = 'Chip pinouts';
+pinoutChips.forEach((chip) => chipPinoutOptions.append(new Option(`${chip.name} · ${chip.packageName}`, chip.name)));
+const packageTemplates = [
+  ['SOP-16', 16],
+  ['TSSOP-20', 20],
+  ['QFN-20', 20],
+  ['QFN-32', 32],
+  ['QFN-48', 48],
+  ['LQFP-64', 64]
+];
+const packageTemplateOptions = document.createElement('optgroup');
+packageTemplateOptions.label = 'Package templates';
+packageTemplates.forEach(([name]) => packageTemplateOptions.append(new Option(name, `template:${name}`)));
+pinoutSelect.replaceChildren(chipPinoutOptions, packageTemplateOptions);
+
+function makePinElement(pin, side) {
+  const row = document.createElement('div');
+  row.className = `pinout-pin pinout-pin-${side}`;
+  const number = document.createElement('span');
+  number.className = 'pinout-number';
+  number.textContent = pin.number;
+  if (pin.numberColor) number.style.color = pin.numberColor;
+  if (pin.number === 1) {
+    const marker = document.createElement('span');
+    marker.className = 'pinout-pin1-marker';
+    marker.setAttribute('aria-label', 'Pin 1 indicator');
+    number.append(marker);
+  }
+  const labels = document.createElement('span');
+  labels.className = 'pinout-labels';
+  pin.labels.forEach((label, index) => {
+    const text = document.createElement('span');
+    text.className = index === 0 ? 'pinout-main-label' : 'pinout-alt-label';
+    text.textContent = label.text;
+    if (label.color) text.style.color = label.color;
+    labels.append(text);
+  });
+  if (side === 'left') row.append(labels, number);
+  else if (side === 'right') row.append(number, labels);
+  else if (side === 'top') row.append(labels, number);
+  else row.append(number, labels);
+  return row;
+}
+
+function makeInteriorPinCell(pin, showNumber) {
+  const cell = document.createElement('span');
+  cell.className = 'pinout-interior-cell';
+  if (!pin) return cell;
+  if (showNumber) {
+    cell.classList.add('pinout-interior-number');
+    const number = document.createElement('span');
+    number.textContent = pin.number;
+    cell.append(number);
+    if (pin.number === 1) {
+      const marker = document.createElement('span');
+      marker.className = 'pinout-pin1-marker';
+      marker.setAttribute('aria-label', 'Pin 1 indicator');
+      cell.append(marker);
+    }
+    if (pin.numberColor) cell.style.color = pin.numberColor;
+    return cell;
+  }
+  cell.classList.add('pinout-interior-label');
+  const label = pin.labels[0];
+  if (label) {
+    cell.textContent = label.text;
+    if (label.color) cell.style.color = label.color;
+  }
+  return cell;
+}
+
+function makeAlternatePinLabels(pin, side) {
+  const row = document.createElement('div');
+  row.className = `pinout-alt-row pinout-alt-row-${side}`;
+  const labels = [...pin.labels];
+  const primary = labels.shift();
+  const slashIndex = primary?.text.indexOf('/') ?? -1;
+  const pinName = slashIndex > 0 ? primary.text.slice(0, slashIndex) : primary?.text;
+  const functions = slashIndex > 0
+    ? [{ text: primary.text.slice(slashIndex), color: primary.color }, ...labels]
+    : labels;
+  if (primary) {
+    const text = document.createElement('span');
+    text.className = 'pinout-pin-name-block';
+    text.textContent = pinName;
+    if (primary.color) text.style.color = primary.color;
+    row.append(text);
+  }
+  functions.forEach((label) => {
+    const text = document.createElement('span');
+    text.className = 'pinout-function-block';
+    text.textContent = label.text;
+    if (label.color) text.style.color = label.color;
+    row.append(text);
+  });
+  return row;
+}
+
+function renderPinoutDiagram() {
+  pinoutDiagram.replaceChildren();
+  const selectedTemplate = packageTemplates.find(([name]) => pinoutSelect.value === `template:${name}`);
+  const chip = selectedTemplate
+    ? {
+        name: `${selectedTemplate[0]} template`,
+        packageName: selectedTemplate[0],
+        pins: Array.from({ length: selectedTemplate[1] }, (_, index) => ({ number: index + 1, numberColor: '', labels: [] }))
+      }
+    : pinoutChips.find((item) => item.name === pinoutSelect.value);
+  if (!chip) return;
+
+  const maxPin = Math.max(...chip.pins.map((pin) => pin.number));
+  const stage = document.createElement('div');
+  const body = document.createElement('div');
+  body.className = 'pinout-chip-body';
+  const chipName = document.createElement('strong');
+  chipName.textContent = chip.name;
+  const packageName = document.createElement('span');
+  packageName.className = 'pinout-package-name';
+  packageName.textContent = chip.packageName;
+  body.append(chipName, packageName);
+
+  const usesFourSides = /^(QFN|LQFP)-/.test(chip.packageName);
+  if (usesFourSides) {
+    const perSide = maxPin / 4;
+    const topPins = chip.pins.filter((pin) => pin.number <= perSide).sort((a, b) => a.number - b.number);
+    const rightPins = chip.pins.filter((pin) => pin.number > perSide && pin.number <= perSide * 2).sort((a, b) => a.number - b.number);
+    const bottomPins = chip.pins.filter((pin) => pin.number > perSide * 2 && pin.number <= perSide * 3).sort((a, b) => b.number - a.number);
+    const leftPins = chip.pins.filter((pin) => pin.number > perSide * 3).sort((a, b) => b.number - a.number);
+    stage.className = 'pinout-stage pinout-qfn-stage';
+    stage.style.setProperty('--side-pins', perSide);
+    const top = document.createElement('div');
+    top.className = 'pinout-side pinout-side-top';
+    topPins.forEach((pin) => top.append(makePinElement(pin, 'top')));
+    const left = document.createElement('div');
+    left.className = 'pinout-side pinout-side-left';
+    leftPins.forEach((pin) => left.append(makePinElement(pin, 'left')));
+    const right = document.createElement('div');
+    right.className = 'pinout-side pinout-side-right';
+    rightPins.forEach((pin) => right.append(makePinElement(pin, 'right')));
+    const bottom = document.createElement('div');
+    bottom.className = 'pinout-side pinout-side-bottom';
+    bottomPins.forEach((pin) => bottom.append(makePinElement(pin, 'bottom')));
+    stage.append(top, left, body, right, bottom);
+  } else {
+    const midpoint = Math.ceil(maxPin / 2);
+    const leftPins = chip.pins.filter((pin) => pin.number <= midpoint).sort((a, b) => a.number - b.number);
+    const rightPins = chip.pins.filter((pin) => pin.number > midpoint).sort((a, b) => b.number - a.number);
+    stage.className = 'pinout-stage';
+    stage.style.setProperty('--pin-rows', Math.max(leftPins.length, rightPins.length));
+    const left = document.createElement('div');
+    left.className = 'pinout-side pinout-side-left';
+    const right = document.createElement('div');
+    right.className = 'pinout-side pinout-side-right';
+    const pinRows = Math.max(leftPins.length, rightPins.length);
+    body.style.setProperty('--pin-rows', pinRows);
+    const heading = document.createElement('div');
+    heading.className = 'pinout-chip-heading';
+    heading.append(chipName.cloneNode(true));
+    body.replaceChildren();
+    const centerPackageName = packageName.cloneNode(true);
+    body.append(centerPackageName);
+    for (let index = 0; index < pinRows; index += 1) {
+      const leftPin = leftPins[index];
+      const rightPin = rightPins[index];
+      left.append(leftPin ? makeAlternatePinLabels(leftPin, 'left') : document.createElement('div'));
+      right.append(rightPin ? makeAlternatePinLabels(rightPin, 'right') : document.createElement('div'));
+
+      const interiorRow = document.createElement('div');
+      interiorRow.className = 'pinout-interior-row';
+      interiorRow.append(
+        makeInteriorPinCell(leftPin, true),
+        document.createElement('span'),
+        document.createElement('span'),
+        document.createElement('span'),
+        makeInteriorPinCell(rightPin, true)
+      );
+      body.append(interiorRow);
+    }
+    body.classList.add('pinout-two-side-body');
+    const center = document.createElement('div');
+    center.className = 'pinout-chip-center';
+    center.append(heading, body);
+    stage.append(left, center, right);
+  }
+  pinoutDiagram.append(stage);
+}
 
 function renderBlockDiagram() {
   blockDiagram.replaceChildren();
@@ -375,9 +591,12 @@ function renderBlockDiagram() {
 
 function showDataset(datasetName) {
   const isBlock = datasetName === 'Block';
-  catalog.hidden = isBlock;
+  const isDiagram = datasetName === 'Diagram';
+  catalog.hidden = isBlock || isDiagram;
   blockView.hidden = !isBlock;
+  diagramView.hidden = !isDiagram;
   if (isBlock) renderBlockDiagram();
+  if (isDiagram) renderPinoutDiagram();
 }
 
 function switchDataset(datasetName, updateUrl = true) {
@@ -398,7 +617,7 @@ function switchDataset(datasetName, updateUrl = true) {
     button.setAttribute('aria-selected', String(active));
   });
   showDataset(datasetName);
-  if (datasetName !== 'Block') {
+  if (datasetName !== 'Block' && datasetName !== 'Diagram') {
     search.value = '';
     packageFilter.value = '';
     sortColumn = datasetName === 'Price' ? 2 : null;
@@ -416,6 +635,7 @@ function switchDataset(datasetName, updateUrl = true) {
 search.addEventListener('input', render);
 packageFilter.addEventListener('change', render);
 familyButtons.forEach((button) => button.addEventListener('click', () => switchDataset(button.dataset.dataset)));
+pinoutSelect.addEventListener('change', renderPinoutDiagram);
 window.addEventListener('popstate', () => {
   const family = new URLSearchParams(window.location.search).get('family');
   switchDataset(validDatasets.has(family) ? family : 'CH32V', false);
@@ -443,4 +663,5 @@ familyButtons.forEach((button) => {
 });
 showDataset(activeDataset);
 if (activeDataset === 'Block') renderBlockDiagram();
+else if (activeDataset === 'Diagram') renderPinoutDiagram();
 else loadChips(activeDataset);

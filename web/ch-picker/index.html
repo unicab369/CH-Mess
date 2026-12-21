@@ -18,6 +18,7 @@
         <button type="button" role="tab" aria-selected="false" data-dataset="CH5xx">CH5xx</button>
         <button type="button" role="tab" aria-selected="false" data-dataset="Price">Price</button>
         <button type="button" role="tab" aria-selected="false" data-dataset="Block">Block</button>
+        <button type="button" role="tab" aria-selected="false" data-dataset="Diagram">Diagram</button>
       </nav>
     </header>
 
@@ -52,139 +53,149 @@
     <section class="block-view" id="block-view" aria-label="Chip block diagram" hidden>
       <div id="block-diagram" class="block-diagram" aria-live="polite"></div>
     </section>
+    <section class="diagram-view" id="diagram-view" aria-label="Chip pinout diagram" hidden>
+      <div class="diagram-toolbar">
+        <label for="pinout-chip-select">Chip package</label>
+        <select id="pinout-chip-select"></select>
+      </div>
+      <div class="pinout-scroll">
+        <div id="pinout-diagram" class="pinout-diagram" aria-live="polite"></div>
+      </div>
+    </section>
   </main>
   <script id="embedded-ch32v-csv" type="text/plain">
-#,Part No.,Freq,SRAM,Flash,VDD MIN,VDD MAX,GPIO,SPI,IIC,UART,RTC,IIS,CAN,USB2.0,Features,Package
-,V002 A4M6,48MHz,4K,16K,2.5,5,14,1,1,1,,,-,-,,SOP_16
-,V002 D4U6,48MHz,4K,16K,2.5,5,11,,1,1,,,-,-,,QFN_12
-,V002 F4P6,48MHz,4K,16K,2.5,5,18,1,1,1,,,-,-,,TSSOP_20
-,V002 F4U6,48MHz,4K,16K,2.5,5,18,1,1,1,,,-,-,,QFN_20
-,V002 J4M6,48MHz,4K,16K,2.5,5,6,,1,1,,,-,-,,SOP_8
-,V003 A4M6,48MHz,2K,16K,3.3,5,14,,1,1,,,-,-,,SOP_16
-,V003 F4P6,48MHz,2K,16K,3.3,5,18,1,1,1,,,-,-,,TSSOP_20
-,V003 F4U6,48MHz,2K,16K,3.3,5,18,1,1,1,,,-,-,,QFN_20
-,V003 J4M6,48MHz,2K,16K,3.3,5,6,,1,1,,,-,-,,SOP_8
-,V004 F6P1,48MHz,6K,32K,2.5,5,18,1,1,1,,,-,-,,TSSOP_20
-,V004 F6U1,48MHz,6K,32K,2.5,5,18,1,1,1,,,-,-,,QFN_20
-,V005 D6U6,48MHz,6K,32K,2.5,5,11,,1,2,,,-,-,,QFN_12
-,V005 E6R6,48MHz,6K,32K,2.5,5,22,1,1,2,,,-,-,,QSOP_24
-,V005 F6P6,48MHz,6K,32K,2.5,5,18,1,1,2,,,-,-,,TSSOP_20
-,V005 F6U6,48MHz,6K,32K,2.5,5,18,1,1,2,,,-,-,,QFN_20
-,V006 D8U7,48MHz,6K,32K,2.5,5,11,1,,,,,,,,QFN_12
-,V006 E8R6,48MHz,8K,62K,2.5,5,22,1,1,2,,,-,-,,QSOP_24
-,V006 F4U6,48MHz,8K,62K,2.5,5,18,1,1,1,,,-,-,,QFN_20
-,V006 F8P6,48MHz,8K,62K,2.5,5,18,1,1,2,,,-,-,,TSSOP_20
-,V006 F8U6,48MHz,8K,62K,2.5,5,18,1,1,2,,,-,-,,QFN_20
-,V006 K8U6,48MHz,8K,62K,2.5,5,21,1,1,2,,,-,-,,QFN_32
-,V007 E8R6,48MHz,8K,62K,,,22,1,1,2,,,-,-,,QSOP_24
-,V007 K8U6,48MHz,8K,62K,,,31,1,1,2,,,-,-,,QFN_32
-,V103 C6T6,80MHz,10K,32K,3.3,5,37,1,1,2,1,,-,H / D,,LQFP_48
-,V103 C8T6,80MHz,20K,64K,3.3,5,37,2,2,3,1,,-,H / D,,LQFP_48
-,V103 C8U6,80MHz,20K,64K,3.3,5,37,2,2,3,1,,-,H / D,,QFN_48x7
-,V103 R8T6,80MHz,20K,64K,3.3,5,51,2,2,3,1,,-,H / D,,LQFP_64M
-,V203 C6T6,144MHz,10K,32K,2.5,3.3,37,1,1,2,1,,1,D + H / D,,LQFP_48
-,V203 C8T6,144MHz,20K,64K,2.5,3.3,37,2,2,4,1,,1,D + H / D,,LQFP_48
-,V203 C8U6,144MHz,20K,64K,2.5,3.3,37,2,2,4,1,,1,D + H / D,,QFN_48x7
-,V203 F6P6,144MHz,10K,32K,2.5,3.3,16,1,1,1,1,,1,D,,TSSOP_20
-,V203 F8P6,144MHz,20K,64K,2.5,3.3,17,1,1,2,1,,-,H / D,,TSSOP_20
-,V203 F8U6,144MHz,20K,64K,2.5,3.3,19,1,0,2,1,,-,D,,QFN_20
-,V203 G6U6,144MHz,10K,32K,2.5,3.3,24,1,1,2,1,,1,D,,QFN_28
-,V203 G8R6,144MHz,20K,64K,2.5,3.3,24,1,1,2,1,,1,D + H / D,,QSOP_28
-,V203 K6T6,144MHz,10K,32K,2.5,3.3,26,1,1,2,1,,1,D,,LQFP_32
-,V203 K8T6,144MHz,20K,64K,2.5,3.3,26,1,1,2,1,,1,D,,LQFP_32
-,V203 RBT6,144MHz,64K,128K,2.5,3.3,51,2,2,4,1,,1,D + H / D,,LQFP_64M
-,V208 CBU6,144MHz,64K,128K,2.5,3.3,37,2,2,4,1,,1,D + H / D,,QFN_48
-,V208 GBU6,144MHz,64K,128K,2.5,3.3,21,1,1,2,1,,1,D + H / D,,QFN_28
-,V208 WBU6,144MHz,64K,128K,2.5,3.3,53,2,2,4,1,,1,D + H / D,,QFN_68
-,V303 CBT6,144MHz,32K,128K,2.5,3.3,37,2,2,3,1,,1,H / D,,LQFP_48
-,V303 RBT6,144MHz,32K,128K,2.5,3.3,51,2,2,3,1,,1,H / D,,LQFP_64M
-,V303 RCT6,144MHz,64K,256K,2.5,3.3,51,3,2,8,1,2,1,H / D,,LQFP_64M
-,V303 VCT6,144MHz,64K,256K,2.5,3.3,80,3,2,8,1,2,1,H / D,,LQFP_100
-,V305 FBP6,144MHz,32K,128K,2.5,3.3,17,1,2,2,1,1,1,-,,TSSOP_20
-,V305 RBT6,144MHz,32K,128K,2.5,3.3,51,3,2,5,1,2,2,OTG,,LQFP_64M
-,V307 RCT6,144MHz,64K,256K,2.5,3.3,51,3,2,8,1,2,2,OTG,,LQFP_64M
-,V307 VCT6,144MHz,64K,256K,2.5,3.3,80,3,2,8,1,2,2,OTG,,LQFP_100
-,V307 WCU6,144MHz,64K,256K,2.5,3.3,54,3,2,8,1,2,2,OTG,,QFN_68
-,V317 VCT6,146MHz,64K,256K,2.5,3.3,48,3/2,2,8,1,,2,H/D,,LQFP_F100
-,V317 WCU6,145MHz,64K,256K,2.5,3.3,70,3/2,2,8,1,,2,H/D,,QFN_68
+#, Part No., Freq, SRAM, Flash, VDD MIN, VDD MAX, GPIO, SPI, IIC, UART, RTC, IIS, CAN, USB2.0, Features, Package
+V002 A4M6, 48MHz, 4K, 16K, 2.5, 5, 14, 1, 1, 1, , , -, -, , SOP_16
+V002 D4U6, 48MHz, 4K, 16K, 2.5, 5, 11, , 1, 1, , , -, -, , QFN_12
+V002 F4P6, 48MHz, 4K, 16K, 2.5, 5, 18, 1, 1, 1, , , -, -, , TSSOP_20
+V002 F4U6, 48MHz, 4K, 16K, 2.5, 5, 18, 1, 1, 1, , , -, -, , QFN_20
+V002 J4M6, 48MHz, 4K, 16K, 2.5, 5, 6, , 1, 1, , , -, -, , SOP_8
+V003 A4M6, 48MHz, 2K, 16K, 3.3, 5, 14, , 1, 1, , , -, -, , SOP_16
+V003 F4P6, 48MHz, 2K, 16K, 3.3, 5, 18, 1, 1, 1, , , -, -, , TSSOP_20
+V003 F4U6, 48MHz, 2K, 16K, 3.3, 5, 18, 1, 1, 1, , , -, -, , QFN_20
+V003 J4M6, 48MHz, 2K, 16K, 3.3, 5, 6, , 1, 1, , , -, -, , SOP_8
+V004 F6P1, 48MHz, 6K, 32K, 2.5, 5, 18, 1, 1, 1, , , -, -, , TSSOP_20
+V004 F6U1, 48MHz, 6K, 32K, 2.5, 5, 18, 1, 1, 1, , , -, -, , QFN_20
+V005 D6U6, 48MHz, 6K, 32K, 2.5, 5, 11, , 1, 2, , , -, -, , QFN_12
+V005 E6R6, 48MHz, 6K, 32K, 2.5, 5, 22, 1, 1, 2, , , -, -, , QSOP_24
+V005 F6P6, 48MHz, 6K, 32K, 2.5, 5, 18, 1, 1, 2, , , -, -, , TSSOP_20
+V005 F6U6, 48MHz, 6K, 32K, 2.5, 5, 18, 1, 1, 2, , , -, -, , QFN_20
+V006 D8U7, 48MHz, 6K, 32K, 2.5, 5, 11, 1, , , , , , , , QFN_12
+V006 E8R6, 48MHz, 8K, 62K, 2.5, 5, 22, 1, 1, 2, , , -, -, , QSOP_24
+V006 F4U6, 48MHz, 8K, 62K, 2.5, 5, 18, 1, 1, 1, , , -, -, , QFN_20
+V006 F8P6, 48MHz, 8K, 62K, 2.5, 5, 18, 1, 1, 2, , , -, -, , TSSOP_20
+V006 F8U6, 48MHz, 8K, 62K, 2.5, 5, 18, 1, 1, 2, , , -, -, , QFN_20
+V006 K8U6, 48MHz, 8K, 62K, 2.5, 5, 21, 1, 1, 2, , , -, -, , QFN_32
+V007 E8R6, 48MHz, 8K, 62K, , , 22, 1, 1, 2, , , -, -, , QSOP_24
+V007 K8U6, 48MHz, 8K, 62K, , , 31, 1, 1, 2, , , -, -, , QFN_32
+V103 C6T6, 80MHz, 10K, 32K, 3.3, 5, 37, 1, 1, 2, 1, , -, H / D, , LQFP_48
+V103 C8T6, 80MHz, 20K, 64K, 3.3, 5, 37, 2, 2, 3, 1, , -, H / D, , LQFP_48
+V103 C8U6, 80MHz, 20K, 64K, 3.3, 5, 37, 2, 2, 3, 1, , -, H / D, , QFN_48x7
+V103 R8T6, 80MHz, 20K, 64K, 3.3, 5, 51, 2, 2, 3, 1, , -, H / D, , LQFP_64M
+V203 C6T6, 144MHz, 10K, 32K, 2.5, 3.3, 37, 1, 1, 2, 1, , 1, D + H / D, , LQFP_48
+V203 C8T6, 144MHz, 20K, 64K, 2.5, 3.3, 37, 2, 2, 4, 1, , 1, D + H / D, , LQFP_48
+V203 C8U6, 144MHz, 20K, 64K, 2.5, 3.3, 37, 2, 2, 4, 1, , 1, D + H / D, , QFN_48x7
+V203 F6P6, 144MHz, 10K, 32K, 2.5, 3.3, 16, 1, 1, 1, 1, , 1, D, , TSSOP_20
+V203 F8P6, 144MHz, 20K, 64K, 2.5, 3.3, 17, 1, 1, 2, 1, , -, H / D, , TSSOP_20
+V203 F8U6, 144MHz, 20K, 64K, 2.5, 3.3, 19, 1, 0, 2, 1, , -, D, , QFN_20
+V203 G6U6, 144MHz, 10K, 32K, 2.5, 3.3, 24, 1, 1, 2, 1, , 1, D, , QFN_28
+V203 G8R6, 144MHz, 20K, 64K, 2.5, 3.3, 24, 1, 1, 2, 1, , 1, D + H / D, , QSOP_28
+V203 K6T6, 144MHz, 10K, 32K, 2.5, 3.3, 26, 1, 1, 2, 1, , 1, D, , LQFP_32
+V203 K8T6, 144MHz, 20K, 64K, 2.5, 3.3, 26, 1, 1, 2, 1, , 1, D, , LQFP_32
+V203 RBT6, 144MHz, 64K, 128K, 2.5, 3.3, 51, 2, 2, 4, 1, , 1, D + H / D, , LQFP_64M
+V208 CBU6, 144MHz, 64K, 128K, 2.5, 3.3, 37, 2, 2, 4, 1, , 1, D + H / D, , QFN_48
+V208 GBU6, 144MHz, 64K, 128K, 2.5, 3.3, 21, 1, 1, 2, 1, , 1, D + H / D, , QFN_28
+V208 WBU6, 144MHz, 64K, 128K, 2.5, 3.3, 53, 2, 2, 4, 1, , 1, D + H / D, , QFN_68
+V303 CBT6, 144MHz, 32K, 128K, 2.5, 3.3, 37, 2, 2, 3, 1, , 1, H / D, , LQFP_48
+V303 RBT6, 144MHz, 32K, 128K, 2.5, 3.3, 51, 2, 2, 3, 1, , 1, H / D, , LQFP_64M
+V303 RCT6, 144MHz, 64K, 256K, 2.5, 3.3, 51, 3, 2, 8, 1, 2, 1, H / D, , LQFP_64M
+V303 VCT6, 144MHz, 64K, 256K, 2.5, 3.3, 80, 3, 2, 8, 1, 2, 1, H / D, , LQFP_100
+V305 FBP6, 144MHz, 32K, 128K, 2.5, 3.3, 17, 1, 2, 2, 1, 1, 1, -, , TSSOP_20
+V305 RBT6, 144MHz, 32K, 128K, 2.5, 3.3, 51, 3, 2, 5, 1, 2, 2, OTG, , LQFP_64M
+V307 RCT6, 144MHz, 64K, 256K, 2.5, 3.3, 51, 3, 2, 8, 1, 2, 2, OTG, , LQFP_64M
+V307 VCT6, 144MHz, 64K, 256K, 2.5, 3.3, 80, 3, 2, 8, 1, 2, 2, OTG, , LQFP_100
+V307 WCU6, 144MHz, 64K, 256K, 2.5, 3.3, 54, 3, 2, 8, 1, 2, 2, OTG, , QFN_68
+V317 VCT6, 146MHz, 64K, 256K, 2.5, 3.3, 48, 3/2, 2, 8, 1, , 2, H/D, , LQFP_F100
+V317 WCU6, 145MHz, 64K, 256K, 2.5, 3.3, 70, 3/2, 2, 8, 1, , 2, H/D, , QFN_68
   </script>
   <script id="embedded-ch32l-csv" type="text/plain">
-#,Part No.,Freq,SRAM,Flash,VDD MIN,VDD MAX,GPIO,SPI,IIC,UART,RTC,IIS,CAN,USB2.0,Features,Package
-,L103 C8T6,96MHz,20K,64K,3.3,3.3,37,2,2,4,1,,FD*1,H / D,,LQFP_48
-,L103 F8P6,96MHz,20K,64K,3.3,3.3,16,1,1,4,1,,FD*1,D,,TSSOP_20
-,L103 F8U6,96MHz,20K,64K,3.3,3.3,19,2,2,4,1,,FD*1,H / D,,QFN_20
-,L103 G8R6,96MHz,20K,64K,3.3,3.3,26,2,2,4,1,,FD*1,H / D,,QSOP_28
-,L103 K8U6,96MHz,20K,64K,3.3,3.3,31,1,1,4,1,,FD*1,H / D,,QFN_32
+#, Part No., Freq, SRAM, Flash, VDD MIN, VDD MAX, GPIO, SPI, IIC, UART, RTC, IIS, CAN, USB2.0, Features, Package
+L103 C8T6, 96MHz, 20K, 64K, 3.3, 3.3, 37, 2, 2, 4, 1, , FD*1, H / D, , LQFP_48
+L103 F8P6, 96MHz, 20K, 64K, 3.3, 3.3, 16, 1, 1, 4, 1, , FD*1, D, , TSSOP_20
+L103 F8U6, 96MHz, 20K, 64K, 3.3, 3.3, 19, 2, 2, 4, 1, , FD*1, H / D, , QFN_20
+L103 G8R6, 96MHz, 20K, 64K, 3.3, 3.3, 26, 2, 2, 4, 1, , FD*1, H / D, , QSOP_28
+L103 K8U6, 96MHz, 20K, 64K, 3.3, 3.3, 31, 1, 1, 4, 1, , FD*1, H / D, , QFN_32
   </script>
   <script id="embedded-ch32x-csv" type="text/plain">
-#,Part No.,Freq,SRAM,Flash,VDD MIN,VDD MAX,GPIO,SPI,IIC,UART,RTC,IIS,CAN,USB2.0,Features,Package
-,X033 F8P6,48MHz,20K,62K,3.3,5,18,1,1,4,,,-,D,,TSSOP_20
-,X035 C8T6,48MHz,20K,62K,3.3,5,46,1,1,4,,,-,H / D,,LQFP_48
-,X035 F7P6,48MHz,20K,48K,3.3,5,18,1,1,3,,,-,D,,TSSOP_20
-,X035 F8U6,48MHz,20K,62K,3.3,5,19,1,1,3,,,-,D,,QFN_20
-,X035 G8R6,48MHz,20K,62K,3.3,5,26,1,1,4,,,-,H / D,,QSOP_28
-,X035 G8U6,48MHz,20K,62K,3.3,5,27,1,1,4,,,-,H / D,,QFN_28
-,X035 R8T6,48MHz,20K,62K,3.3,5,60,1,1,4,,,-,H / D,,LQFP_64M
+#, Part No., Freq, SRAM, Flash, VDD MIN, VDD MAX, GPIO, SPI, IIC, UART, RTC, IIS, CAN, USB2.0, Features, Package
+X033 F8P6, 48MHz, 20K, 62K, 3.3, 5, 18, 1, 1, 4, , , -, D, , TSSOP_20
+X035 C8T6, 48MHz, 20K, 62K, 3.3, 5, 46, 1, 1, 4, , , -, H / D, , LQFP_48
+X035 F7P6, 48MHz, 20K, 48K, 3.3, 5, 18, 1, 1, 3, , , -, D, , TSSOP_20
+X035 F8U6, 48MHz, 20K, 62K, 3.3, 5, 19, 1, 1, 3, , , -, D, , QFN_20
+X035 G8R6, 48MHz, 20K, 62K, 3.3, 5, 26, 1, 1, 4, , , -, H / D, , QSOP_28
+X035 G8U6, 48MHz, 20K, 62K, 3.3, 5, 27, 1, 1, 4, , , -, H / D, , QFN_28
+X035 R8T6, 48MHz, 20K, 62K, 3.3, 5, 60, 1, 1, 4, , , -, H / D, , LQFP_64M
   </script>
   <script id="embedded-ch5xx-csv" type="text/plain">
-#,Part No.,Freq,SRAM,Flash,VDD MIN,VDD MAX,GPIO,SPI,IIC,UART,RTC,IIS,CAN,USB2.0,Features,Package
-,CH570 D,20MHz,12K,240+8K,,,12,1,1,,1,,,,,QFN_20
-,CH570 E,20MHz,12K,240+8K,,,3,-,1,,1,,,,,SOP_8
-,CH570 Q,20MHz,12K,240+8K,,,5,-,1,,1,,,,,DFN_10x3
-,CH571 F,20MHz,16+2K,192K,,,20,?,,,1,,,,,QFN_28
-,CH571 K,20MHz,16+2K,192K,,,4,?,,,1,,,,,ESSOP_10
-,CH571 R,20MHz,16+2K,192K,,,10,?,,,1,,,,,TSSOP_16
-,CH572 D,20MHz,12K,240+8K,,,12,1,1,,1,,,,,QFN_20
-,CH572 Q,20MHz,12K,240+8K,,,5,-,1,,1,,,,,DFN_10x3
-,CH572 R,20MHz,12K,240+8K,,,10,1,1,,1,,,,,TSSOP_16
-,CH573 F,20MHz,16+2K,448K,,,20,?,,,1,,,,,QFN_28
-,CH582 F,20MHz,30+2K,448K,,,20,?,?,,1,,,,,QFN_28
-,CH582 M,20MHz,30+2K,448K,,,40,?,?,,1,,,,,QFN_48
-,CH583 M,20MHz,30+2K,448K,,,40,2,?,,1,,,,,QFN_48
-,CH584 F,20MHz,96K,?,,,24,1,1,,1,,,,,QFN_32
-,CH584 M,20MHz,96K,?,,,40,1,1,,1,,,,,QFN_48
-,CH585 C,20MHz,128K,?,,,17,1,,,1,,,,,QFN_26C3
-,CH585 C,20MHz,128K,?,,,40,2,1,,1,,,,,QFN_48
-,CH585 D,20MHz,128K,?,,,12,1,,,1,,,,,QFN_20
-,CH585 F,20MHz,128K,?,,,24,1,1,,1,,,,,QFN_32
-,CH591 D,20MHz,24+2K,129K,,,12,?,x,,1,,,,,QFN_20
-,CH591 F,32KHz-80MHz,24+2K,129K,,,20,?,x,,1,,,,,QFN_28
-,CH591 R,32Khz-80MHz,24+2K,129K,,,10,?,x,,1,,,,,TSSOP_16
-,CH592 A,32Khz-80MHz,24+2K,448K,,,20,?,?,,1,,,,,QFN_28
-,CH592 D,32Khz-80MHz,24+2K,448K,,,12,?,?,,1,,,,,QFN_20
-,CH592 F,32Khz-80MHz,24+2K,448K,,,20,?,?,,1,,,,,QFN_28
-,CH592 X,32Khz-80MHz,24+2K,448K,,,24,?,?,,1,,,,,QFN_32
+#, Part No., Freq, SRAM, Flash, VDD MIN, VDD MAX, GPIO, SPI, IIC, UART, RTC, IIS, CAN, USB2.0, Features, Package
+CH570 D, 20MHz, 12K, 240+8K, , , 12, 1, 1, , 1, , , , , QFN_20
+CH570 E, 20MHz, 12K, 240+8K, , , 3, -, 1, , 1, , , , , SOP_8
+CH570 Q, 20MHz, 12K, 240+8K, , , 5, -, 1, , 1, , , , , DFN_10x3
+CH571 F, 20MHz, 16+2K, 192K, , , 20, ?, , , 1, , , , , QFN_28
+CH571 K, 20MHz, 16+2K, 192K, , , 4, ?, , , 1, , , , , ESSOP_10
+CH571 R, 20MHz, 16+2K, 192K, , , 10, ?, , , 1, , , , , TSSOP_16
+CH572 D, 20MHz, 12K, 240+8K, , , 12, 1, 1, , 1, , , , , QFN_20
+CH572 Q, 20MHz, 12K, 240+8K, , , 5, -, 1, , 1, , , , , DFN_10x3
+CH572 R, 20MHz, 12K, 240+8K, , , 10, 1, 1, , 1, , , , , TSSOP_16
+CH573 F, 20MHz, 16+2K, 448K, , , 20, ?, , , 1, , , , , QFN_28
+CH582 F, 20MHz, 30+2K, 448K, , , 20, ?, ?, , 1, , , , , QFN_28
+CH582 M, 20MHz, 30+2K, 448K, , , 40, ?, ?, , 1, , , , , QFN_48
+CH583 M, 20MHz, 30+2K, 448K, , , 40, 2, ?, , 1, , , , , QFN_48
+CH584 F, 20MHz, 96K, ?, , , 24, 1, 1, , 1, , , , , QFN_32
+CH584 M, 20MHz, 96K, ?, , , 40, 1, 1, , 1, , , , , QFN_48
+CH585 C, 20MHz, 128K, ?, , , 17, 1, , , 1, , , , , QFN_26C3
+CH585 C, 20MHz, 128K, ?, , , 40, 2, 1, , 1, , , , , QFN_48
+CH585 D, 20MHz, 128K, ?, , , 12, 1, , , 1, , , , , QFN_20
+CH585 F, 20MHz, 128K, ?, , , 24, 1, 1, , 1, , , , , QFN_32
+CH591 D, 20MHz, 24+2K, 129K, , , 12, ?, x, , 1, , , , , QFN_20
+CH591 F, 32KHz-80MHz, 24+2K, 129K, , , 20, ?, x, , 1, , , , , QFN_28
+CH591 R, 32Khz-80MHz, 24+2K, 129K, , , 10, ?, x, , 1, , , , , TSSOP_16
+CH592 A, 32Khz-80MHz, 24+2K, 448K, , , 20, ?, ?, , 1, , , , , QFN_28
+CH592 D, 32Khz-80MHz, 24+2K, 448K, , , 12, ?, ?, , 1, , , , , QFN_20
+CH592 F, 32Khz-80MHz, 24+2K, 448K, , , 20, ?, ?, , 1, , , , , QFN_28
+CH592 X, 32Khz-80MHz, 24+2K, 448K, , , 24, ?, ?, , 1, , , , , QFN_32
   </script>
   <script id="embedded-price-csv" type="text/plain">
-#,Part No.,Price,Price 2,Freq,SRAM,Flash,Package,Link,Datasheet
-,L103 F8U6,$0.39 @30+,$0.34 @100+,96MHz,20K,64K,, https://www.lcsc.com/category/941.html?scene=FULL_MATCH&globalKeyword=ch32l103&s_z=n_q_ch32l103
-,M030 K9U7,$0.75 @30+,$0.65 @100+,72MHz,12K,64K,, https://www.lcsc.com/category/941.html?scene=FULL_MATCH&globalKeyword=ch32m030&s_z=n_q_ch32m030
-,V005 D6U6*,$0.18 @50+,$0.16 @150+,48MHz,6K,32K,QFN-12, https://www.lcsc.com/category/941.html?scene=FULL_MATCH&globalKeyword=ch32v005&s_z=n_q_ch32v005
-,V006 F8U7*,$0.21 @50+,$0.19 @150+,48MHz,8K,65K,QFN-20, https://www.lcsc.com/category/941.html?scene=FULL_MATCH&globalKeyword=ch32v006&s_z=n_q_ch32v006, https://arvidtek.com/wp-content/uploads/2025/06/CH32V006DS0-1.pdf
-,V103 C8T6,$0.82 @30+,$0.66 @250+,80MHz,20K,64K,, https://www.lcsc.com/category/941.html?scene=FULL_MATCH&globalKeyword=ch32v103&s_z=n_q_t_ch32v103
-,V203 F8U6*,$0.44 @30+,$0.39 @100+,144MHz,64K,128K,QFN-20, https://www.lcsc.com/category/941.html?scene=FULL_MATCH&globalKeyword=ch32v203&s_z=n_q_ch32v203, https://cdn-learn.adafruit.com/assets/assets/000/131/418/original/CH32V203DS0.PDF?1721655401
-,V205 CCT6,$1.23 @30+,$1.06 @250+,192MHz,32K,256K,, https://www.lcsc.com/category/941.html?scene=FULL_MATCH&globalKeyword=ch32v205&s_z=n_q_ch32v205
-,V208 CBU6*,$1.12 @30+,$0.95 @100+,144MHz,64K,128K,QFN-48, https://www.lcsc.com/category/941.html?scene=FULL_MATCH&globalKeyword=ch32v208&s_z=n_q_ch32v208, https://www.lcsc.com/datasheet/C5187528.pdf
-,V303 CBT6,$0.94 @30+,$0.80 @250+,144MHz,64K,256K,, https://www.lcsc.com/category/941.html?scene=FULL_MATCH&globalKeyword=ch32v303&s_z=n_q_ch32v303
-,V305 GBU6,$1.29 @30+,$1.12 @100+,144MHz,32K,128K,, https://www.lcsc.com/category/941.html?scene=FULL_MATCH&globalKeyword=ch32v305&s_z=n_q_ch32v305
-,V307 WCU6,$2.44 @30+,$2.13 @260+,144MHz,64K,256K,, https://www.lcsc.com/category/941.html?scene=FULL_MATCH&globalKeyword=ch32v307&s_z=n_q_t_ch32v307
-,V317 WCU6,$2.25 @30+,$1.96 @260+,144MHz,64K,256K,, https://www.lcsc.com/category/941.html?scene=FULL_MATCH&globalKeyword=ch32v317&s_z=n_q_ch32v317
-,V407 RET6*, $1.58 @30+,$1.38 @160+,200MHz,200K,512K,LQFP-64, https://www.lcsc.com/category/941.html?scene=FULL_MATCH&globalKeyword=ch32v407&s_z=n_q_ch32v407, https://stm32world.com/images/7/75/CH32V407DS0.pdf
-,V467 RET6*, $1.89 @30+,$1.66 @250+,200MHz,200K,4M-8M,LQFP-64, https://www.lcsc.com/category/941.html?scene=FULL_MATCH&globalKeyword=ch32v467&s_z=n_q_ch32v467, https://stm32world.com/images/7/75/CH32V407DS0.pdf
-,X033 F8P6,$0.35 @30+,$0.29 @72+,48MHz,20K,65K,, https://www.lcsc.com/category/941.html?scene=FULL_MATCH&globalKeyword=ch32x033&s_z=n_q_ch32x033
-,X035 F7P6,$0.35 @30+,$0.29 @72+,48MHz,20K,65K,, https://www.lcsc.com/category/941.html?scene=FULL_MATCH&globalKeyword=ch32x035&s_z=n_q_ch32x035
-,ESP32-C3FH4,$1.71 @30+,$1.51 @100+,160MHz,400K,4M,, https://www.lcsc.com/category/560.html?scene=FULL_MATCH&globalKeyword=esp32%2520c3fh&s_z=n_q_t_esp32%2520c3fh
-,ESP32-S2FH4,$2.00 @30+,$1.85 @100+,240MHz,384K,4M,, https://www.lcsc.com/category/560.html?scene=FULL_MATCH&globalKeyword=esp32%2520s2Fh&s_z=n_q_esp32%2520s2Fh
+#, Part No., Price, Price 2, Freq, SRAM, Flash, Package, Link, Datasheet
+L103 F8U6, $0.39 @30+, $0.34 @100+, 96MHz, 20K, 64K, , https://www.lcsc.com/category/941.html?scene=FULL_MATCH&globalKeyword=ch32l103&s_z=n_q_ch32l103
+M030 K9U7, $0.75 @30+, $0.65 @100+, 72MHz, 12K, 64K, , https://www.lcsc.com/category/941.html?scene=FULL_MATCH&globalKeyword=ch32m030&s_z=n_q_ch32m030
+V005 D6U6*, $0.18 @50+, $0.16 @150+, 48MHz, 6K, 32K, QFN-12, https://www.lcsc.com/category/941.html?scene=FULL_MATCH&globalKeyword=ch32v005&s_z=n_q_ch32v005
+V006 F8U7*, $0.21 @50+, $0.19 @150+, 48MHz, 8K, 65K, QFN-20, https://www.lcsc.com/category/941.html?scene=FULL_MATCH&globalKeyword=ch32v006&s_z=n_q_ch32v006, https://arvidtek.com/wp-content/uploads/2025/06/CH32V006DS0-1.pdf
+V103 C8T6, $0.82 @30+, $0.66 @250+, 80MHz, 20K, 64K, , https://www.lcsc.com/category/941.html?scene=FULL_MATCH&globalKeyword=ch32v103&s_z=n_q_t_ch32v103
+V203 F8U6*, $0.44 @30+, $0.39 @100+, 144MHz, 64K, 128K, QFN-20, https://www.lcsc.com/category/941.html?scene=FULL_MATCH&globalKeyword=ch32v203&s_z=n_q_ch32v203, https://cdn-learn.adafruit.com/assets/assets/000/131/418/original/CH32V203DS0.PDF?1721655401
+V205 CCT6, $1.23 @30+, $1.06 @250+, 192MHz, 32K, 256K, , https://www.lcsc.com/category/941.html?scene=FULL_MATCH&globalKeyword=ch32v205&s_z=n_q_ch32v205
+V208 CBU6*, $1.12 @30+, $0.95 @100+, 144MHz, 64K, 128K, QFN-48, https://www.lcsc.com/category/941.html?scene=FULL_MATCH&globalKeyword=ch32v208&s_z=n_q_ch32v208, https://www.lcsc.com/datasheet/C5187528.pdf
+V303 CBT6, $0.94 @30+, $0.80 @250+, 144MHz, 64K, 256K, , https://www.lcsc.com/category/941.html?scene=FULL_MATCH&globalKeyword=ch32v303&s_z=n_q_ch32v303
+V305 GBU6, $1.29 @30+, $1.12 @100+, 144MHz, 32K, 128K, , https://www.lcsc.com/category/941.html?scene=FULL_MATCH&globalKeyword=ch32v305&s_z=n_q_ch32v305
+V307 WCU6, $2.44 @30+, $2.13 @260+, 144MHz, 64K, 256K, , https://www.lcsc.com/category/941.html?scene=FULL_MATCH&globalKeyword=ch32v307&s_z=n_q_t_ch32v307
+V317 WCU6, $2.25 @30+, $1.96 @260+, 144MHz, 64K, 256K, , https://www.lcsc.com/category/941.html?scene=FULL_MATCH&globalKeyword=ch32v317&s_z=n_q_ch32v317
+V407 RET6*, $1.58 @30+, $1.38 @160+, 200MHz, 200K, 512K, LQFP-64, https://www.lcsc.com/category/941.html?scene=FULL_MATCH&globalKeyword=ch32v407&s_z=n_q_ch32v407, https://stm32world.com/images/7/75/CH32V407DS0.pdf
+V467 RET6*, $1.89 @30+, $1.66 @250+, 200MHz, 200K, 4M-8M, LQFP-64, https://www.lcsc.com/category/941.html?scene=FULL_MATCH&globalKeyword=ch32v467&s_z=n_q_ch32v467, https://stm32world.com/images/7/75/CH32V407DS0.pdf
+X033 F8P6, $0.35 @30+, $0.29 @72+, 48MHz, 20K, 65K, , https://www.lcsc.com/category/941.html?scene=FULL_MATCH&globalKeyword=ch32x033&s_z=n_q_ch32x033
+X035 F7P6, $0.35 @30+, $0.29 @72+, 48MHz, 20K, 65K, , https://www.lcsc.com/category/941.html?scene=FULL_MATCH&globalKeyword=ch32x035&s_z=n_q_ch32x035
+ESP32-C3FH4, $1.71 @30+, $1.51 @100+, 160MHz, 400K, 4M, , https://www.lcsc.com/category/560.html?scene=FULL_MATCH&globalKeyword=esp32%2520c3fh&s_z=n_q_t_esp32%2520c3fh
+ESP32-S2FH4, $2.00 @30+, $1.85 @100+, 240MHz, 384K, 4M, , https://www.lcsc.com/category/560.html?scene=FULL_MATCH&globalKeyword=esp32%2520s2Fh&s_z=n_q_esp32%2520s2Fh
 
-,CH570Q*,$0.23 @50+,$0.21 @150+,100MHz,12K,240K,DFN-10x3, https://www.lcsc.com/category/941.html?scene=FULL_MATCH&globalKeyword=CH570&s_z=s_q_CH570, https://www.mikrocontroller.net/attachment/670693/CH572DS1_en.PDF
-,CH571F,$0.48 @30+,$0.45 @100+,32Khz-60MHz,18K,192K+32K,, https://www.lcsc.com/category/941.html?scene=FULL_MATCH&globalKeyword=CH571&s_z=n_q_CH571, https://www.lcsc.com/datasheet/C2856288.pdf
-,CH572Q*,$0.30 @50+,$0.27 @150+,100MHz,12K,240K,DFN-10x3, https://www.lcsc.com/category/941.html?scene=FULL_MATCH&globalKeyword=CH572&s_z=n_q_CH572, https://www.mikrocontroller.net/attachment/670693/CH572DS1_en.PDF
-,CH582F,$0.86 @30+,$0.73 @100+,20MHz,32K,448K+32K,, https://www.lcsc.com/category/941.html?scene=FULL_MATCH&globalKeyword=CH582&s_z=n_q_t_CH582
-,CH583M,$0.79 @30+,$0.68 @100+,20MHz,32K,448K+32K,, https://www.lcsc.com/category/941.html?scene=FULL_MATCH&globalKeyword=CH583&s_z=n_q_t_CH583
-,CH584F*,$0.68 @30+,$0.58 @100+,78MHz,96K,448K+32K,QFN-32, https://www.lcsc.com/category/941.html?scene=FULL_MATCH&globalKeyword=CH584&s_z=n_q_CH584
-,CH585F,$1.06 @30+,$0.91 @100+,78MHz,128K,448K+32K,QFN-32, https://www.lcsc.com/category/941.html?scene=FULL_MATCH&globalKeyword=CH585&s_z=n_q_CH585, https://github.com/openwch/ch585/blob/main/Datasheet/CH585DS1_EN.PDF
-,CH591D,$0.42 @30+,$0.36 @100+,32Khz-80MHz,26K,192K+32K,, https://www.lcsc.com/category/941.html?scene=FULL_MATCH&globalKeyword=CH591&s_z=n_q_CH591, https://github.com/openwch/ch585/blob/main/Datasheet/CH585DS1_EN.PDF
-,CH592X,$0.60 @30+,$0.56 @100+,32Khz-80MHz,26K,448K+32K,, https://www.lcsc.com/category/941.html?scene=FULL_MATCH&globalKeyword=CH592&s_z=n_q_t_CH592, https://datasheet.lcsc.com/datasheet/pdf/195457185b45aff3efac3ebe886b4956.pdf?productCode=C20606919#page=105
+CH570Q, $0.23 @50+, $0.21 @150+, 100MHz, 12K, 240K, DFN-10x3, https://www.lcsc.com/category/941.html?scene=FULL_MATCH&globalKeyword=CH570&s_z=s_q_CH570, https://www.mikrocontroller.net/attachment/670693/CH572DS1_en.PDF
+CH571F, $0.48 @30+, $0.45 @100+, 32Khz-60MHz, 18K, 192K+32K, , https://www.lcsc.com/category/941.html?scene=FULL_MATCH&globalKeyword=CH571&s_z=n_q_CH571, https://www.lcsc.com/datasheet/C2856288.pdf
+CH572Q, $0.30 @50+, $0.27 @150+, 100MHz, 12K, 240K, DFN-10x3, https://www.lcsc.com/category/941.html?scene=FULL_MATCH&globalKeyword=CH572&s_z=n_q_CH572, https://www.mikrocontroller.net/attachment/670693/CH572DS1_en.PDF
+CH572D*, $0.28 @50+, $0.23 @150+, 100Mhz, 12K, 240K, QFN20, https://www.lcsc.com/category/941.html?scene=FULL_MATCH&globalKeyword=CH572&s_z=n_q_CH572, https://www.mikrocontroller.net/attachment/670693/CH572DS1_en.PDF
+CH582F, $0.86 @30+, $0.73 @100+, 20MHz, 32K, 448K+32K, , https://www.lcsc.com/category/941.html?scene=FULL_MATCH&globalKeyword=CH582&s_z=n_q_t_CH582
+CH583M, $0.79 @30+, $0.68 @100+, 20MHz, 32K, 448K+32K, , https://www.lcsc.com/category/941.html?scene=FULL_MATCH&globalKeyword=CH583&s_z=n_q_t_CH583
+CH584F*, $0.68 @30+, $0.58 @100+, 78MHz, 96K, 448K+32K, QFN-32, https://www.lcsc.com/category/941.html?scene=FULL_MATCH&globalKeyword=CH584&s_z=n_q_CH584
+CH585F, $1.06 @30+, $0.91 @100+, 78MHz, 128K, 448K+32K, QFN-32, https://www.lcsc.com/category/941.html?scene=FULL_MATCH&globalKeyword=CH585&s_z=n_q_CH585, https://github.com/openwch/ch585/blob/main/Datasheet/CH585DS1_EN.PDF
+CH591D, $0.42 @30+, $0.36 @100+, 32Khz-80MHz, 26K, 192K+32K, , https://www.lcsc.com/category/941.html?scene=FULL_MATCH&globalKeyword=CH591&s_z=n_q_CH591, https://github.com/openwch/ch585/blob/main/Datasheet/CH585DS1_EN.PDF
+CH592X, $0.60 @30+, $0.56 @100+, 32Khz-80MHz, 26K, 448K+32K, , https://www.lcsc.com/category/941.html?scene=FULL_MATCH&globalKeyword=CH592&s_z=n_q_t_CH592, https://datasheet.lcsc.com/datasheet/pdf/195457185b45aff3efac3ebe886b4956.pdf?productCode=C20606919#page=105
   </script>
   <script id="embedded-block-data" type="text/plain">
 CH32V002, 48Mhz, 4KB Ram, 16KB Flash; GPTM * 1, AdvancedTM * 1, SysTick * 1, WDOG * 2; GPIO * 18, UART * 1, I2C * 1, SPI * 1; 12bit ADC * 8
@@ -207,6 +218,9 @@ CH32V407, 200Mhz, 4MB-8MB Ram, 512KB Flash; GPTM * 4, AdvancedTM * 4, BasicTM * 
 CH592, 32Khz-80Mhz, 26KB Ram, 512KB Flash; Timer * 4, PWM * 12; GPIO * 24, UART * 4, SPI * 1, I2C * 1; 12bit ADC * 12, TouchKey * 12, Segment-LCD; #r: USB (host/device)
 
 </script>
+  <script id="embedded-pinout-data" type="text/plain">
+CH32V003F4P6; TSSOP-20; 1<color:#a83232>, PD4<color:#a83232>, A7/UCK, T2CH1ETR/OPO/T1CH4ETR_; 2, PD5, A5/UTX, T2CH4_/URX_; 3, PD6, A6/URX, T2CH3_/UTX_; 4, PD7/NRST, T2CH4/OPP1/UCK_, —; 5, PA1/OSCI, A1/T1CH2, OPN0_; 6, PA2/OSCO, A0/T1CH2N, OPP0/AETR2_; 7, VSS, Power, Ground; 8, PD0, T1CH1N/OPN1, SDA_/UTX_; 9, VDD, Power, Supply; 10, PC0, T2CH3, UTX_/NSS_/T1CH3_; 11, PC1, SDA/NSS, T2CH4_/T2CH1ETR_/T1BKIN_/URX_; 12, PC2, SCL/URTS, T1BKIN/AETR_/T2CH2_/T1ETR_; 13, PC3, T1CH3/T1CH1N_, UCTS_; 14, PC4, A2/T1CH4, MCO/T1CH2N_; 15, PC5, SCK/T1ETR, T2CH1ETR_/SCL_/UCK_/T1CH3_; 16, PC6, MOSI/T1CH3N, UCTS_/SDA_; 17, PC7, MISO, T1CH2_/T2CH2_/URTS_; 18, PD1/SWIO, AETR2/T1CH3N, SCL_/URX_; 19, PD2, A3/T1CH1, T2CH3_/T1CH2N_; 20, PD3, A4/T2CH2, AETR/UCTS/T1CH4_
+  </script>
   <script src="app.js" defer></script>
 </body>
 </html>
