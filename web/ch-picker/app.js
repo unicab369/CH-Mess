@@ -471,7 +471,7 @@ function makeQfn20ReferenceDiagram(chip) {
     return element;
   };
   setAttrs(svg, { class: 'pinout-qfn-reference', viewBox: '0 25 1400 445', role: 'img', 'aria-label': `${chip.partNumber} QFN-20 pinout` });
-  add(svg, 'text', { x: 700, y: 35, class: 'qfn-title' }, formatPinoutPartNumber(chip));
+  add(svg, 'text', { x: 700, y: 50, class: 'qfn-title' }, formatPinoutPartNumber(chip));
 
   const cx = 700;
   const cy = 265;
@@ -507,15 +507,16 @@ function makeQfn20ReferenceDiagram(chip) {
     if (!pin) return;
     const point = pinPoints.get(number);
     const y = group.ys[index];
-    const railX = group.side === 'left' ? 486 : 914;
+    const railX = point.x + (group.side === 'left' ? -15 : 15);
+    const nameEdge = group.side === 'left' ? 486 : 914;
     const labels = pin.labels.flatMap((label) => label.text.split('/').filter(Boolean));
     const pinName = labels.shift() || '';
     const functions = labels;
     const mainWidth = Math.max(60, pinName.length * 6 + 22);
     const blocks = functions.map((label) => ({ label, width: Math.max(30, label.length * 6 + 14) }));
-    const mainX = group.side === 'left' ? railX - mainWidth : railX;
+    const mainX = group.side === 'left' ? nameEdge - mainWidth : nameEdge;
     const textColor = (label) => /^(VSS|VDD)$/.test(label) ? '#fff' : '#101719';
-    const textX = railX;
+    const textX = nameEdge;
     add(svg, 'polyline', {
       points: `${point.x},${point.y} ${railX},${point.y} ${railX},${y} ${textX},${y}`,
       class: 'qfn-connector'
