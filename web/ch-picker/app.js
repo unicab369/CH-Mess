@@ -378,7 +378,7 @@ function readPinoutData() {
     }).filter(Boolean);
     return {
       id: `${name}:${packageName}`,
-      name: /^CH32V00[56]/i.test(name) ? 'CH32V005/6' : /^CH32V00[24]/i.test(name) ? 'CH32V002/4' : /^CH32[MV]007/i.test(name) ? 'CH32x007' : /^CH32[FLV]103/i.test(name) ? 'CH32x103' : /^CH32V4(?:07|67)/i.test(name) ? 'CH32x4xx' : /^CH32V208/i.test(name) ? 'CH32V208' : /^CH59[12]/i.test(name) ? 'CH591/2' : /^CH58[45]/i.test(name) ? 'CH584/5' : /^CH58[123]/i.test(name) ? 'CH582/3' : /^CH57[02]/i.test(name) ? 'CH570/2' : name.replace(/(?:CBU6|GBU6|RBT6|WBU6|F4P6|A4M6|F4U6|D4U6|F6P1|F6U1|F8U6|G6U6|G8R6|K8U6|K8U7)$/i, ''),
+      name: /^CH32V00[56]/i.test(name) ? 'CH32V005/6' : /^CH32V00[24]/i.test(name) ? 'CH32V002/4' : /^CH32[MV]007/i.test(name) ? 'CH32x007' : /^CH32[FLMV]103/i.test(name) ? 'CH32x103' : /^CH32V4(?:07|67)/i.test(name) ? 'CH32x4xx' : /^CH32V208/i.test(name) ? 'CH32V208' : /^CH59[12]/i.test(name) ? 'CH591/2' : /^CH58[45]/i.test(name) ? 'CH584/5' : /^CH58[123]/i.test(name) ? 'CH582/3' : /^CH57[02]/i.test(name) ? 'CH570/2' : name.replace(/(?:CBU6|GBU6|RBT6|WBU6|F4P6|A4M6|F4U6|D4U6|F6P1|F6U1|F8U6|G6U6|G8R6|K8U6|K8U7)$/i, ''),
       partNumber: name,
       packageName,
       pins
