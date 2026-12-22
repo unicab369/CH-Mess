@@ -54,13 +54,13 @@
       <div id="block-diagram" class="block-diagram" aria-live="polite"></div>
     </section>
     <section class="diagram-view" id="diagram-view" aria-label="Chip pinout diagram" hidden>
-      <div class="diagram-toolbar">
+      <div class="diagram-toolbar" style="display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line);color:var(--muted);font-size:13px">
         <label for="chip-part-select">Chip part</label>
         <select id="chip-part-select"></select>
         <label for="package-select">Package</label>
         <select id="package-select"></select>
       </div>
-      <div class="pinout-scroll">
+      <div style="overflow:auto">
         <div id="pinout-diagram" class="pinout-diagram" aria-live="polite"></div>
       </div>
     </section>

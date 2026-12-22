@@ -406,9 +406,10 @@ packageNames.forEach((name) => packageSelect.add(new Option(name, name)));
 
 function makePinElement(pin, side) {
   const row = document.createElement('div');
-  row.className = `pinout-pin pinout-pin-${side}`;
+  row.className = `pinout-pin-${side}`;
+  row.style.cssText = 'display:grid;min-width:0;align-items:center;gap:6px';
   const number = document.createElement('span');
-  number.className = 'pinout-number';
+  number.style.cssText = 'position:relative;display:flex;width:24px;height:18px;align-items:center;justify-content:center;gap:3px;border:1px solid #53675a;border-radius:0;background:#23312e;color:#c7d0ca;font:500 10px var(--mono)';
   number.textContent = pin.number;
   if (pin.numberColor) number.style.color = resolvePinColor(pin.numberColor);
   if (pin.number === 1) {
@@ -418,10 +419,12 @@ function makePinElement(pin, side) {
     number.append(marker);
   }
   const labels = document.createElement('span');
-  labels.className = 'pinout-labels';
+  labels.style.cssText = 'display:grid;min-width:0;gap:1px';
   pin.labels.forEach((label, index) => {
     const text = document.createElement('span');
-    text.className = index === 0 ? 'pinout-main-label' : 'pinout-alt-label';
+    text.style.cssText = index === 0
+      ? 'overflow-wrap:anywhere;color:#c7d0ca;font:500 10px var(--mono)'
+      : 'overflow-wrap:anywhere;color:#c7d0ca;font:9px var(--mono)';
     text.textContent = label.text;
     if (label.color) text.style.color = resolvePinColor(label.color);
     labels.append(text);
@@ -435,10 +438,10 @@ function makePinElement(pin, side) {
 
 function makeInteriorPinCell(pin, showNumber) {
   const cell = document.createElement('span');
-  cell.className = 'pinout-interior-cell';
+  cell.style.cssText = 'min-width:0;padding:2px;overflow-wrap:anywhere';
   if (!pin) return cell;
   if (showNumber) {
-    cell.classList.add('pinout-interior-number');
+    cell.style.cssText = 'position:relative;display:flex;align-items:center;justify-content:center;gap:3px;color:#c7d0ca;font:500 12px var(--mono);text-align:center';
     const number = document.createElement('span');
     number.textContent = pin.number;
     cell.append(number);
@@ -451,7 +454,7 @@ function makeInteriorPinCell(pin, showNumber) {
     if (pin.numberColor) cell.style.color = resolvePinColor(pin.numberColor);
     return cell;
   }
-  cell.classList.add('pinout-interior-label');
+  cell.style.cssText = 'color:#c7d0ca;font:500 10px var(--mono);text-align:center';
   const label = pin.labels[0];
   if (label) {
     cell.textContent = label.text;
@@ -468,8 +471,8 @@ function makeAlternatePinLabels(pin, side) {
   const row = document.createElement('div');
   row.className = `pinout-alt-row pinout-alt-row-${side}`;
   const wire = document.createElement('div');
-  wire.className = 'pinout-pad-wire';
   wire.setAttribute('aria-hidden', 'true');
+  wire.style.cssText = 'position:absolute;top:calc(50% - .5px);right:0;left:0;z-index:0;height:0;border-top:1px solid var(--pin-wire)';
   row.append(wire);
   const [primary, ...labels] = pin.labels;
   const primaryParts = primary?.text.split('/') || [];
@@ -523,8 +526,8 @@ function makeQfnReferenceDiagram(chip) {
   const bodySide = perSide === 17 ? 470 : perSide === 16 ? 440 : perSide === 12 ? 266 : 180;
   const innerBodySide = perSide === 17 ? 376 : perSide === 16 ? 352 : perSide === 12 ? 216 : 146;
   const radius = bodySide / Math.SQRT2;
-  add(svg, 'rect', { x: cx - bodySide / 2, y: cy - bodySide / 2, width: bodySide, height: bodySide, transform: `rotate(45 ${cx} ${cy})`, class: 'qfn-body-outer' });
-  add(svg, 'rect', { x: cx - innerBodySide / 2, y: cy - innerBodySide / 2, width: innerBodySide, height: innerBodySide, transform: `rotate(45 ${cx} ${cy})`, class: 'qfn-body-inner' });
+  add(svg, 'rect', { x: cx - bodySide / 2, y: cy - bodySide / 2, width: bodySide, height: bodySide, transform: `rotate(45 ${cx} ${cy})`, fill: '#777b7c', stroke: '#101718', 'stroke-width': 3 });
+  add(svg, 'rect', { x: cx - innerBodySide / 2, y: cy - innerBodySide / 2, width: innerBodySide, height: innerBodySide, transform: `rotate(45 ${cx} ${cy})`, fill: '#c9cccb', stroke: '#101718', 'stroke-width': 2 });
   add(svg, 'text', { x: cx, y: cy - 12, class: 'qfn-center-title' }, chip.packageName);
   add(svg, 'text', { x: cx, y: cy + 18, class: 'qfn-center-title' }, 'TOP VIEW');
 
@@ -537,7 +540,7 @@ function makeQfnReferenceDiagram(chip) {
     ? 'BOOT0=GND'
     : chip.partNumber === 'CH32V203G6U6' ? 'BOOT1=GND'
       : chip.partNumber === 'CH32L103F8U6' ? 'BOOT0=VSS' : '';
-  if (centerNote) add(svg, 'text', { x: cx, y: cy + 80, class: 'qfn-center-note' }, centerNote);
+  if (centerNote) add(svg, 'text', { x: cx, y: cy + 80, style: 'fill:#222;font:italic 11px var(--mono);text-anchor:middle' }, centerNote);
   const edgePin = (start, end, index, sideCount) => {
     const t = (index + 1) / (sideCount + 1);
     return { x: start.x + (end.x - start.x) * t, y: start.y + (end.y - start.y) * t };
@@ -609,7 +612,7 @@ function makeQfnReferenceDiagram(chip) {
   setAttrs(svg, { viewBox: `140 ${viewTop} 1120 ${lastPinY + 32 - viewTop}` });
   const pinOnePoint = pinPoints.get(1);
   const pinOneDotOffset = perSide === 7 ? 20 : perSide === 8 || perSide === 12 || perSide === 16 ? 13 : 19;
-  if (pinOnePoint) add(svg, 'circle', { cx: pinOnePoint.x + pinOneDotOffset, cy: pinOnePoint.y + pinOneDotOffset, r: 4, class: 'qfn-pin1-dot' });
+  if (pinOnePoint) add(svg, 'circle', { cx: pinOnePoint.x + pinOneDotOffset, cy: pinOnePoint.y + pinOneDotOffset, r: 4, fill: '#111718' });
 
   groups.forEach((group) => group.nums.forEach((number, index) => {
     const pin = pinMap.get(number);
@@ -668,7 +671,7 @@ function makeQfnReferenceDiagram(chip) {
       });
     }
 
-    const marker = add(svg, 'rect', { x: point.x - markerSize / 2, y: point.y - markerSize / 2, width: markerSize, height: markerSize, transform: `rotate(45 ${point.x} ${point.y})`, class: 'qfn-pin-marker' });
+    const marker = add(svg, 'rect', { x: point.x - markerSize / 2, y: point.y - markerSize / 2, width: markerSize, height: markerSize, transform: `rotate(45 ${point.x} ${point.y})`, fill: '#c9cccb', stroke: '#14191a', 'stroke-width': 1.5 });
     if (pin.number === 1) marker.setAttribute('stroke', '#777');
     add(svg, 'text', { x: point.x, y: point.y + 1, class: 'qfn-pin-number' }, String(number));
   }));
@@ -700,7 +703,7 @@ function renderPinoutDiagram() {
   }
   if (!chips.length) {
     const message = document.createElement('p');
-    message.className = 'pinout-empty';
+    message.style.cssText = 'margin:0;color:var(--muted)';
     message.textContent = 'Choose a chip part or package to view pinouts.';
     pinoutDiagram.append(message);
     return;
@@ -737,7 +740,7 @@ function renderPinoutDiagram() {
     const centerPad = chip.pins.find((pin) => pin.number === 0);
     if (centerPad) {
       const pad = document.createElement('span');
-      pad.className = 'pinout-center-pad';
+      pad.style.cssText = 'position:absolute;bottom:6px;left:50%;z-index:2;padding:2px 5px;transform:translateX(-50%);border:1px solid #53675a;background:#23312e;color:#c7d0ca;font:7px var(--mono)';
       pad.textContent = `0 · ${centerPad.labels[0]?.text || 'VSS'}`;
       body.append(pad);
     }
@@ -770,7 +773,7 @@ function renderPinoutDiagram() {
     stage.style.setProperty('--pin-row-height', '30px');
     body.style.setProperty('--pin-rows', pinRows);
     const heading = document.createElement('div');
-    heading.className = 'pinout-chip-heading';
+    heading.style.cssText = 'position:absolute;top:-30px;left:50%;z-index:2;display:grid;gap:2px;width:max-content;max-width:168px;transform:translateX(-50%);text-align:center';
     heading.append(chipName.cloneNode(true));
     body.replaceChildren();
     const centerPackageName = packageName.cloneNode(true);
@@ -782,7 +785,7 @@ function renderPinoutDiagram() {
       right.append(rightPin ? makeAlternatePinLabels(rightPin, 'right') : document.createElement('div'));
 
       const interiorRow = document.createElement('div');
-      interiorRow.className = 'pinout-interior-row';
+      interiorRow.style.cssText = 'display:grid;grid-template-columns:24px minmax(0,1fr) 77px minmax(0,1fr) 24px;align-items:center';
       interiorRow.append(
         makeInteriorPinCell(leftPin, true),
         document.createElement('span'),
@@ -794,7 +797,7 @@ function renderPinoutDiagram() {
     }
     body.classList.add('pinout-two-side-body');
     const center = document.createElement('div');
-    center.className = 'pinout-chip-center';
+    center.style.cssText = 'position:relative;min-width:0';
     center.append(heading, body);
     stage.append(left, center, right);
   }
@@ -808,7 +811,7 @@ function renderBlockDiagram() {
   blockDiagram.replaceChildren();
   if (!blockChips.length) {
     const message = document.createElement('p');
-    message.className = 'block-empty';
+    message.style.cssText = 'margin:0;padding:48px 20px;border:1px dashed #40584d;border-radius:12px;color:var(--muted);text-align:center';
     message.textContent = 'No block diagram data is available yet.';
     blockDiagram.append(message);
     return;
@@ -816,9 +819,9 @@ function renderBlockDiagram() {
 
   blockChips.forEach((chip) => {
     const block = document.createElement('article');
-    block.className = 'chip-system-block';
+    block.style.cssText = 'width:100%;min-width:0;overflow:hidden;border:1px solid #40584d;border-radius:16px;background:#172524;box-shadow:0 18px 44px #0004';
     const header = document.createElement('h2');
-    header.className = 'chip-system-name';
+    header.style.cssText = "display:grid;align-items:center;margin:0;padding:7px 12px;border-bottom:1px solid var(--accent);background:#263628;color:var(--accent);font:400 12px 'Space Grotesk',sans-serif;text-align:center";
     header.style.gridTemplateColumns = `repeat(${chip.headerParts.length}, minmax(0, 1fr))`;
     chip.headerParts.forEach((item) => {
       const cell = document.createElement('span');
@@ -832,12 +835,13 @@ function renderBlockDiagram() {
     const flushColumns = () => {
       if (!columnRun.length) return;
       const columns = document.createElement('div');
-      columns.className = 'chip-system-columns';
+      columns.style.display = 'grid';
       columns.style.gridTemplateColumns = `repeat(${columnRun.length}, minmax(110px, 1fr))`;
       columnRun.forEach((items) => {
         columnIndex += 1;
         const column = document.createElement('section');
         column.className = `block-group block-group-${columnIndex}`;
+        column.style.cssText = 'min-width:0;margin:10px 5px;padding:12px 14px';
         const list = document.createElement('ul');
         items.forEach((item) => {
           const entry = document.createElement('li');
