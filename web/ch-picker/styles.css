@@ -41,7 +41,7 @@ h1 { margin: 0; font-family: 'Space Grotesk', 'DM Sans', sans-serif; font-size: 
 .pinout-diagram { min-width: 880px; padding: 68px 26px 26px 0; }
 .pinout-package-set { display: grid; grid-template-columns: minmax(760px, 1fr); gap: 80px; align-items: start; }
 .pinout-package-set > .pinout-stage { min-width: 760px; }
-.pinout-qfn-reference { display: block; width: 1000px; min-width: 1000px; max-width: 1000px; height: auto; margin: -40px 0 0 12px; overflow: visible; }
+.pinout-qfn-reference { display: block; width: 1000px; min-width: 1000px; max-width: 1000px; height: auto; margin: -40px auto 0; overflow: visible; }
 .qfn-title { fill: #edf3e9; font: 600 20px 'Space Grotesk', sans-serif; text-anchor: middle; }
 .qfn-subtitle { fill: #c7d0ca; font: 13px var(--mono); text-anchor: middle; }
 .qfn-body-outer { fill: #777b7c; stroke: #101718; stroke-width: 3; }

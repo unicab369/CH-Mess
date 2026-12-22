@@ -20,16 +20,17 @@ const pinoutSelect = document.querySelector('#pinout-chip-select');
 const pinoutDiagram = document.querySelector('#pinout-diagram');
 
 const datasets = {
-  CH32V: '#embedded-ch32v-csv',
+  CH32V00x: '#embedded-ch32v-csv',
+  CH32Vxx: '#embedded-ch32v-csv',
   'CH32X/L': ['#embedded-ch32x-csv', '#embedded-ch32l-csv'],
   CH5xx: '#embedded-ch5xx-csv',
   Price: '#embedded-price-csv'
 };
 
 let chips = [];
-const validDatasets = new Set(['CH32V', 'CH32X/L', 'CH5xx', 'Price', 'Block', 'Diagram']);
+const validDatasets = new Set(['CH32V00x', 'CH32Vxx', 'CH32X/L', 'CH5xx', 'Price', 'Block', 'Diagram']);
 const initialDataset = new URLSearchParams(window.location.search).get('family');
-let activeDataset = validDatasets.has(initialDataset) ? initialDataset : 'CH32V';
+let activeDataset = validDatasets.has(initialDataset) ? initialDataset : 'CH32V00x';
 let sortColumn = activeDataset === 'Price' ? 2 : null;
 let sortDirection = 1;
 const defaultVisibleColumns = new Set([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 16]);
@@ -149,6 +150,8 @@ function buildColumnPicker() {
 function applyColumnVisibility() {
   const widths = activeDataset === 'Price'
     ? [38, 90, 102, 102, 100, 70, 78, 90, 60, 90]
+    : activeDataset === 'CH32V00x'
+      ? [...columnWidths, 100]
     : columnWidths;
   const visibleWidth = columns.reduce((total, _, index) => total + (visibleColumns.has(index) ? widths[index] : 0), 0);
   table.style.width = `${visibleWidth}px`;
@@ -204,7 +207,8 @@ function render() {
       const row = document.createElement('tr');
       chip.forEach((value, index) => {
         const cell = document.createElement('td');
-        if (activeDataset === 'Price' && ['LCSC', 'Datasheet'].includes(columns[index]) && value.trim()) {
+        const linkColumn = (activeDataset === 'Price' && columns[index] === 'LCSC') || columns[index] === 'Datasheet';
+        if (linkColumn && value.trim()) {
           try {
             const url = new URL(value.trim());
             if (url.protocol === 'http:' || url.protocol === 'https:') {
@@ -250,11 +254,17 @@ function showError(message) {
 async function loadChips(datasetName = activeDataset) {
   try {
     const isPrice = datasetName === 'Price';
+    const hasDatasheetColumn = datasetName === 'CH32V00x';
     columns = isPrice
       ? ['#', 'Part No.', 'Price', 'Price 2', 'Freq', 'SRAM', 'Flash', 'Package', 'LCSC', 'Datasheet']
-      : ['#', 'Part No.', 'Freq', 'SRAM', 'Flash', 'VDD MIN', 'VDD MAX', 'GPIO', 'SPI', 'IIC', 'UART', 'RTC', 'IIS', 'CAN', 'USB2.0', 'Features', 'Package'];
+      : ['#', 'Part No.', 'Freq', 'SRAM', 'Flash', 'VDD MIN', 'VDD MAX', 'GPIO', 'SPI', 'IIC', 'UART', 'RTC', 'IIS', 'CAN', 'USB2.0', 'Features', 'Package', ...(hasDatasheetColumn ? ['Datasheet'] : [])];
     visibleColumns.clear();
-    (isPrice ? columns.map((_, index) => index) : defaultVisibleColumns).forEach((index) => visibleColumns.add(index));
+    const initialColumns = isPrice
+      ? columns.map((_, index) => index)
+      : hasDatasheetColumn
+        ? [...defaultVisibleColumns, columns.length - 1]
+        : defaultVisibleColumns;
+    initialColumns.forEach((index) => visibleColumns.add(index));
     packageFilter.closest('.filter-wrap').hidden = isPrice;
     columnPicker.hidden = isPrice;
     document.querySelector('.catalog').classList.toggle('price-view', isPrice);
@@ -265,12 +275,20 @@ async function loadChips(datasetName = activeDataset) {
       if (!csvText?.trim()) throw new Error(`Embedded ${datasetName} data is missing.`);
       const datasetRecords = parseCSV(csvText);
       const header = datasetRecords.shift();
-      if (!header || header.length !== columns.length) throw new Error(`The ${datasetName} data should contain ${columns.length} columns.`);
+      const expectedHeaderColumns = hasDatasheetColumn || datasetName === 'CH32Vxx' ? columns.length + (hasDatasheetColumn ? 0 : 1) : columns.length;
+      if (!header || header.length !== expectedHeaderColumns) throw new Error(`The ${datasetName} data should contain ${expectedHeaderColumns} columns.`);
       return datasetRecords;
+    }).filter((record) => {
+      const isV00xPart = /^V00[2-7](?:\s|$)/i.test(record[0] || '');
+      if (datasetName === 'CH32V00x') return isV00xPart;
+      if (datasetName === 'CH32Vxx') return !isV00xPart;
+      return true;
     });
+    const expectedRecordColumns = columns.length - 1;
     chips = records
       .map((record) => record[0] === '' ? record.slice(1) : record)
-      .filter((record) => isPrice ? record.length <= columns.length - 1 : record.length === columns.length - 1)
+      .map((record) => datasetName === 'CH32Vxx' ? record.slice(0, -1) : record)
+      .filter((record) => isPrice ? record.length <= expectedRecordColumns : record.length === expectedRecordColumns)
       .map((record) => ['', ...record, ...Array(Math.max(0, columns.length - 1 - record.length)).fill('')]);
     if (!chips.length) throw new Error(`The ${datasetName} CSV does not contain any chip rows.`);
 
@@ -313,13 +331,13 @@ const blockChips = readBlockData();
 const pinColorCodes = {
   analog: '#e9c46a',
   timer: '#5db7b0',
-  spi: '#72c6a1',
+  spi: '#c084fc',
   i2c: '#7b9cff',
   uart: '#f4a261',
   aurt: '#f4a261',
   other: '#aeb4b9',
   vdd: '#fa1717',
-  vss: '#8b5e3c'
+  vss: '#5b3826'
 };
 
 function resolvePinColor(color) {
@@ -346,7 +364,9 @@ function pinLabelTextColor(backgroundColor, fallback) {
 }
 
 function readPinoutData() {
-  const text = document.querySelector('#embedded-pinout-data')?.textContent || '';
+  const text = ['embedded-pinout-v002-data', 'embedded-pinout-v003-data', 'embedded-pinout-v0056-data']
+    .map((id) => document.getElementById(id)?.textContent || '')
+    .join('\n');
   return text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean).map((line) => {
     const segments = line.split(';').map((segment) => segment.trim());
     const name = segments.shift() || '';
@@ -363,7 +383,7 @@ function readPinoutData() {
     }).filter(Boolean);
     return {
       id: `${name}:${packageName}`,
-      name: /^CH32V00[56]/i.test(name) ? 'CH32V005/6' : name.replace(/(?:F4P6|A4M6|F4U6)$/i, ''),
+      name: /^CH32V00[56]/i.test(name) ? 'CH32V005/6' : name.replace(/(?:F4P6|A4M6|F4U6|D4U6)$/i, ''),
       partNumber: name,
       packageName,
       pins
@@ -493,7 +513,7 @@ function makeQfnReferenceDiagram(chip) {
     return element;
   };
   setAttrs(svg, { class: 'pinout-qfn-reference', viewBox: '140 25 1120 445', role: 'img', 'aria-label': `${formatPinoutPartNumber(chip)} ${chip.packageName} pinout` });
-  add(svg, 'text', { x: 700, y: 75, class: 'qfn-title' }, formatPinoutPartNumber(chip));
+  add(svg, 'text', { x: 700, y: 55, class: 'qfn-title' }, formatPinoutPartNumber(chip));
 
   const pinCount = Math.max(...chip.pins.map((pin) => pin.number));
   const perSide = pinCount / 4;
@@ -543,7 +563,8 @@ function makeQfnReferenceDiagram(chip) {
     const point = pinPoints.get(number);
     const y = group.ys[index];
     const markerVertexY = point.y + (group.vertex === 'top' ? -14 : 14);
-    const nameEdge = group.side === 'left' ? 550 : 850;
+    const pinNameGap = 44;
+    const nameEdge = point.x + (group.side === 'left' ? -pinNameGap : pinNameGap);
     const labels = pin.labels.flatMap((label) => label.text.split('/').filter(Boolean).map((text) => ({ text, color: label.color })));
     const pinName = labels.shift() || { text: '', color: '' };
     const functions = labels;
