@@ -48,13 +48,13 @@ const alternativeFunctionColumnsByChip = {
   CH32V208: ['ADC', 'TIM1', 'TIM2', 'UART', 'USB', 'I2C', 'SPI', 'ETH', 'OPA', 'CAN', 'SYS'],
   CH32V002: ['ADC', 'TIM1', 'TIM2', 'UART', 'I2C', 'SPI', 'SYS'],
   CH32V004: ['ADC', 'TIM1', 'TIM2', 'UART', 'I2C', 'SPI', 'SYS'],
-  'CH32V005/6': ['ADC', 'TIM1', 'TIM2', 'UART', 'I2C', 'SPI', 'OPA', 'SYS'],
-  CH32V003: ['ADC', 'TIM1', 'TIM2', 'UART', 'I2C', 'SPI', 'SWIO', 'OPA', 'SYS'],
-  CH32V007: ['ADC', 'TIM1', 'TIM2', 'UART', 'I2C', 'SPI', 'OPA', 'CMP', 'SYS'],
+  CH32V006: ['ADC', 'TIM1', 'TIM2', 'UART', 'I2C', 'SPI', 'OPA', 'SYS'],
+  CH32V003: ['ADC', 'TIM1', 'TIM2', 'UART', 'I2C', 'SPI', 'OPA', 'SYS'],
   CH32V203: ['ADC', 'TIM1', 'TIM2', 'UART', 'USB', 'I2C', 'SPI', 'ETH', 'OPA', 'CAN', 'SYS'],
   'CH32V3xx': ['ADC/DAC', 'TIM1', 'TIM2', 'UART', 'USB', 'I2C', 'SPI/I2S', 'ETH', 'FSMC/SDIO', 'DVP', 'OPA', 'CAN', 'SYS'],
   'CH32V4xx': ['ADC/DAC', 'TIM1/8', 'TIM2/3/4/5', 'USART1/2/3/4/5', 'USART6/7/8/9/10', 'I2C/I3C', 'SPI/I2S', 'USB', 'ETH', 'FSMC/SDIO', 'LTDC', 'DVP', 'OPA', 'CAN', 'SYS']
 };
+alternativeFunctionColumnsByChip.CH32V007 = [...alternativeFunctionColumnsByChip.CH32V006.slice(0, -1), 'CMP', 'SYS'];
 const alternativePinFunctionsByChip = {
   CH32V208: [
   { pin: 'PA0', func: { ADC: 'A_IN0', TIM: 'CH1, ETR, CH1_ETR_2, T5_CH1', UART: 'UART2_CTS', SYS: 'WKUP' } },
@@ -139,7 +139,7 @@ const alternativePinFunctionsByChip = {
     { pin: 'PC6', func: { T1: 'CH1_1, CH3N_3', UART: 'UCTS_2, UCTS_3', I2C: 'SDA_2, SDA_3', SPI: 'MOSI, MOSI_1' } },
     { pin: 'PC7', func: { T1: 'CH2_1, CH2_3', TIM: 'CH2_3', UART: 'URTS_2, URTS_3', SPI: 'MISO, MISO_1' } },
     { pin: 'PD0', func: { T1: 'CH1N, CH1N_2', UART: 'UTX_1', I2C: 'SDA_1', OPA: 'OPN1' } },
-    { pin: 'PD1', func: { ADC: 'AETR2', T1: 'CH3N, CH3N_1, CH3N_2', UART: 'URX_1', I2C: 'SCL_1', SWIO: 'SWIO' } },
+    { pin: 'PD1', func: { ADC: 'AETR2', T1: 'CH3N, CH3N_1, CH3N_2', UART: 'URX_1', I2C: 'SCL_1', SYS: 'SWIO' } },
     { pin: 'PD2', func: { ADC: 'A3', T1: 'CH1, CH2N_3, CH1_2', TIM: 'CH3_1' } },
     { pin: 'PD3', func: { ADC: 'A4, AETR', T1: 'CH4_1', TIM: 'CH2, CH2_2', UART: 'UCTS' } },
     { pin: 'PD4', func: { ADC: 'A7', T1: 'ETR_2, CH4_3', TIM: 'CH1ETR(1)', UART: 'UCK' } },
@@ -168,49 +168,72 @@ const alternativePinFunctionsByChip = {
     { pin: 'PD6', func: { ADC: 'A_IN6', TIM: 'CH3_3', UART: 'UTX_1, URX', SPI: 'MOSI_4' } },
     { pin: 'PD7', func: { TIM: 'CH4, CH4_1', UART: 'UCTS_4, UCTS_5', SYS: 'RST' } }
   ];
-alternativePinFunctionsByChip['CH32V005/6'] = [
-  { pin: 'PA0', func: { T1: 'CH1_9, CH1N_4, CH1N_5, CH1N_6', TIM: 'CH1_ETR_5', UART: 'UART1_TX_8, UART1_TX_9, UART2_CTS_2, UART2_CTS_3' } },
-  { pin: 'PA1', func: { ADC: 'A_IN1', T1: 'CH2, CH2_1, CH2_9', TIM: 'CH2_5, CH2_6', UART: 'UART1_RX_8, UART2_RTS_2, UART2_RTS_3, UART2_RTS_4, UART2_RTS_5', SYS: 'XI', SPI: 'SPI_SCK_5', OPA: 'OPA_N0' } },
-  { pin: 'PA2', func: { ADC: 'A_IN0, A_IETR_1', T1: 'CH3_9, CH2N, CH2N_1, CH2N_4, CH2N_5, CH2N_6', TIM: 'CH3_5, CH3_6, CH3_7', UART: 'UART2_TX_2', SYS: 'XO', SPI: 'SPI_MOSI_5', OPA: 'OPA_P0' } },
-  { pin: 'PA3', func: { T1: 'CH1_4, CH1_5, CH1_6, CH4_9, CH1N_8', TIM: 'CH4_5, CH4_6, CH4_7', UART: 'UART2_RX_2' } },
-  { pin: 'PA4', func: { UART: 'UART2_TX_1, UART2_CTS, UART2_CTS_5', OPA: 'OPA_N2' } },
-  { pin: 'PA5', func: { UART: 'UART1_RTS_4, UART1_RTS_5, UART2_RX_1, UART2_RX_6, UART2_RTS', OPA: 'OPA_OUT1' } },
-  { pin: 'PA6', func: { UART: 'UART2_TX_6' } },
-  { pin: 'PA7', func: { T1: 'BKIN_6', UART: 'UART2_TX, UART2_CTS_1, UART2_CTS_6', SYS: 'RST' } },
-  { pin: 'PB0', func: { T1: 'CH2_4, CH2_5, CH2_6, CH2N_8', UART: 'UART2_TX_4', SPI: 'SPI_NSS_3' } },
-  { pin: 'PB1', func: { T1: 'CH3_4, CH3_6, CH3N_8', TIM: 'CH1_ETR_6', UART: 'UART2_RX_4', SPI: 'SPI_SCK_3' } },
+alternativePinFunctionsByChip.CH32V006 = [
+  { pin: 'PA0', func: { T1: 'CH1_9, CH1N_4, CH1N_5, CH1N_6', TIM: 'CH1_ETR_5', UART: 'UTX1_8, UTX1_9, UCTS2_2, UCTS2_3' } },
+  { pin: 'PA1', func: { ADC: 'A_IN1', T1: 'CH2, CH2_1, CH2_9', TIM: 'CH2_5, CH2_6', UART: 'URX1_8, URTS2_2, URTS2_3, URTS2_4, URTS2_5', SYS: 'XI', SPI: 'SPI_SCK_5', OPA: 'OPA_N0' } },
+  { pin: 'PA2', func: { ADC: 'A_IN0, A_IETR_1', T1: 'CH3_9, CH2N, CH2N_1, CH2N_4, CH2N_5, CH2N_6', TIM: 'CH3_5, CH3_6, CH3_7', UART: 'UTX2_2', SYS: 'XO', SPI: 'SPI_MOSI_5', OPA: 'OPA_P0' } },
+  { pin: 'PA3', func: { T1: 'CH1_4, CH1_5, CH1_6, CH4_9, CH1N_8', TIM: 'CH4_5, CH4_6, CH4_7', UART: 'URX2_2' } },
+  { pin: 'PA4', func: { UART: 'UTX2_1, UCTS2, UCTS2_5', OPA: 'OPA_N2' } },
+  { pin: 'PA5', func: { UART: 'URTS1_4, URTS1_5, URX2_1, URX2_6, URTS2', OPA: 'OPA_OUT1' } },
+  { pin: 'PA6', func: { UART: 'UTX2_6' } },
+  { pin: 'PA7', func: { T1: 'BKIN_6', UART: 'UTX2, UCTS2_1, UCTS2_6', SYS: 'RST' } },
+  { pin: 'PB0', func: { T1: 'CH2_4, CH2_5, CH2_6, CH2N_8', UART: 'UTX2_4', SPI: 'SPI_NSS_3' } },
+  { pin: 'PB1', func: { T1: 'CH3_4, CH3_6, CH3N_8', TIM: 'CH1_ETR_6', UART: 'URX2_4', SPI: 'SPI_SCK_3' } },
   { pin: 'PB2', func: { T1: 'CH4_6, BKIN_7, BKIN_8, BKIN_9', SPI: 'SPI_MISO_3' } },
-  { pin: 'PB3', func: { T1: 'BKIN_4, BKIN_5', TIM: 'CH2_2', UART: 'UART1_TX_5, UART1_RX_4, UART2_RX, UART2_RTS_1, UART2_RTS_6', SYS: 'SWCLK', I2C: 'I2C_SCL_4', SPI: 'SPI_MISO_2' } },
-  { pin: 'PB4', func: { T1: 'ETR_7, ETR_8, ETR_9', UART: 'UART1_RTS_6, UART1_RTS_7', SPI: 'SPI_MOSI_6' } },
-  { pin: 'PB5', func: { UART: 'UART1_TX_7', I2C: 'I2C_SCL_3', SPI: 'SPI_SCK_6, SPI_MISO_5' } },
-  { pin: 'PB6', func: { TIM: 'CH4_4', UART: 'UART1_RX_7, UART2_CTS_4', I2C: 'I2C_SDA_3' } },
-  { pin: 'PC0', func: { T1: 'CH3_2, CH1N_7, CH1N_9', TIM: 'CH1_ETR_4, CH3, CH3_1', UART: 'UART1_TX_3', SPI: 'SPI_NSS_1, SPI_MOSI_3' } },
-  { pin: 'PC1', func: { T1: 'CH2N_7, CH2N_9, BKIN_2, BKIN_3', TIM: 'CH1_ETR_1, CH1_ETR_3, CH2_4, CH4_2', UART: 'UART1_RX_3', I2C: 'I2C_SDA', SPI: 'SPI_NSS, SPI_NSS_5' } },
-  { pin: 'PC2', func: { ADC: 'A_RETR_1', T1: 'CH3N_7, CH3N_9, BKIN, BKIN_1, ETR_3', TIM: 'CH2_2', UART: 'UART1_RTS, UART1_RTS_2', I2C: 'I2C_SCL' } },
-  { pin: 'PC3', func: { T1: 'CH3, CH3_1, CH3_5, CH1N_2, CH1N_3', TIM: 'CH3_4', UART: 'UART1_CTS_2' } },
-  { pin: 'PC4', func: { ADC: 'A_IN2', T1: 'CH1_3, CH1_7, CH1_8, CH4, CH4_1, CH2N_2', UART: 'UART1_RX_9, UART2_TX_5', SYS: 'MCO', SPI: 'SPI_NSS_2, SPI_NSS_6' } },
-  { pin: 'PC5', func: { T1: 'CH2_7, CH2_8, CH3_3, ETR, ETR_2', TIM: 'CH1_ETR_2', UART: 'UART1_TX_6', SYS: 'RST(1)', I2C: 'I2C_SCL_2', SPI: 'SPI_SCK, SPI_SCK_1' } },
-  { pin: 'PC6', func: { T1: 'CH1_2, CH3_7, CH3_8, CH3N_3', UART: 'UART1_RX_6, UART1_CTS_1, UART1_CTS_3', I2C: 'I2C_SDA_2', SPI: 'SPI_MOSI, SPI_MOSI_1' } },
-  { pin: 'PC7', func: { T1: 'CH2_2, CH2_3, CH4_7, CH4_8', TIM: 'CH2_3', UART: 'UART1_CTS_6, UART1_CTS_7, UART1_RTS_1, UART1_RTS_3', SPI: 'SPI_MISO, SPI_MISO_1, SPI_MISO_6' } },
-  { pin: 'PD0', func: { T1: 'CH1N, CH1N_1, CH3N_4, CH3N_5, CH3N_6', UART: 'UART1_TX_2', I2C: 'I2C_SDA_1', OPA: 'OPA_N1' } },
-  { pin: 'PD1', func: { ADC: 'A_IETR', T1: 'CH4_4, CH4_5, CH3N, CH3N_1, CH3N_2', UART: 'UART1_TX_4, UART1_RX_2, UART1_RX_5, UART2_RX_5', SYS: 'SWIO, SWDIO', I2C: 'I2C_SCL_1, I2C_SDA_4', OPA: 'OPA_P3' } },
-  { pin: 'PD2', func: { ADC: 'A_IN3', T1: 'CH1, CH1_1, CH2N_3', TIM: 'CH3_2', UART: 'UART1_CTS_8, UART2_TX_3', SPI: 'SPI_SCK_2' } },
-  { pin: 'PD3', func: { ADC: 'A_IN4, A_RETR', T1: 'CH4_2', TIM: 'CH1_ETR_7, CH2, CH2_1', UART: 'UART1_CTS, UART1_RTS_8, UART2_RX_3', SPI: 'SPI_NSS_4, SPI_MOSI_2', OPA: 'OPA_P2' } },
-  { pin: 'PD4', func: { ADC: 'A_IN7', T1: 'CH4_3, ETR_1, ETR_4, ETR_5, ETR_6', TIM: 'CH1_ETR, CH2_7', UART: 'UART1_RTS_9', SPI: 'SPI_SCK_4', OPA: 'OPA_OUT0' } },
-  { pin: 'PD5', func: { ADC: 'A_IN5', TIM: 'CH4_3', UART: 'UART1_TX, UART1_RX_1, UART1_CTS_9', SPI: 'SPI_MISO_4' } },
-  { pin: 'PD6', func: { ADC: 'A_IN6', TIM: 'CH3_3', UART: 'UART1_TX_1, UART1_RX', SPI: 'SPI_MOSI_4' } },
-  { pin: 'PD7', func: { TIM: 'CH4, CH4_1', UART: 'UART1_CTS_4, UART1_CTS_5', SYS: 'RST', OPA: 'OPA_P1' } }
+  { pin: 'PB3', func: { T1: 'BKIN_4, BKIN_5', TIM: 'CH2_2', UART: 'UTX1_5, URX1_4, URX2, URTS2_1, URTS2_6', SYS: 'SWCLK', I2C: 'I2C_SCL_4', SPI: 'SPI_MISO_2' } },
+  { pin: 'PB4', func: { T1: 'ETR_7, ETR_8, ETR_9', UART: 'URTS1_6, URTS1_7', SPI: 'SPI_MOSI_6' } },
+  { pin: 'PB5', func: { UART: 'UTX1_7', I2C: 'I2C_SCL_3', SPI: 'SPI_SCK_6, SPI_MISO_5' } },
+  { pin: 'PB6', func: { TIM: 'CH4_4', UART: 'URX1_7, UCTS2_4', I2C: 'I2C_SDA_3' } },
+  { pin: 'PC0', func: { T1: 'CH3_2, CH1N_7, CH1N_9', TIM: 'CH1_ETR_4, CH3, CH3_1', UART: 'UTX1_3', SPI: 'SPI_NSS_1, SPI_MOSI_3' } },
+  { pin: 'PC1', func: { T1: 'CH2N_7, CH2N_9, BKIN_2, BKIN_3', TIM: 'CH1_ETR_1, CH1_ETR_3, CH2_4, CH4_2', UART: 'URX1_3', I2C: 'I2C_SDA', SPI: 'SPI_NSS, SPI_NSS_5' } },
+  { pin: 'PC2', func: { ADC: 'A_RETR_1', T1: 'CH3N_7, CH3N_9, BKIN, BKIN_1, ETR_3', TIM: 'CH2_2', UART: 'URTS1, URTS1_2', I2C: 'I2C_SCL' } },
+  { pin: 'PC3', func: { T1: 'CH3, CH3_1, CH3_5, CH1N_2, CH1N_3', TIM: 'CH3_4', UART: 'UCTS1_2' } },
+  { pin: 'PC4', func: { ADC: 'A_IN2', T1: 'CH1_3, CH1_7, CH1_8, CH4, CH4_1, CH2N_2', UART: 'URX1_9, UTX2_5', SYS: 'MCO', SPI: 'SPI_NSS_2, SPI_NSS_6' } },
+  { pin: 'PC5', func: { T1: 'CH2_7, CH2_8, CH3_3, ETR, ETR_2', TIM: 'CH1_ETR_2', UART: 'UTX1_6', SYS: 'RST(1)', I2C: 'I2C_SCL_2', SPI: 'SPI_SCK, SPI_SCK_1' } },
+  { pin: 'PC6', func: { T1: 'CH1_2, CH3_7, CH3_8, CH3N_3', UART: 'URX1_6, UCTS1_1, UCTS1_3', I2C: 'I2C_SDA_2', SPI: 'SPI_MOSI, SPI_MOSI_1' } },
+  { pin: 'PC7', func: { T1: 'CH2_2, CH2_3, CH4_7, CH4_8', TIM: 'CH2_3', UART: 'UCTS1_6, UCTS1_7, URTS1_1, URTS1_3', SPI: 'SPI_MISO, SPI_MISO_1, SPI_MISO_6' } },
+  { pin: 'PD0', func: { T1: 'CH1N, CH1N_1, CH3N_4, CH3N_5, CH3N_6', UART: 'UTX1_2', I2C: 'I2C_SDA_1', OPA: 'OPA_N1' } },
+  { pin: 'PD1', func: { ADC: 'A_IETR', T1: 'CH4_4, CH4_5, CH3N, CH3N_1, CH3N_2', UART: 'UTX1_4, URX1_2, URX1_5, URX2_5', SYS: 'SWIO, SWDIO', I2C: 'I2C_SCL_1, I2C_SDA_4', OPA: 'OPA_P3' } },
+  { pin: 'PD2', func: { ADC: 'A_IN3', T1: 'CH1, CH1_1, CH2N_3', TIM: 'CH3_2', UART: 'UCTS1_8, UTX2_3', SPI: 'SPI_SCK_2' } },
+  { pin: 'PD3', func: { ADC: 'A_IN4, A_RETR', T1: 'CH4_2', TIM: 'CH1_ETR_7, CH2, CH2_1', UART: 'UCTS1, URTS1_8, URX2_3', SPI: 'SPI_NSS_4, SPI_MOSI_2', OPA: 'OPA_P2' } },
+  { pin: 'PD4', func: { ADC: 'A_IN7', T1: 'CH4_3, ETR_1, ETR_4, ETR_5, ETR_6', TIM: 'CH1_ETR, CH2_7', UART: 'URTS1_9', SPI: 'SPI_SCK_4', OPA: 'OPA_OUT0' } },
+  { pin: 'PD5', func: { ADC: 'A_IN5', TIM: 'CH4_3', UART: 'UTX1, URX1_1, UCTS1_9', SPI: 'SPI_MISO_4' } },
+  { pin: 'PD6', func: { ADC: 'A_IN6', TIM: 'CH3_3', UART: 'UTX1_1, URX1', SPI: 'SPI_MOSI_4' } },
+  { pin: 'PD7', func: { TIM: 'CH4, CH4_1', UART: 'UCTS1_4, UCTS1_5', SYS: 'RST', OPA: 'OPA_P1' } }
 ];
-const ch32V007ComparatorFunctions = {
-  PA6: 'CMP1_N2', PB3: 'CMP1_P1', PC0: 'CMP1_OUT0', PC2: 'CMP1_N0',
-  PC5: 'CMP1_P0', PD2: 'CMP1_P2', PD5: 'CMP1_N1'
-};
-alternativePinFunctionsByChip.CH32V007 = alternativePinFunctionsByChip['CH32V005/6'].map((pin) => {
-  const func = { ...pin.func };
-  if (pin.pin === 'PA7') delete func.SYS;
-  if (ch32V007ComparatorFunctions[pin.pin]) func.CMP = ch32V007ComparatorFunctions[pin.pin];
-  return { ...pin, func };
-});
+alternativePinFunctionsByChip.CH32V007 = [
+  { pin: 'PA0', func: { T1: 'CH1_9, CH1N_4, CH1N_5, CH1N_6', TIM: 'CH1_ETR_5', UART: 'UTX1_8, UTX1_9, UCTS2_2, UCTS2_3' } },
+  { pin: 'PA1', func: { ADC: 'A_IN1', T1: 'CH2, CH2_1, CH2_9', TIM: 'CH2_5, CH2_6', UART: 'URX1_8, URTS2_2, URTS2_3, URTS2_4, URTS2_5', SYS: 'XI', SPI: 'SPI_SCK_5', OPA: 'OPA_N0' } },
+  { pin: 'PA2', func: { ADC: 'A_IN0, A_IETR_1', T1: 'CH3_9, CH2N, CH2N_1, CH2N_4, CH2N_5, CH2N_6', TIM: 'CH3_5, CH3_6, CH3_7', UART: 'UTX2_2', SYS: 'XO', SPI: 'SPI_MOSI_5', OPA: 'OPA_P0' } },
+  { pin: 'PA3', func: { T1: 'CH1_4, CH1_5, CH1_6, CH4_9, CH1N_8', TIM: 'CH4_5, CH4_6, CH4_7', UART: 'URX2_2' } },
+  { pin: 'PA4', func: { UART: 'UTX2_1, UCTS2, UCTS2_5', OPA: 'OPA_N2' } },
+  { pin: 'PA5', func: { UART: 'URTS1_4, URTS1_5, URX2_1, URX2_6, URTS2', OPA: 'OPA_OUT1' } },
+  { pin: 'PA6', func: { UART: 'UTX2_6', CMP: 'CMP1_N2' } },
+  { pin: 'PA7', func: { T1: 'BKIN_6', UART: 'UTX2, UCTS2_1, UCTS2_6' } },
+  { pin: 'PB0', func: { T1: 'CH2_4, CH2_5, CH2_6, CH2N_8', UART: 'UTX2_4', SPI: 'SPI_NSS_3' } },
+  { pin: 'PB1', func: { T1: 'CH3_4, CH3_6, CH3N_8', TIM: 'CH1_ETR_6', UART: 'URX2_4', SPI: 'SPI_SCK_3' } },
+  { pin: 'PB2', func: { T1: 'CH4_6, BKIN_7, BKIN_8, BKIN_9', SPI: 'SPI_MISO_3' } },
+  { pin: 'PB3', func: { T1: 'BKIN_4, BKIN_5', TIM: 'CH2_2', UART: 'UTX1_5, URX1_4, URX2, URTS2_1, URTS2_6', SYS: 'SWCLK', I2C: 'I2C_SCL_4', SPI: 'SPI_MISO_2', CMP: 'CMP1_P1' } },
+  { pin: 'PB4', func: { T1: 'ETR_7, ETR_8, ETR_9', UART: 'URTS1_6, URTS1_7', SPI: 'SPI_MOSI_6' } },
+  { pin: 'PB5', func: { UART: 'UTX1_7', I2C: 'I2C_SCL_3', SPI: 'SPI_SCK_6, SPI_MISO_5' } },
+  { pin: 'PB6', func: { TIM: 'CH4_4', UART: 'URX1_7, UCTS2_4', I2C: 'I2C_SDA_3' } },
+  { pin: 'PC0', func: { T1: 'CH3_2, CH1N_7, CH1N_9', TIM: 'CH1_ETR_4, CH3, CH3_1', UART: 'UTX1_3', SPI: 'SPI_NSS_1, SPI_MOSI_3', CMP: 'CMP1_OUT0' } },
+  { pin: 'PC1', func: { T1: 'CH2N_7, CH2N_9, BKIN_2, BKIN_3', TIM: 'CH1_ETR_1, CH1_ETR_3, CH2_4, CH4_2', UART: 'URX1_3', I2C: 'I2C_SDA', SPI: 'SPI_NSS, SPI_NSS_5' } },
+  { pin: 'PC2', func: { ADC: 'A_RETR_1', T1: 'CH3N_7, CH3N_9, BKIN, BKIN_1, ETR_3', TIM: 'CH2_2', UART: 'URTS1, URTS1_2', I2C: 'I2C_SCL', CMP: 'CMP1_N0' } },
+  { pin: 'PC3', func: { T1: 'CH3, CH3_1, CH3_5, CH1N_2, CH1N_3', TIM: 'CH3_4', UART: 'UCTS1_2' } },
+  { pin: 'PC4', func: { ADC: 'A_IN2', T1: 'CH1_3, CH1_7, CH1_8, CH4, CH4_1, CH2N_2', UART: 'URX1_9, UTX2_5', SYS: 'MCO', SPI: 'SPI_NSS_2, SPI_NSS_6' } },
+  { pin: 'PC5', func: { T1: 'CH2_7, CH2_8, CH3_3, ETR, ETR_2', TIM: 'CH1_ETR_2', UART: 'UTX1_6', SYS: 'RST(1)', I2C: 'I2C_SCL_2', SPI: 'SPI_SCK, SPI_SCK_1', CMP: 'CMP1_P0' } },
+  { pin: 'PC6', func: { T1: 'CH1_2, CH3_7, CH3_8, CH3N_3', UART: 'URX1_6, UCTS1_1, UCTS1_3', I2C: 'I2C_SDA_2', SPI: 'SPI_MOSI, SPI_MOSI_1' } },
+  { pin: 'PC7', func: { T1: 'CH2_2, CH2_3, CH4_7, CH4_8', TIM: 'CH2_3', UART: 'UCTS1_6, UCTS1_7, URTS1_1, URTS1_3', SPI: 'SPI_MISO, SPI_MISO_1, SPI_MISO_6' } },
+  { pin: 'PD0', func: { T1: 'CH1N, CH1N_1, CH3N_4, CH3N_5, CH3N_6', UART: 'UTX1_2', I2C: 'I2C_SDA_1', OPA: 'OPA_N1' } },
+  { pin: 'PD1', func: { ADC: 'A_IETR', T1: 'CH4_4, CH4_5, CH3N, CH3N_1, CH3N_2', UART: 'UTX1_4, URX1_2, URX1_5, URX2_5', SYS: 'SWIO, SWDIO', I2C: 'I2C_SCL_1, I2C_SDA_4', OPA: 'OPA_P3' } },
+  { pin: 'PD2', func: { ADC: 'A_IN3', T1: 'CH1, CH1_1, CH2N_3', TIM: 'CH3_2', UART: 'UCTS1_8, UTX2_3', SPI: 'SPI_SCK_2', CMP: 'CMP1_P2' } },
+  { pin: 'PD3', func: { ADC: 'A_IN4, A_RETR', T1: 'CH4_2', TIM: 'CH1_ETR_7, CH2, CH2_1', UART: 'UCTS1, URTS1_8, URX2_3', SPI: 'SPI_NSS_4, SPI_MOSI_2', OPA: 'OPA_P2' } },
+  { pin: 'PD4', func: { ADC: 'A_IN7', T1: 'CH4_3, ETR_1, ETR_4, ETR_5, ETR_6', TIM: 'CH1_ETR, CH2_7', UART: 'URTS1_9', SPI: 'SPI_SCK_4', OPA: 'OPA_OUT0' } },
+  { pin: 'PD5', func: { ADC: 'A_IN5', TIM: 'CH4_3', UART: 'UTX1, URX1_1, UCTS1_9', SPI: 'SPI_MISO_4', CMP: 'CMP1_N1' } },
+  { pin: 'PD6', func: { ADC: 'A_IN6', TIM: 'CH3_3', UART: 'UTX1_1, URX1', SPI: 'SPI_MOSI_4' } },
+  { pin: 'PD7', func: { TIM: 'CH4, CH4_1', UART: 'UCTS1_4, UCTS1_5', SYS: 'RST', OPA: 'OPA_P1' } }
+];
 alternativePinFunctionsByChip.CH32V203 = [
   { pin: 'PA0', func: { ADC: 'A_IN0', TIM: 'CH1, ETR, CH1_2, ETR_2, T5_CH1', UART: 'UART2_CTS', SYS: 'WKUP' } },
   { pin: 'PA1', func: { ADC: 'A_IN1', TIM: 'CH2, CH2_2, T5_CH2', UART: 'UART2_RTS' } },
@@ -1382,11 +1405,12 @@ function renderAlternativeFunctions() {
     const cell = document.createElement('th');
     cell.style.cssText = 'padding:8px;overflow-wrap:anywhere;vertical-align:top;white-space:pre-line;left:auto';
     if (index === 0) cell.style.width = '48px';
+    else if (column === 'UART') cell.style.width = '120px';
     else if (['ADC', 'ADC/DAC', 'SYS', 'I2C', 'I2C/I3C', 'SPI', 'SPI/I2S', 'USB', 'DVP', 'OPA', 'CAN'].includes(column)) cell.style.width = '100px';
     cell.textContent = column;
     alternativeTableHead.append(cell);
   });
-  const tableWidth = Math.max(900, 48 + columns.reduce((width, column) => width + (['ADC', 'ADC/DAC', 'SYS', 'I2C', 'I2C/I3C', 'SPI', 'SPI/I2S', 'USB', 'DVP', 'OPA', 'CAN'].includes(column) ? 100 : 160), 0));
+  const tableWidth = Math.max(900, 48 + columns.reduce((width, column) => width + (column === 'UART' ? 120 : ['ADC', 'ADC/DAC', 'SYS', 'I2C', 'I2C/I3C', 'SPI', 'SPI/I2S', 'USB', 'DVP', 'OPA', 'CAN'].includes(column) ? 100 : 160), 0));
   alternativeTable.style.width = `${tableWidth}px`;
   alternativeTable.style.minWidth = `${tableWidth}px`;
   alternativeNote.textContent = activeAlternativeChip === 'CH32V003' ? 'Note: TIM2_CH1, TIM2_ETR. OPO' : '';
@@ -1400,7 +1424,10 @@ function renderAlternativeFunctions() {
     columns.forEach((column) => {
       const cell = document.createElement('td');
       cell.style.cssText = 'height:auto;min-width:144px;padding:8px;overflow:visible;overflow-wrap:anywhere;vertical-align:top;white-space:pre-line;line-height:1.45;color:#d5dfd5';
-      if (['ADC', 'ADC/DAC', 'SYS', 'I2C', 'I2C/I3C', 'SPI', 'SPI/I2S', 'USB', 'DVP', 'OPA', 'CAN'].includes(column)) {
+      if (column === 'UART') {
+        cell.style.width = '120px';
+        cell.style.minWidth = '104px';
+      } else if (['ADC', 'ADC/DAC', 'SYS', 'I2C', 'I2C/I3C', 'SPI', 'SPI/I2S', 'USB', 'DVP', 'OPA', 'CAN'].includes(column)) {
         cell.style.width = '100px';
         cell.style.minWidth = '84px';
       }
