@@ -514,15 +514,18 @@ function makeQfnReferenceDiagram(chip) {
   };
   const pinCount = Math.max(...chip.pins.map((pin) => pin.number));
   const perSide = pinCount / 4;
-  const viewHeight = perSide === 8 ? 570 : 445;
-  setAttrs(svg, { class: `pinout-qfn-reference${perSide === 8 ? ' pinout-qfn-32' : ''}`, viewBox: `140 25 1120 ${viewHeight}`, role: 'img', 'aria-label': `${formatPinoutPartNumber(chip)} ${chip.packageName} pinout` });
-  add(svg, 'text', { x: 700, y: 55, class: 'qfn-title' }, formatPinoutPartNumber(chip));
+  const viewHeight = perSide === 16 ? 1200 : perSide === 12 ? 1000 : perSide === 8 ? 570 : 445;
+  const qfnClass = perSide === 16 ? ' pinout-lqfp64' : perSide === 12 ? ' pinout-qfn-48' : perSide === 8 ? ' pinout-qfn-32' : '';
+  setAttrs(svg, { class: `pinout-qfn-reference${qfnClass}`, viewBox: `140 25 1120 ${viewHeight}`, role: 'img', 'aria-label': `${formatPinoutPartNumber(chip)} ${chip.packageName} pinout` });
+  add(svg, 'text', { x: 700, y: perSide === 16 || perSide === 12 ? 220 : 55, class: 'qfn-title' }, formatPinoutPartNumber(chip));
 
   const cx = 700;
-  const cy = perSide === 8 ? 300 : 265;
-  const radius = 127;
-  add(svg, 'rect', { x: cx - 90, y: cy - 90, width: 180, height: 180, transform: `rotate(45 ${cx} ${cy})`, class: 'qfn-body-outer' });
-  add(svg, 'rect', { x: cx - 73, y: cy - 73, width: 146, height: 146, transform: `rotate(45 ${cx} ${cy})`, class: 'qfn-body-inner' });
+  const cy = perSide === 16 ? 700 : perSide === 12 ? 600 : perSide === 8 ? 300 : 265;
+  const bodySide = perSide === 16 ? 440 : perSide === 12 ? 266 : 180;
+  const innerBodySide = perSide === 16 ? 352 : perSide === 12 ? 216 : 146;
+  const radius = bodySide / Math.SQRT2;
+  add(svg, 'rect', { x: cx - bodySide / 2, y: cy - bodySide / 2, width: bodySide, height: bodySide, transform: `rotate(45 ${cx} ${cy})`, class: 'qfn-body-outer' });
+  add(svg, 'rect', { x: cx - innerBodySide / 2, y: cy - innerBodySide / 2, width: innerBodySide, height: innerBodySide, transform: `rotate(45 ${cx} ${cy})`, class: 'qfn-body-inner' });
   add(svg, 'text', { x: cx, y: cy - 12, class: 'qfn-center-title' }, chip.packageName);
   add(svg, 'text', { x: cx, y: cy + 18, class: 'qfn-center-title' }, 'TOP VIEW');
 
@@ -547,12 +550,26 @@ function makeQfnReferenceDiagram(chip) {
         { nums: [12, 11, 10], start: corners.top, end: corners.right, side: 'right', vertex: 'top', ys: [115, 155, 195] },
         { nums: [9, 8, 7], start: corners.right, end: corners.bottom, side: 'right', vertex: 'bottom', ys: [335, 375, 415] }
       ]
-    : perSide === 8
+    : perSide === 16
+      ? [
+          { nums: Array.from({ length: 16 }, (_, index) => index + 1), start: corners.top, end: corners.left, side: 'left', vertex: 'top', ys: Array.from({ length: 16 }, (_, index) => 253 + index * 27) },
+          { nums: Array.from({ length: 16 }, (_, index) => index + 17), start: corners.left, end: corners.bottom, side: 'left', vertex: 'bottom', ys: Array.from({ length: 16 }, (_, index) => 743 + index * 27) },
+          { nums: Array.from({ length: 16 }, (_, index) => 64 - index), start: corners.top, end: corners.right, side: 'right', vertex: 'top', ys: Array.from({ length: 16 }, (_, index) => 253 + index * 27) },
+          { nums: Array.from({ length: 16 }, (_, index) => 48 - index), start: corners.right, end: corners.bottom, side: 'right', vertex: 'bottom', ys: Array.from({ length: 16 }, (_, index) => 743 + index * 27) }
+        ]
+      : perSide === 12
+      ? [
+          { nums: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], start: corners.top, end: corners.left, side: 'left', vertex: 'top', ys: Array.from({ length: 12 }, (_, index) => 266 + index * 27) },
+          { nums: [13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24], start: corners.left, end: corners.bottom, side: 'left', vertex: 'bottom', ys: Array.from({ length: 12 }, (_, index) => 637 + index * 27) },
+          { nums: [48, 47, 46, 45, 44, 43, 42, 41, 40, 39, 38, 37], start: corners.top, end: corners.right, side: 'right', vertex: 'top', ys: Array.from({ length: 12 }, (_, index) => 266 + index * 27) },
+          { nums: [36, 35, 34, 33, 32, 31, 30, 29, 28, 27, 26, 25], start: corners.right, end: corners.bottom, side: 'right', vertex: 'bottom', ys: Array.from({ length: 12 }, (_, index) => 637 + index * 27) }
+        ]
+      : perSide === 8
       ? [
           { nums: [1, 2, 3, 4, 5, 6, 7, 8], start: corners.top, end: corners.left, side: 'left', vertex: 'top', ys: Array.from({ length: 8 }, (_, index) => 90 + index * 27) },
-          { nums: [9, 10, 11, 12, 13, 14, 15, 16], start: corners.left, end: corners.bottom, side: 'left', vertex: 'bottom', ys: Array.from({ length: 8 }, (_, index) => 351 + index * 27) },
+          { nums: [9, 10, 11, 12, 13, 14, 15, 16], start: corners.left, end: corners.bottom, side: 'left', vertex: 'bottom', ys: Array.from({ length: 8 }, (_, index) => 321 + index * 27) },
           { nums: [32, 31, 30, 29, 28, 27, 26, 25], start: corners.top, end: corners.right, side: 'right', vertex: 'top', ys: Array.from({ length: 8 }, (_, index) => 90 + index * 27) },
-          { nums: [24, 23, 22, 21, 20, 19, 18, 17], start: corners.right, end: corners.bottom, side: 'right', vertex: 'bottom', ys: Array.from({ length: 8 }, (_, index) => 351 + index * 27) }
+          { nums: [24, 23, 22, 21, 20, 19, 18, 17], start: corners.right, end: corners.bottom, side: 'right', vertex: 'bottom', ys: Array.from({ length: 8 }, (_, index) => 321 + index * 27) }
         ]
     : [
         { nums: [1, 2, 3, 4, 5], start: corners.top, end: corners.left, side: 'left', vertex: 'top', ys: [94, 124, 154, 184, 214] },
@@ -563,7 +580,8 @@ function makeQfnReferenceDiagram(chip) {
   const pinPoints = new Map();
   groups.forEach((group) => group.nums.forEach((number, index) => pinPoints.set(number, edgePin(group.start, group.end, index))));
   const pinOnePoint = pinPoints.get(1);
-  if (pinOnePoint) add(svg, 'circle', { cx: pinOnePoint.x + 19, cy: pinOnePoint.y + 19, r: 4, class: 'qfn-pin1-dot' });
+  const pinOneDotOffset = perSide === 8 || perSide === 12 || perSide === 16 ? 13 : 19;
+  if (pinOnePoint) add(svg, 'circle', { cx: pinOnePoint.x + pinOneDotOffset, cy: pinOnePoint.y + pinOneDotOffset, r: 4, class: 'qfn-pin1-dot' });
 
   groups.forEach((group) => group.nums.forEach((number, index) => {
     const pin = pinMap.get(number);
@@ -589,7 +607,8 @@ function makeQfnReferenceDiagram(chip) {
     const badge = (label, x, width, isPinName) => {
       const fill = resolvePinColor(label.color) || pinColorCodes.other;
       const stroke = '#131719';
-      add(svg, 'rect', { x, y: y - 13.5, width, height: 27, rx: 0, class: isPinName ? 'qfn-pin-name' : 'qfn-function', fill, stroke });
+      const badgeHeight = perSide === 8 || perSide === 12 || perSide === 16 ? 24 : 27;
+      add(svg, 'rect', { x, y: y - badgeHeight / 2, width, height: badgeHeight, rx: 0, class: isPinName ? 'qfn-pin-name' : 'qfn-function', fill, stroke });
       add(svg, 'text', { x: x + width / 2, y: y + 1, class: isPinName ? 'qfn-badge-text qfn-pin-name-text' : 'qfn-badge-text', fill: pinLabelTextColor(label.color, '#101719') }, label.text);
     };
     if (group.side === 'left') {
@@ -610,7 +629,8 @@ function makeQfnReferenceDiagram(chip) {
       });
     }
 
-    const marker = add(svg, 'rect', { x: point.x - 10, y: point.y - 10, width: 20, height: 20, transform: `rotate(45 ${point.x} ${point.y})`, class: 'qfn-pin-marker' });
+    const markerSize = perSide === 12 ? 18 : 20;
+    const marker = add(svg, 'rect', { x: point.x - markerSize / 2, y: point.y - markerSize / 2, width: markerSize, height: markerSize, transform: `rotate(45 ${point.x} ${point.y})`, class: 'qfn-pin-marker' });
     if (pin.number === 1) marker.setAttribute('stroke', '#777');
     add(svg, 'text', { x: point.x, y: point.y + 1, class: 'qfn-pin-number' }, String(number));
   }));
@@ -632,7 +652,11 @@ function renderPinoutDiagram() {
   const packageSet = document.createElement('div');
   packageSet.className = 'pinout-package-set';
   chips.forEach((chip) => {
-  if (/^QFN-(12|20|32)$/.test(chip.packageName)) {
+  if (chip.packageName === 'LQFP-64') {
+    packageSet.append(makeQfnReferenceDiagram(chip));
+    return;
+  }
+  if (/^QFN-(12|20|32|48)$/.test(chip.packageName)) {
     packageSet.append(makeQfnReferenceDiagram(chip));
     return;
   }
