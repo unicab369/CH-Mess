@@ -383,7 +383,7 @@ function readPinoutData() {
     }).filter(Boolean);
     return {
       id: `${name}:${packageName}`,
-      name: /^CH32V00[56]/i.test(name) ? 'CH32V005/6' : name.replace(/(?:F4P6|A4M6|F4U6|D4U6)$/i, ''),
+      name: /^CH32V00[56]/i.test(name) ? 'CH32V005/6' : /^CH32V00[24]/i.test(name) ? 'CH32V002/4' : name.replace(/(?:F4P6|A4M6|F4U6|D4U6|F6P1|F6U1)$/i, ''),
       partNumber: name,
       packageName,
       pins
@@ -512,13 +512,14 @@ function makeQfnReferenceDiagram(chip) {
     parent.append(element);
     return element;
   };
-  setAttrs(svg, { class: 'pinout-qfn-reference', viewBox: '140 25 1120 445', role: 'img', 'aria-label': `${formatPinoutPartNumber(chip)} ${chip.packageName} pinout` });
-  add(svg, 'text', { x: 700, y: 55, class: 'qfn-title' }, formatPinoutPartNumber(chip));
-
   const pinCount = Math.max(...chip.pins.map((pin) => pin.number));
   const perSide = pinCount / 4;
+  const viewHeight = perSide === 8 ? 570 : 445;
+  setAttrs(svg, { class: `pinout-qfn-reference${perSide === 8 ? ' pinout-qfn-32' : ''}`, viewBox: `140 25 1120 ${viewHeight}`, role: 'img', 'aria-label': `${formatPinoutPartNumber(chip)} ${chip.packageName} pinout` });
+  add(svg, 'text', { x: 700, y: 55, class: 'qfn-title' }, formatPinoutPartNumber(chip));
+
   const cx = 700;
-  const cy = 265;
+  const cy = perSide === 8 ? 300 : 265;
   const radius = 127;
   add(svg, 'rect', { x: cx - 90, y: cy - 90, width: 180, height: 180, transform: `rotate(45 ${cx} ${cy})`, class: 'qfn-body-outer' });
   add(svg, 'rect', { x: cx - 73, y: cy - 73, width: 146, height: 146, transform: `rotate(45 ${cx} ${cy})`, class: 'qfn-body-inner' });
@@ -546,6 +547,13 @@ function makeQfnReferenceDiagram(chip) {
         { nums: [12, 11, 10], start: corners.top, end: corners.right, side: 'right', vertex: 'top', ys: [115, 155, 195] },
         { nums: [9, 8, 7], start: corners.right, end: corners.bottom, side: 'right', vertex: 'bottom', ys: [335, 375, 415] }
       ]
+    : perSide === 8
+      ? [
+          { nums: [1, 2, 3, 4, 5, 6, 7, 8], start: corners.top, end: corners.left, side: 'left', vertex: 'top', ys: Array.from({ length: 8 }, (_, index) => 90 + index * 27) },
+          { nums: [9, 10, 11, 12, 13, 14, 15, 16], start: corners.left, end: corners.bottom, side: 'left', vertex: 'bottom', ys: Array.from({ length: 8 }, (_, index) => 351 + index * 27) },
+          { nums: [32, 31, 30, 29, 28, 27, 26, 25], start: corners.top, end: corners.right, side: 'right', vertex: 'top', ys: Array.from({ length: 8 }, (_, index) => 90 + index * 27) },
+          { nums: [24, 23, 22, 21, 20, 19, 18, 17], start: corners.right, end: corners.bottom, side: 'right', vertex: 'bottom', ys: Array.from({ length: 8 }, (_, index) => 351 + index * 27) }
+        ]
     : [
         { nums: [1, 2, 3, 4, 5], start: corners.top, end: corners.left, side: 'left', vertex: 'top', ys: [94, 124, 154, 184, 214] },
         { nums: [6, 7, 8, 9, 10], start: corners.left, end: corners.bottom, side: 'left', vertex: 'bottom', ys: [316, 346, 376, 406, 436] },
@@ -624,7 +632,7 @@ function renderPinoutDiagram() {
   const packageSet = document.createElement('div');
   packageSet.className = 'pinout-package-set';
   chips.forEach((chip) => {
-  if (/^QFN-(12|20)$/.test(chip.packageName)) {
+  if (/^QFN-(12|20|32)$/.test(chip.packageName)) {
     packageSet.append(makeQfnReferenceDiagram(chip));
     return;
   }
