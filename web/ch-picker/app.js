@@ -473,7 +473,6 @@ function makeAlternatePinLabels(pin, side) {
     text.className = 'pinout-pin-name-block';
     text.textContent = pinName;
     text.style.backgroundColor = resolvePinColor(primary.color) || pinColorCodes.other;
-    text.style.borderColor = pinName === 'VDD' ? '#e00000' : '#131719';
     text.style.color = pinLabelTextColor(primary.color, '#101719');
     row.append(text);
   }
@@ -487,7 +486,6 @@ function makeAlternatePinLabels(pin, side) {
     text.textContent = label.text;
     const backgroundColor = resolvePinColor(label.color) || pinColorCodes.other;
     text.style.backgroundColor = backgroundColor;
-    text.style.borderColor = backgroundColor;
     text.style.color = pinLabelTextColor(label.color, '#101719');
     row.append(text);
   });
@@ -626,9 +624,8 @@ function makeQfnReferenceDiagram(chip) {
     let cursor = group.side === 'left' ? mainX : mainX;
     const badge = (label, x, width, isPinName) => {
       const fill = resolvePinColor(label.color) || pinColorCodes.other;
-      const stroke = '#131719';
       const badgeHeight = perSide === 17 ? 22.3 : perSide === 7 || perSide === 8 ? 22.3 : perSide === 12 || perSide === 16 ? 24 : 27;
-      add(svg, 'rect', { x, y: y - badgeHeight / 2, width, height: badgeHeight, rx: 0, class: isPinName ? 'qfn-pin-name' : 'qfn-function', fill, stroke });
+      add(svg, 'rect', { x, y: y - badgeHeight / 2, width, height: badgeHeight, rx: 0, class: isPinName ? 'qfn-pin-name' : 'qfn-function', fill });
       add(svg, 'text', { x: x + width / 2, y: y + 1, class: isPinName ? 'qfn-badge-text qfn-pin-name-text' : 'qfn-badge-text', fill: pinLabelTextColor(label.color, '#101719') }, label.text);
     };
     if (group.side === 'left') {
@@ -762,6 +759,7 @@ function renderPinoutDiagram() {
     const right = document.createElement('div');
     right.className = 'pinout-side pinout-side-right';
     const pinRows = Math.max(leftPins.length, rightPins.length);
+    stage.style.setProperty('--pin-row-height', '25px');
     body.style.setProperty('--pin-rows', pinRows);
     const heading = document.createElement('div');
     heading.className = 'pinout-chip-heading';

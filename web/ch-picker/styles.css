@@ -9,7 +9,7 @@
   --muted: #91a39a;
   --accent: #c8f169;
   --pin-wire: #c7d0ca;
-  --pin-wire-width: 1.4px;
+  --pin-wire-width: 2px;
   --surface: #111c1d;
   --surface-raised: #1d2b29;
   --panel-shadow: 0 24px 70px #0003;
@@ -47,8 +47,8 @@ h1 { margin: 0; font-family: 'Space Grotesk', 'DM Sans', sans-serif; font-size: 
 .pinout-package-set { display: grid; grid-template-columns: minmax(532px, 1fr); gap: 56px; align-items: start; }
 .pinout-empty { margin: 0; color: var(--muted); }
 .pinout-package-set > .pinout-stage { min-width: 532px; }
-.pinout-qfn-reference { --diagram-width: 700px; display: block; width: var(--diagram-width); min-width: var(--diagram-width); max-width: var(--diagram-width); height: auto; margin: -28px auto 0; overflow: visible; }
-.pinout-qfn-reference.pinout-qfn-large { --diagram-width: 847px; }
+.pinout-qfn-reference { --diagram-width: 770px; display: block; width: var(--diagram-width); min-width: var(--diagram-width); max-width: var(--diagram-width); height: auto; margin: -28px auto 0; overflow: visible; }
+.pinout-qfn-reference.pinout-qfn-large { --diagram-width: 932px; }
 .pinout-qfn-reference.pinout-qfn-48 { --diagram-width: 805px; }
 .pinout-qfn-reference.pinout-qfn-68 { --diagram-width: 924px; }
 .pinout-qfn-reference:is(.pinout-qfn-large, .pinout-qfn-68) .qfn-badge-text { font-size: 11.2px; }
@@ -67,7 +67,7 @@ h1 { margin: 0; font-family: 'Space Grotesk', 'DM Sans', sans-serif; font-size: 
 .qfn-connector { fill: none; }
 .qfn-pin-marker { fill: #c9cccb; stroke: #14191a; stroke-width: 1.5; }
 .qfn-pin-number { fill: #111718; font: 13.5px var(--mono); text-anchor: middle; dominant-baseline: middle; }
-.qfn-pin-name, .qfn-function { stroke-width: 1.5; }
+.qfn-pin-name, .qfn-function { stroke: none; }
 .qfn-badge-text { font: 13.5px var(--mono); text-anchor: middle; dominant-baseline: middle; }
 .qfn-pin-name-text { font-weight: 500; }
 .pinout-stage { display: grid; grid-template-columns: minmax(0, 1fr) 98px minmax(0, 1fr); align-items: center; column-gap: 0; }
@@ -92,8 +92,8 @@ h1 { margin: 0; font-family: 'Space Grotesk', 'DM Sans', sans-serif; font-size: 
 .pinout-center-pad { position: absolute; bottom: 6px; left: 50%; z-index: 2; padding: 2px 5px; transform: translateX(-50%); border: 1px solid #53675a; background: #23312e; color: #c7d0ca; font: 7px var(--mono); }
 .pinout-package-name { color: var(--muted); font: 8px var(--mono); }
 .pinout-stage:not(.pinout-qfn-stage) .pinout-chip-body { min-height: 0; }
-.pinout-two-side-body { min-height: calc(var(--pin-rows) * 24px + 140px); grid-template-rows: repeat(var(--pin-rows), minmax(24px, 1fr)); align-content: stretch; justify-items: stretch; gap: 0; padding: 11px 0; }
-.pinout-stage:not(.pinout-qfn-stage) > .pinout-side { grid-template-rows: repeat(var(--pin-rows), minmax(24px, 1fr)); gap: 0; padding-block: 13px; }
+.pinout-two-side-body { min-height: calc(var(--pin-rows) * var(--pin-row-height) + 22px); grid-template-rows: repeat(var(--pin-rows), var(--pin-row-height)); align-content: stretch; justify-items: stretch; gap: 0; padding: 11px 0; }
+.pinout-stage:not(.pinout-qfn-stage) > .pinout-side { grid-template-rows: repeat(var(--pin-rows), var(--pin-row-height)); gap: 0; padding-block: 11px; }
 .pinout-two-side-body > .pinout-package-name { position: absolute; top: 50%; left: 50%; z-index: 2; padding: 3px 6px; transform: translate(-50%, -50%); background: #1d2b29; font-size: 10px; }
 .pinout-chip-center { position: relative; min-width: 0; }
 .pinout-chip-heading { position: absolute; top: -30px; left: 50%; z-index: 2; display: grid; gap: 2px; width: max-content; max-width: 168px; transform: translateX(-50%); text-align: center; }
@@ -104,9 +104,9 @@ h1 { margin: 0; font-family: 'Space Grotesk', 'DM Sans', sans-serif; font-size: 
 .pinout-alt-row { display: flex; flex-wrap: wrap; align-content: center; align-items: center; gap: 0; min-width: 0; }
 .pinout-alt-row-left { flex-direction: row-reverse; justify-content: flex-start; text-align: right; }
 .pinout-alt-row-right { flex-direction: row; justify-content: flex-start; text-align: left; }
-.pinout-pin-name-block, .pinout-function-block { display: inline-flex; align-items: center; min-height: 15px; padding: 1px 4px; border: 1px solid #354b43; border-radius: 0; background: var(--surface-raised); color: #c7d0ca; font: 9px var(--mono); white-space: nowrap; }
+.pinout-pin-name-block, .pinout-function-block { display: inline-flex; align-items: center; min-height: 15px; padding: 1px 4px; border: 0; box-shadow: none; border-radius: 0; background: var(--surface-raised); color: #c7d0ca; font: 9px var(--mono); white-space: nowrap; }
 .pinout-pad-connector { width: 12px; height: var(--pin-wire-width); flex: 0 0 12px; background: var(--pin-wire); }
-.pinout-pin-name-block { min-width: 22px; justify-content: center; padding-right: 2px; padding-left: 2px; border-color: #131719; background: #85888d; color: #fff; font-weight: 500; }
+.pinout-pin-name-block { min-width: 22px; justify-content: center; padding-right: 2px; padding-left: 2px; background: #85888d; color: #fff; font-weight: 500; }
 .pinout-function-block + .pinout-function-block { border-left-color: #91a39a; }
 .pinout-pin1-marker { position: absolute; right: -5px; display: inline-block; width: 7px; height: 7px; flex: 0 0 7px; border-radius: 50%; background: var(--muted); }
 .catalog-bottom { padding: 12px 16px; }
