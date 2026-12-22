@@ -328,14 +328,20 @@ function readPinoutData() {
         labels: fields.filter(Boolean).map(parseColoredPinLabel)
       };
     }).filter(Boolean);
-    return { name, packageName, pins };
+    return {
+      id: `${name}:${packageName}`,
+      name: name.replace(/(?:F4P6|A4M6|F4U6)$/i, ''),
+      partNumber: name,
+      packageName,
+      pins
+    };
   }).filter((chip) => chip.name && chip.pins.length);
 }
 
 const pinoutChips = readPinoutData();
 const chipPinoutOptions = document.createElement('optgroup');
 chipPinoutOptions.label = 'Chip pinouts';
-pinoutChips.forEach((chip) => chipPinoutOptions.append(new Option(`${chip.name} · ${chip.packageName}`, chip.name)));
+[...new Set(pinoutChips.map((chip) => chip.name))].forEach((name) => chipPinoutOptions.append(new Option(name, name)));
 const packageTemplates = [
   ['SOP-16', 16],
   ['TSSOP-20', 20],
@@ -405,51 +411,173 @@ function makeInteriorPinCell(pin, showNumber) {
   return cell;
 }
 
+function pinFunctionColor(label, index = 0) {
+  if (label === 'VSS') return '#8b5e3c';
+  if (label === 'VDD') return '#fa1717';
+  if (/^(U[A-Z0-9_]*|TXD|RX)$/.test(label)) return '#f4a261';
+  if (/^(SDA|SCL)$/.test(label)) return '#7b9cff';
+  if (/^(SCK|MOSI|MISO|NSS)$/.test(label)) return '#72c6a1';
+  if (/^(A\d|AETR)/.test(label)) return '#e9c46a';
+  if (/^(OP|OPO|OPP|OPN)/.test(label)) return '#bd93e6';
+  if (/^(OSCI|OSCO|NRST)$/.test(label)) return '#e6a6bd';
+  if (/^(T|CH|BKIN|ETR|MCO)/.test(label)) return index % 2 ? '#9acb70' : '#5db7b0';
+  return '#c7d0ca';
+}
+
+function formatPinoutPartNumber(chip) {
+  return chip.partNumber?.replace(/^CH32V003(?=[A-Z0-9])/, 'CH32V003-') || chip.name;
+}
+
 function makeAlternatePinLabels(pin, side) {
   const row = document.createElement('div');
   row.className = `pinout-alt-row pinout-alt-row-${side}`;
-  const labels = [...pin.labels];
-  const primary = labels.shift();
-  const slashIndex = primary?.text.indexOf('/') ?? -1;
-  const pinName = slashIndex > 0 ? primary.text.slice(0, slashIndex) : primary?.text;
-  const functions = slashIndex > 0
-    ? [{ text: primary.text.slice(slashIndex), color: primary.color }, ...labels]
-    : labels;
+  const [primary, ...labels] = pin.labels;
+  const primaryParts = primary?.text.split('/') || [];
+  const pinName = primaryParts.shift();
+  const functions = [
+    ...primaryParts.map((text) => ({ text, color: primary.color })),
+    ...labels.flatMap((label) => label.text.split('/').map((text) => ({ text, color: label.color })))
+  ];
   if (primary) {
     const text = document.createElement('span');
     text.className = 'pinout-pin-name-block';
     text.textContent = pinName;
-    if (primary.color) text.style.color = primary.color;
+    text.style.backgroundColor = pinName === 'VSS' ? '#8b5e3c' : pinName === 'VDD' ? '#fa1717' : '#85888d';
+    text.style.borderColor = pinName === 'VDD' ? '#e00000' : '#131719';
+    text.style.color = primary.color || '#fff';
     row.append(text);
   }
-  functions.forEach((label) => {
+  functions.forEach((label, index) => {
     const text = document.createElement('span');
     text.className = 'pinout-function-block';
     text.textContent = label.text;
-    if (label.color) text.style.color = label.color;
+    text.style.backgroundColor = pinFunctionColor(label.text, index);
+    text.style.borderColor = pinFunctionColor(label.text, index);
+    text.style.borderStyle = 'dashed';
+    text.style.color = label.color || '#101719';
     row.append(text);
   });
   return row;
 }
 
+function makeQfn20ReferenceDiagram(chip) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  const setAttrs = (element, attrs) => Object.entries(attrs).forEach(([key, value]) => element.setAttribute(key, value));
+  const add = (parent, tag, attrs = {}, text = '') => {
+    const element = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    setAttrs(element, attrs);
+    if (text) element.textContent = text;
+    parent.append(element);
+    return element;
+  };
+  setAttrs(svg, { class: 'pinout-qfn-reference', viewBox: '0 25 1400 445', role: 'img', 'aria-label': `${chip.partNumber} QFN-20 pinout` });
+  add(svg, 'text', { x: 700, y: 35, class: 'qfn-title' }, formatPinoutPartNumber(chip));
+
+  const cx = 700;
+  const cy = 265;
+  const radius = 178;
+  add(svg, 'rect', { x: cx - 126, y: cy - 126, width: 252, height: 252, transform: `rotate(45 ${cx} ${cy})`, class: 'qfn-body-outer' });
+  add(svg, 'rect', { x: cx - 103, y: cy - 103, width: 206, height: 206, transform: `rotate(45 ${cx} ${cy})`, class: 'qfn-body-inner' });
+  add(svg, 'circle', { cx, cy: cy - 115, r: 7, class: 'qfn-pin1-dot' });
+  add(svg, 'text', { x: cx, y: cy - 12, class: 'qfn-center-title' }, 'QFN-20');
+  add(svg, 'text', { x: cx, y: cy + 18, class: 'qfn-center-title' }, 'TOP VIEW');
+
+  const pinMap = new Map(chip.pins.map((pin) => [pin.number, pin]));
+  const edgePin = (start, end, index) => {
+    const t = (index + 1) / 6;
+    return { x: start.x + (end.x - start.x) * t, y: start.y + (end.y - start.y) * t };
+  };
+  const corners = {
+    top: { x: cx, y: cy - radius },
+    right: { x: cx + radius, y: cy },
+    bottom: { x: cx, y: cy + radius },
+    left: { x: cx - radius, y: cy }
+  };
+  const groups = [
+    { nums: [1, 2, 3, 4, 5], start: corners.top, end: corners.left, side: 'left', ys: [78, 116, 154, 192, 230] },
+    { nums: [6, 7, 8, 9, 10], start: corners.left, end: corners.bottom, side: 'left', ys: [300, 338, 376, 414, 452] },
+    { nums: [20, 19, 18, 17, 16], start: corners.top, end: corners.right, side: 'right', ys: [78, 116, 154, 192, 230] },
+    { nums: [15, 14, 13, 12, 11], start: corners.right, end: corners.bottom, side: 'right', ys: [300, 338, 376, 414, 452] }
+  ];
+  const pinPoints = new Map();
+  groups.forEach((group) => group.nums.forEach((number, index) => pinPoints.set(number, edgePin(group.start, group.end, index))));
+
+  groups.forEach((group) => group.nums.forEach((number, index) => {
+    const pin = pinMap.get(number);
+    if (!pin) return;
+    const point = pinPoints.get(number);
+    const y = group.ys[index];
+    const railX = group.side === 'left' ? 486 : 914;
+    const labels = pin.labels.flatMap((label) => label.text.split('/').filter(Boolean));
+    const pinName = labels.shift() || '';
+    const functions = labels;
+    const mainWidth = Math.max(60, pinName.length * 6 + 22);
+    const blocks = functions.map((label) => ({ label, width: Math.max(30, label.length * 6 + 14) }));
+    const mainX = group.side === 'left' ? railX - mainWidth : railX;
+    const textColor = (label) => /^(VSS|VDD)$/.test(label) ? '#fff' : '#101719';
+    const textX = railX;
+    add(svg, 'polyline', {
+      points: `${point.x},${point.y} ${railX},${point.y} ${railX},${y} ${textX},${y}`,
+      class: 'qfn-connector'
+    });
+
+    let cursor = group.side === 'left' ? mainX : mainX;
+    const badge = (label, x, width, isPinName, colorIndex) => {
+      const fill = isPinName ? (label === 'VSS' ? '#8b5e3c' : label === 'VDD' ? '#fa1111' : '#85888d') : pinFunctionColor(label, colorIndex);
+      const stroke = isPinName ? (label === 'VDD' ? '#e00000' : '#131719') : '#131719';
+      add(svg, 'rect', { x, y: y - 12, width, height: 24, rx: 0, class: isPinName ? 'qfn-pin-name' : 'qfn-function', fill, stroke });
+      add(svg, 'text', { x: x + width / 2, y: y + 1, class: isPinName ? 'qfn-badge-text qfn-pin-name-text' : 'qfn-badge-text', fill: isPinName ? '#fff' : textColor(label) }, label);
+    };
+    if (group.side === 'left') {
+      let x = mainX;
+      badge(pinName, x, mainWidth, true, -1);
+      x -= 5;
+      blocks.forEach(({ label, width }, blockIndex) => {
+        x -= width;
+        badge(label, x, width, false, blockIndex);
+        x -= 5;
+      });
+    } else {
+      badge(pinName, cursor, mainWidth, true, -1);
+      cursor += mainWidth + 5;
+      blocks.forEach(({ label, width }, blockIndex) => {
+        badge(label, cursor, width, false, blockIndex);
+        cursor += width + 5;
+      });
+    }
+
+    const marker = add(svg, 'rect', { x: point.x - 10, y: point.y - 10, width: 20, height: 20, transform: `rotate(45 ${point.x} ${point.y})`, class: 'qfn-pin-marker' });
+    if (pin.number === 1) marker.setAttribute('stroke', '#777');
+    add(svg, 'text', { x: point.x, y: point.y + 1, class: 'qfn-pin-number' }, String(number));
+  }));
+
+  return svg;
+}
+
 function renderPinoutDiagram() {
   pinoutDiagram.replaceChildren();
   const selectedTemplate = packageTemplates.find(([name]) => pinoutSelect.value === `template:${name}`);
-  const chip = selectedTemplate
-    ? {
+  const chips = selectedTemplate
+    ? [{
         name: `${selectedTemplate[0]} template`,
         packageName: selectedTemplate[0],
         pins: Array.from({ length: selectedTemplate[1] }, (_, index) => ({ number: index + 1, numberColor: '', labels: [] }))
-      }
-    : pinoutChips.find((item) => item.name === pinoutSelect.value);
-  if (!chip) return;
-
+      }]
+    : pinoutChips.filter((item) => item.name === pinoutSelect.value);
+  if (!chips.length) return;
+  const packageSet = document.createElement('div');
+  packageSet.className = 'pinout-package-set';
+  chips.forEach((chip) => {
+  if (chip.packageName === 'QFN-20') {
+    packageSet.append(makeQfn20ReferenceDiagram(chip));
+    return;
+  }
   const maxPin = Math.max(...chip.pins.map((pin) => pin.number));
   const stage = document.createElement('div');
   const body = document.createElement('div');
   body.className = 'pinout-chip-body';
   const chipName = document.createElement('strong');
-  chipName.textContent = chip.name;
+  chipName.textContent = formatPinoutPartNumber(chip);
   const packageName = document.createElement('span');
   packageName.className = 'pinout-package-name';
   packageName.textContent = chip.packageName;
@@ -458,10 +586,17 @@ function renderPinoutDiagram() {
   const usesFourSides = /^(QFN|LQFP)-/.test(chip.packageName);
   if (usesFourSides) {
     const perSide = maxPin / 4;
-    const topPins = chip.pins.filter((pin) => pin.number <= perSide).sort((a, b) => a.number - b.number);
-    const rightPins = chip.pins.filter((pin) => pin.number > perSide && pin.number <= perSide * 2).sort((a, b) => a.number - b.number);
-    const bottomPins = chip.pins.filter((pin) => pin.number > perSide * 2 && pin.number <= perSide * 3).sort((a, b) => b.number - a.number);
-    const leftPins = chip.pins.filter((pin) => pin.number > perSide * 3).sort((a, b) => b.number - a.number);
+    const topPins = chip.pins.filter((pin) => pin.number > perSide * 3 && pin.number <= perSide * 4).sort((a, b) => b.number - a.number);
+    const rightPins = chip.pins.filter((pin) => pin.number > perSide * 2 && pin.number <= perSide * 3).sort((a, b) => b.number - a.number);
+    const bottomPins = chip.pins.filter((pin) => pin.number > perSide && pin.number <= perSide * 2).sort((a, b) => a.number - b.number);
+    const leftPins = chip.pins.filter((pin) => pin.number > 0 && pin.number <= perSide).sort((a, b) => a.number - b.number);
+    const centerPad = chip.pins.find((pin) => pin.number === 0);
+    if (centerPad) {
+      const pad = document.createElement('span');
+      pad.className = 'pinout-center-pad';
+      pad.textContent = `0 · ${centerPad.labels[0]?.text || 'VSS'}`;
+      body.append(pad);
+    }
     stage.className = 'pinout-stage pinout-qfn-stage';
     stage.style.setProperty('--side-pins', perSide);
     const top = document.createElement('div');
@@ -518,7 +653,10 @@ function renderPinoutDiagram() {
     center.append(heading, body);
     stage.append(left, center, right);
   }
-  pinoutDiagram.append(stage);
+  stage.classList.add(`pinout-package-${chip.packageName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`);
+  packageSet.append(stage);
+  });
+  pinoutDiagram.append(packageSet);
 }
 
 function renderBlockDiagram() {
