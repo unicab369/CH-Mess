@@ -511,7 +511,7 @@ function makeQfnReferenceDiagram(chip) {
   const pinCount = Math.max(...chip.pins.map((pin) => pin.number));
   const perSide = pinCount / 4;
   const baseViewHeight = perSide === 17 ? 1178 : perSide === 16 ? 1200 : perSide === 12 ? 1000 : perSide === 8 || perSide === 7 ? 510 : 445;
-  const titleY = perSide === 17 ? -80 : perSide === 12 ? 120 : perSide === 16 ? 60 : perSide === 8 ? -80 : perSide === 7 ? -20 : perSide === 5 ? 15 : 55;
+  const titleY = perSide === 17 ? 35 : perSide === 12 ? 120 : perSide === 16 ? 60 : perSide === 8 ? -80 : perSide === 7 ? -20 : perSide === 5 ? 15 : 55;
   const viewTop = titleY - 30;
   const viewHeight = baseViewHeight - (viewTop - 25);
   const qfnClass = perSide === 17 ? ' pinout-qfn-68' : perSide === 16 ? ' pinout-lqfp64' : perSide === 12 ? ' pinout-qfn-48' : perSide === 8 ? ' pinout-qfn-32 pinout-qfn-large' : perSide === 7 ? ' pinout-qfn-28 pinout-qfn-large' : '';
@@ -548,54 +548,61 @@ function makeQfnReferenceDiagram(chip) {
     bottom: { x: cx, y: cy + radius },
     left: { x: cx - radius, y: cy }
   };
-  const groups = perSide === 17
+  const groupGeometry = [
+    { start: corners.top, end: corners.left, side: 'left', vertex: 'top' },
+    { start: corners.left, end: corners.bottom, side: 'left', vertex: 'bottom' },
+    { start: corners.top, end: corners.right, side: 'right', vertex: 'top' },
+    { start: corners.right, end: corners.bottom, side: 'right', vertex: 'bottom' }
+  ];
+  const groupSpecs = perSide === 17
     ? [
-        { nums: Array.from({ length: 17 }, (_, index) => index + 1), start: corners.top, end: corners.left, side: 'left', vertex: 'top', ys: Array.from({ length: 17 }, (_, index) => 38 + index * 33) },
-        { nums: Array.from({ length: 17 }, (_, index) => index + 18), start: corners.left, end: corners.bottom, side: 'left', vertex: 'bottom', ys: Array.from({ length: 17 }, (_, index) => 734 + index * 33) },
-        { nums: Array.from({ length: 17 }, (_, index) => 68 - index), start: corners.top, end: corners.right, side: 'right', vertex: 'top', ys: Array.from({ length: 17 }, (_, index) => 38 + index * 33) },
-        { nums: Array.from({ length: 17 }, (_, index) => 51 - index), start: corners.right, end: corners.bottom, side: 'right', vertex: 'bottom', ys: Array.from({ length: 17 }, (_, index) => 734 + index * 33) }
+        { nums: Array.from({ length: 17 }, (_, index) => index + 1), ys: Array.from({ length: 17 }, (_, index) => 78 + index * 33) },
+        { nums: Array.from({ length: 17 }, (_, index) => index + 18), ys: Array.from({ length: 17 }, (_, index) => 694 + index * 33) },
+        { nums: Array.from({ length: 17 }, (_, index) => 68 - index), ys: Array.from({ length: 17 }, (_, index) => 78 + index * 33) },
+        { nums: Array.from({ length: 17 }, (_, index) => 51 - index), ys: Array.from({ length: 17 }, (_, index) => 694 + index * 33) }
       ]
     : perSide === 3
       ? [
-          { nums: [1, 2, 3], start: corners.top, end: corners.left, side: 'left', vertex: 'top', ys: [115, 155, 195] },
-          { nums: [4, 5, 6], start: corners.left, end: corners.bottom, side: 'left', vertex: 'bottom', ys: [335, 375, 415] },
-          { nums: [12, 11, 10], start: corners.top, end: corners.right, side: 'right', vertex: 'top', ys: [115, 155, 195] },
-          { nums: [9, 8, 7], start: corners.right, end: corners.bottom, side: 'right', vertex: 'bottom', ys: [335, 375, 415] }
+          { nums: [1, 2, 3], ys: [115, 155, 195] },
+          { nums: [4, 5, 6], ys: [335, 375, 415] },
+          { nums: [12, 11, 10], ys: [115, 155, 195] },
+          { nums: [9, 8, 7], ys: [335, 375, 415] }
         ]
     : perSide === 16
       ? [
-        { nums: Array.from({ length: 16 }, (_, index) => index + 1), start: corners.top, end: corners.left, side: 'left', vertex: 'top', ys: Array.from({ length: 16 }, (_, index) => 111 + index * 34) },
-        { nums: Array.from({ length: 16 }, (_, index) => index + 17), start: corners.left, end: corners.bottom, side: 'left', vertex: 'bottom', ys: Array.from({ length: 16 }, (_, index) => 779 + index * 34) },
-        { nums: Array.from({ length: 16 }, (_, index) => 64 - index), start: corners.top, end: corners.right, side: 'right', vertex: 'top', ys: Array.from({ length: 16 }, (_, index) => 111 + index * 34) },
-        { nums: Array.from({ length: 16 }, (_, index) => 48 - index), start: corners.right, end: corners.bottom, side: 'right', vertex: 'bottom', ys: Array.from({ length: 16 }, (_, index) => 779 + index * 34) }
+        { nums: Array.from({ length: 16 }, (_, index) => index + 1), ys: Array.from({ length: 16 }, (_, index) => 131 + index * 34) },
+        { nums: Array.from({ length: 16 }, (_, index) => index + 17), ys: Array.from({ length: 16 }, (_, index) => 759 + index * 34) },
+        { nums: Array.from({ length: 16 }, (_, index) => 64 - index), ys: Array.from({ length: 16 }, (_, index) => 131 + index * 34) },
+        { nums: Array.from({ length: 16 }, (_, index) => 48 - index), ys: Array.from({ length: 16 }, (_, index) => 759 + index * 34) }
         ]
     : perSide === 12
       ? [
-          { nums: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], start: corners.top, end: corners.left, side: 'left', vertex: 'top', ys: Array.from({ length: 12 }, (_, index) => 171 + index * 34) },
-          { nums: [13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24], start: corners.left, end: corners.bottom, side: 'left', vertex: 'bottom', ys: Array.from({ length: 12 }, (_, index) => 655 + index * 34) },
-          { nums: [48, 47, 46, 45, 44, 43, 42, 41, 40, 39, 38, 37], start: corners.top, end: corners.right, side: 'right', vertex: 'top', ys: Array.from({ length: 12 }, (_, index) => 171 + index * 34) },
-          { nums: [36, 35, 34, 33, 32, 31, 30, 29, 28, 27, 26, 25], start: corners.right, end: corners.bottom, side: 'right', vertex: 'bottom', ys: Array.from({ length: 12 }, (_, index) => 655 + index * 34) }
+          { nums: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], ys: Array.from({ length: 12 }, (_, index) => 191 + index * 34) },
+          { nums: [13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24], ys: Array.from({ length: 12 }, (_, index) => 635 + index * 34) },
+          { nums: [48, 47, 46, 45, 44, 43, 42, 41, 40, 39, 38, 37], ys: Array.from({ length: 12 }, (_, index) => 191 + index * 34) },
+          { nums: [36, 35, 34, 33, 32, 31, 30, 29, 28, 27, 26, 25], ys: Array.from({ length: 12 }, (_, index) => 635 + index * 34) }
         ]
     : perSide === 7
       ? [
-          { nums: [1, 2, 3, 4, 5, 6, 7], start: corners.top, end: corners.left, side: 'left', vertex: 'top', ys: Array.from({ length: 7 }, (_, index) => 12 + index * 38) },
-          { nums: [8, 9, 10, 11, 12, 13, 14], start: corners.left, end: corners.bottom, side: 'left', vertex: 'bottom', ys: Array.from({ length: 7 }, (_, index) => 360 + index * 38) },
-          { nums: [28, 27, 26, 25, 24, 23, 22], start: corners.top, end: corners.right, side: 'right', vertex: 'top', ys: Array.from({ length: 7 }, (_, index) => 12 + index * 38) },
-          { nums: [21, 20, 19, 18, 17, 16, 15], start: corners.right, end: corners.bottom, side: 'right', vertex: 'bottom', ys: Array.from({ length: 7 }, (_, index) => 360 + index * 38) }
+          { nums: [1, 2, 3, 4, 5, 6, 7], ys: Array.from({ length: 7 }, (_, index) => 12 + index * 38) },
+          { nums: [8, 9, 10, 11, 12, 13, 14], ys: Array.from({ length: 7 }, (_, index) => 360 + index * 38) },
+          { nums: [28, 27, 26, 25, 24, 23, 22], ys: Array.from({ length: 7 }, (_, index) => 12 + index * 38) },
+          { nums: [21, 20, 19, 18, 17, 16, 15], ys: Array.from({ length: 7 }, (_, index) => 360 + index * 38) }
         ]
     : perSide === 8
       ? [
-          { nums: [1, 2, 3, 4, 5, 6, 7, 8], start: corners.top, end: corners.left, side: 'left', vertex: 'top', ys: Array.from({ length: 8 }, (_, index) => -38 + index * 38) },
-          { nums: [9, 10, 11, 12, 13, 14, 15, 16], start: corners.left, end: corners.bottom, side: 'left', vertex: 'bottom', ys: Array.from({ length: 8 }, (_, index) => 372 + index * 38) },
-          { nums: [32, 31, 30, 29, 28, 27, 26, 25], start: corners.top, end: corners.right, side: 'right', vertex: 'top', ys: Array.from({ length: 8 }, (_, index) => -38 + index * 38) },
-          { nums: [24, 23, 22, 21, 20, 19, 18, 17], start: corners.right, end: corners.bottom, side: 'right', vertex: 'bottom', ys: Array.from({ length: 8 }, (_, index) => 372 + index * 38) }
+          { nums: [1, 2, 3, 4, 5, 6, 7, 8], ys: Array.from({ length: 8 }, (_, index) => -18 + index * 38) },
+          { nums: [9, 10, 11, 12, 13, 14, 15, 16], ys: Array.from({ length: 8 }, (_, index) => 352 + index * 38) },
+          { nums: [32, 31, 30, 29, 28, 27, 26, 25], ys: Array.from({ length: 8 }, (_, index) => -18 + index * 38) },
+          { nums: [24, 23, 22, 21, 20, 19, 18, 17], ys: Array.from({ length: 8 }, (_, index) => 352 + index * 38) }
         ]
       : [
-          { nums: [1, 2, 3, 4, 5], start: corners.top, end: corners.left, side: 'left', vertex: 'top', ys: [70, 106, 142, 178, 214] },
-          { nums: [6, 7, 8, 9, 10], start: corners.left, end: corners.bottom, side: 'left', vertex: 'bottom', ys: [316, 352, 388, 424, 460] },
-          { nums: [20, 19, 18, 17, 16], start: corners.top, end: corners.right, side: 'right', vertex: 'top', ys: [70, 106, 142, 178, 214] },
-          { nums: [15, 14, 13, 12, 11], start: corners.right, end: corners.bottom, side: 'right', vertex: 'bottom', ys: [316, 352, 388, 424, 460] }
+          { nums: [1, 2, 3, 4, 5], ys: [70, 106, 142, 178, 214] },
+          { nums: [6, 7, 8, 9, 10], ys: [316, 352, 388, 424, 460] },
+          { nums: [20, 19, 18, 17, 16], ys: [70, 106, 142, 178, 214] },
+          { nums: [15, 14, 13, 12, 11], ys: [316, 352, 388, 424, 460] }
         ];
+  const groups = groupSpecs.map((spec, index) => ({ ...groupGeometry[index], ...spec }));
   const pinPoints = new Map();
   groups.forEach((group) => group.nums.forEach((number, index) => pinPoints.set(number, edgePin(group.start, group.end, index, group.nums.length))));
   const lastPinY = Math.max(...groups.flatMap((group) => group.ys));
@@ -611,7 +618,8 @@ function makeQfnReferenceDiagram(chip) {
     const y = group.ys[index];
     const markerSize = perSide === 17 ? 16.5 : perSide === 7 || perSide === 8 ? 16.5 : perSide === 12 ? 18 : 20;
     const markerEdge = markerSize / Math.SQRT2;
-    const markerVertexY = point.y + (group.vertex === 'top' ? -markerEdge : markerEdge);
+    const wireDirection = group.vertex === 'top' ? -1 : 1;
+    const markerVertexY = point.y + wireDirection * markerEdge;
     const pinNameGap = 44;
     const nameEdge = point.x + (group.side === 'left' ? -pinNameGap : pinNameGap);
     const labels = pin.labels.flatMap((label) => label.text.split('/').filter(Boolean).map((text) => ({ text, color: label.color })));
