@@ -27,9 +27,9 @@ const packageSelect = document.querySelector('#package-select');
 const pinoutDiagram = document.querySelector('#pinout-diagram');
 
 const datasets = {
-  CH32V00x: '#embedded-ch32v-csv',
-  CH32Vxx: '#embedded-ch32v-csv',
-  'CH32X/L': ['#embedded-ch32x-csv', '#embedded-ch32l-csv'],
+  CH32V00x: '#embedded-ch32v00x-csv',
+  CH32Vxx: '#embedded-ch32vxx-csv',
+  'CH32X/L': '#embedded-ch32xl-csv',
   CH5xx: '#embedded-ch5xx-csv',
   Price: '#embedded-price-csv'
 };
@@ -643,11 +643,6 @@ async function loadChips(datasetName = activeDataset) {
       const expectedHeaderColumns = columns.length;
       if (!header || header.length !== expectedHeaderColumns) throw new Error(`The ${datasetName} data should contain ${expectedHeaderColumns} columns.`);
       return datasetRecords;
-    }).filter((record) => {
-      const isV00xPart = /^V00[2-7](?:\s|$)/i.test(record[0] || '');
-      if (datasetName === 'CH32V00x') return isV00xPart;
-      if (datasetName === 'CH32Vxx') return !isV00xPart;
-      return true;
     });
     const expectedRecordColumns = columns.length - 1;
     chips = records
