@@ -66,9 +66,19 @@
       </div>
     </section>
     <section class="diagram-view" id="alternative-view" aria-label="Alternate pin functions" hidden>
-      <div class="diagram-toolbar" style="display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line);color:var(--muted);font-size:13px">
-        <label for="alternative-chip-select">Chip</label>
-        <select id="alternative-chip-select"><option value="CH32V002">CH32V002</option><option value="CH32V003">CH32V003</option><option value="CH32V004">CH32V004</option><option value="CH32V005/6">CH32V005/6</option><option value="CH32V007">CH32V007</option><option value="CH32V203">CH32V203</option><option value="CH32V208">CH32V208</option><option value="CH32V3xx">CH32V3xx</option><option value="CH32V4xx">CH32V4xx</option></select>
+      <div class="alternative-chip-toolbar" style="display:flex;min-width:0;align-items:center;gap:12px;padding:10px 18px;border-bottom:1px solid var(--line);color:var(--muted);font-size:14px">
+        <span>Chip</span>
+        <div id="alternative-chip-tabs" class="alternative-chip-tabs" role="tablist" aria-label="Select alternate pin chip" style="display:flex;min-width:0;flex:1 1 auto;gap:8px;overflow-x:auto;padding:2px 2px 8px;scrollbar-width:none">
+          <button type="button" role="tab" aria-selected="true" data-chip="CH32V002">CH32V002</button>
+          <button type="button" role="tab" aria-selected="false" data-chip="CH32V003">CH32V003</button>
+          <button type="button" role="tab" aria-selected="false" data-chip="CH32V004">CH32V004</button>
+          <button type="button" role="tab" aria-selected="false" data-chip="CH32V005/6">CH32V005/6</button>
+          <button type="button" role="tab" aria-selected="false" data-chip="CH32V007">CH32V007</button>
+          <button type="button" role="tab" aria-selected="false" data-chip="CH32V203">CH32V203</button>
+          <button type="button" role="tab" aria-selected="false" data-chip="CH32V208">CH32V208</button>
+          <button type="button" role="tab" aria-selected="false" data-chip="CH32V3xx">CH32V3xx</button>
+          <button type="button" role="tab" aria-selected="false" data-chip="CH32V4xx">CH32V4xx</button>
+        </div>
       </div>
       <div class="table-frame" tabindex="0" aria-label="Alternate pin functions table">
         <table id="alternative-table">
@@ -203,7 +213,7 @@ M030 K9U7, $0.75 @30+, $0.65 @100+, 72MHz, 12K, 64K, , https://www.lcsc.com/cate
 V005 D6U6, $0.18 @50+, $0.16 @150+, 48MHz, 6K, 32K, QFN_12, https://www.lcsc.com/category/941.html?scene=FULL_MATCH&globalKeyword=ch32v005&s_z=n_q_ch32v005
 V006 F8U7*, $0.21 @50+, $0.19 @150+, 48MHz, 8K, 65K, QFN_20, https://www.lcsc.com/category/941.html?scene=FULL_MATCH&globalKeyword=ch32v006&s_z=n_q_ch32v006, https://arvidtek.com/wp-content/uploads/2025/06/CH32V006DS0-1.pdf
 V103 C8T6, $0.82 @30+, $0.66 @250+, 80MHz, 20K, 64K, , https://www.lcsc.com/category/941.html?scene=FULL_MATCH&globalKeyword=ch32v103&s_z=n_q_t_ch32v103
-V203 F8U6*, $0.44 @30+, $0.39 @100+, 144MHz, 64K, 128K, QFN_20, https://www.lcsc.com/category/941.html?scene=FULL_MATCH&globalKeyword=ch32v203&s_z=n_q_ch32v203, https://cdn-learn.adafruit.com/assets/assets/000/131/418/original/CH32V203DS0.PDF?1721655401
+V203 F8U6, $0.44 @30+, $0.39 @100+, 144MHz, 64K, 128K, QFN_20, https://www.lcsc.com/category/941.html?scene=FULL_MATCH&globalKeyword=ch32v203&s_z=n_q_ch32v203, https://cdn-learn.adafruit.com/assets/assets/000/131/418/original/CH32V203DS0.PDF?1721655401
 V205 CCT6, $1.23 @30+, $1.06 @250+, 192MHz, 32K, 256K, , https://www.lcsc.com/category/941.html?scene=FULL_MATCH&globalKeyword=ch32v205&s_z=n_q_ch32v205
 V208 CBU6*, $1.12 @30+, $0.95 @100+, 144MHz, 64K, 128K, QFN_48, https://www.lcsc.com/category/941.html?scene=FULL_MATCH&globalKeyword=ch32v208&s_z=n_q_ch32v208, https://www.lcsc.com/datasheet/C5187528.pdf
 V303 CBT6, $0.94 @30+, $0.80 @250+, 144MHz, 64K, 256K, , https://www.lcsc.com/category/941.html?scene=FULL_MATCH&globalKeyword=ch32v303&s_z=n_q_ch32v303
