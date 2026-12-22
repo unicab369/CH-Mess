@@ -364,7 +364,7 @@ function pinLabelTextColor(backgroundColor, fallback) {
 }
 
 function readPinoutData() {
-  const text = ['embedded-pinout-v002-data', 'embedded-pinout-v003-data', 'embedded-pinout-v0056-data', 'embedded-pinout-v203-data']
+  const text = ['embedded-pinout-v002-data', 'embedded-pinout-v003-data', 'embedded-pinout-v0056-data', 'embedded-pinout-v007-data', 'embedded-pinout-v103-data', 'embedded-pinout-v203-data']
     .map((id) => document.getElementById(id)?.textContent || '')
     .join('\n');
   return text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean).map((line) => {
@@ -383,7 +383,7 @@ function readPinoutData() {
     }).filter(Boolean);
     return {
       id: `${name}:${packageName}`,
-      name: /^CH32V00[56]/i.test(name) ? 'CH32V005/6' : /^CH32V00[24]/i.test(name) ? 'CH32V002/4' : name.replace(/(?:F4P6|A4M6|F4U6|D4U6|F6P1|F6U1|F8U6|G6U6)$/i, ''),
+      name: /^CH32V00[56]/i.test(name) ? 'CH32V005/6' : /^CH32V00[24]/i.test(name) ? 'CH32V002/4' : /^CH32[MV]007/i.test(name) ? 'CH32x007' : /^CH32[FLV]103/i.test(name) ? 'CH32x103' : name.replace(/(?:F4P6|A4M6|F4U6|D4U6|F6P1|F6U1|F8U6|G6U6|G8R6|K8U6|K8U7)$/i, ''),
       partNumber: name,
       packageName,
       pins
@@ -467,7 +467,7 @@ function makeInteriorPinCell(pin, showNumber) {
 }
 
 function formatPinoutPartNumber(chip) {
-  return chip.partNumber?.replace(/^(CH32V\d{3})(?=[A-Z0-9])/, '$1-') || chip.name;
+  return chip.partNumber?.replace(/^(CH32[FLMV]\d{3})(?=[A-Z0-9])/, '$1-') || chip.name;
 }
 
 function makeAlternatePinLabels(pin, side) {
@@ -537,7 +537,8 @@ function makeQfnReferenceDiagram(chip) {
   }
   const centerNote = chip.partNumber === 'CH32V203F8U6'
     ? 'BOOT0=GND'
-    : chip.partNumber === 'CH32V203G6U6' ? 'BOOT1=GND' : '';
+    : chip.partNumber === 'CH32V203G6U6' ? 'BOOT1=GND'
+      : chip.partNumber === 'CH32L103F8U6' ? 'BOOT0=VSS' : '';
   if (centerNote) add(svg, 'text', { x: cx, y: cy + 80, class: 'qfn-center-note' }, centerNote);
   const edgePin = (start, end, index) => {
     const t = (index + 1) / (perSide + 1);
@@ -549,7 +550,14 @@ function makeQfnReferenceDiagram(chip) {
     bottom: { x: cx, y: cy + radius },
     left: { x: cx - radius, y: cy }
   };
-  const groups = perSide === 3
+  const groups = chip.partNumber === 'CH32M007K8U7'
+    ? [
+        { nums: [32, 31, 30, 29, 28, 27, 26, 25], start: corners.top, end: corners.left, side: 'left', vertex: 'top', ys: Array.from({ length: 8 }, (_, index) => 90 + index * 27) },
+        { nums: [1, 2, 3, 4, 5, 6, 7, 8], start: corners.left, end: corners.bottom, side: 'left', vertex: 'bottom', ys: Array.from({ length: 8 }, (_, index) => 321 + index * 27) },
+        { nums: [17, 18, 19, 20, 21, 22, 23, 24], start: corners.top, end: corners.right, side: 'right', vertex: 'top', ys: Array.from({ length: 8 }, (_, index) => 90 + index * 27) },
+        { nums: [16, 15, 14, 13, 12, 11, 10, 9], start: corners.right, end: corners.bottom, side: 'right', vertex: 'bottom', ys: Array.from({ length: 8 }, (_, index) => 321 + index * 27) }
+      ]
+    : perSide === 3
     ? [
         { nums: [1, 2, 3], start: corners.top, end: corners.left, side: 'left', vertex: 'top', ys: [115, 155, 195] },
         { nums: [4, 5, 6], start: corners.left, end: corners.bottom, side: 'left', vertex: 'bottom', ys: [335, 375, 415] },
