@@ -21,14 +21,13 @@ const pinoutDiagram = document.querySelector('#pinout-diagram');
 
 const datasets = {
   CH32V: '#embedded-ch32v-csv',
-  CH32X: '#embedded-ch32x-csv',
-  CH32L: '#embedded-ch32l-csv',
+  'CH32X/L': ['#embedded-ch32x-csv', '#embedded-ch32l-csv'],
   CH5xx: '#embedded-ch5xx-csv',
   Price: '#embedded-price-csv'
 };
 
 let chips = [];
-const validDatasets = new Set(['CH32V', 'CH32X', 'CH32L', 'CH5xx', 'Price', 'Block', 'Diagram']);
+const validDatasets = new Set(['CH32V', 'CH32X/L', 'CH5xx', 'Price', 'Block', 'Diagram']);
 const initialDataset = new URLSearchParams(window.location.search).get('family');
 let activeDataset = validDatasets.has(initialDataset) ? initialDataset : 'CH32V';
 let sortColumn = activeDataset === 'Price' ? 2 : null;
@@ -177,13 +176,14 @@ function render() {
     const left = a[sortColumn] || '';
     const right = b[sortColumn] || '';
     const priceSort = activeDataset === 'Price' && sortColumn === 2;
+    const packageSort = columns[sortColumn] === 'Package';
     const leftNumber = priceSort
       ? Number.parseFloat(left.match(/\d+(?:\.\d+)?/)?.[0])
       : Number.parseFloat(left.replace(/[^\d.]/g, ''));
     const rightNumber = priceSort
       ? Number.parseFloat(right.match(/\d+(?:\.\d+)?/)?.[0])
       : Number.parseFloat(right.replace(/[^\d.]/g, ''));
-    const comparison = Number.isNaN(leftNumber) || Number.isNaN(rightNumber)
+    const comparison = packageSort || Number.isNaN(leftNumber) || Number.isNaN(rightNumber)
       ? left.localeCompare(right, undefined, { numeric: true, sensitivity: 'base' })
       : leftNumber - rightNumber;
     return comparison * sortDirection;
@@ -259,11 +259,15 @@ async function loadChips(datasetName = activeDataset) {
     columnPicker.hidden = isPrice;
     document.querySelector('.catalog').classList.toggle('price-view', isPrice);
     document.querySelector('.catalog').setAttribute('aria-label', isPrice ? 'Chip prices' : 'CH32 chip table');
-    const csvText = document.querySelector(datasets[datasetName])?.textContent;
-    if (!csvText?.trim()) throw new Error(`Embedded ${datasetName} data is missing.`);
-    const records = parseCSV(csvText);
-    const header = records.shift();
-    if (!header || header.length !== columns.length) throw new Error(`The ${datasetName} data should contain ${columns.length} columns.`);
+    const dataSelectors = Array.isArray(datasets[datasetName]) ? datasets[datasetName] : [datasets[datasetName]];
+    const records = dataSelectors.flatMap((selector) => {
+      const csvText = document.querySelector(selector)?.textContent;
+      if (!csvText?.trim()) throw new Error(`Embedded ${datasetName} data is missing.`);
+      const datasetRecords = parseCSV(csvText);
+      const header = datasetRecords.shift();
+      if (!header || header.length !== columns.length) throw new Error(`The ${datasetName} data should contain ${columns.length} columns.`);
+      return datasetRecords;
+    });
     chips = records
       .map((record) => record[0] === '' ? record.slice(1) : record)
       .filter((record) => isPrice ? record.length <= columns.length - 1 : record.length === columns.length - 1)
@@ -306,15 +310,33 @@ function readBlockData() {
 
 const blockChips = readBlockData();
 
+const pinColorCodes = {
+  analog: '#e9c46a',
+  timer: '#5db7b0',
+  spi: '#72c6a1',
+  i2c: '#7b9cff',
+  uart: '#f4a261',
+  aurt: '#f4a261',
+  other: '#aeb4b9',
+  vdd: '#fa1717',
+  vss: '#8b5e3c'
+};
+
+function resolvePinColor(color) {
+  if (!color) return '';
+  return color.startsWith('#') ? color : (pinColorCodes[color.toLowerCase()] || pinColorCodes.other);
+}
+
 function parseColoredPinLabel(value) {
   const text = value.trim();
-  const match = text.match(/^(.*?)\s*<color:(#[\da-fA-F]{3,8})>$/);
+  const match = text.match(/^(.*?)\s*<color:(#[\da-fA-F]{3,8}|[a-zA-Z][\w-]*)>$/);
   return match ? { text: match[1].trim(), color: match[2] } : { text, color: '' };
 }
 
 function pinLabelTextColor(backgroundColor, fallback) {
-  if (!backgroundColor) return fallback;
-  let hex = backgroundColor.slice(1);
+  const resolvedColor = resolvePinColor(backgroundColor);
+  if (!resolvedColor) return fallback;
+  let hex = resolvedColor.slice(1);
   if (hex.length === 3 || hex.length === 4) hex = [...hex.slice(0, 3)].map((part) => part + part).join('');
   if (hex.length < 6) return fallback;
   const red = parseInt(hex.slice(0, 2), 16);
@@ -331,7 +353,7 @@ function readPinoutData() {
     const packageName = segments.shift() || '';
     const pins = segments.filter(Boolean).map((segment) => {
       const fields = segment.split(',').map((field) => field.trim());
-      const pinMatch = fields.shift()?.match(/^(\d+)\s*(?:<color:(#[\da-fA-F]{3,8})>)?$/);
+      const pinMatch = fields.shift()?.match(/^(\d+)\s*(?:<color:(#[\da-fA-F]{3,8}|[a-zA-Z][\w-]*)>)?$/);
       if (!pinMatch) return null;
       return {
         number: Number(pinMatch[1]),
@@ -373,7 +395,7 @@ function makePinElement(pin, side) {
   const number = document.createElement('span');
   number.className = 'pinout-number';
   number.textContent = pin.number;
-  if (pin.numberColor) number.style.color = pin.numberColor;
+  if (pin.numberColor) number.style.color = resolvePinColor(pin.numberColor);
   if (pin.number === 1) {
     const marker = document.createElement('span');
     marker.className = 'pinout-pin1-marker';
@@ -386,7 +408,7 @@ function makePinElement(pin, side) {
     const text = document.createElement('span');
     text.className = index === 0 ? 'pinout-main-label' : 'pinout-alt-label';
     text.textContent = label.text;
-    if (label.color) text.style.color = label.color;
+    if (label.color) text.style.color = resolvePinColor(label.color);
     labels.append(text);
   });
   if (side === 'left') row.append(labels, number);
@@ -411,14 +433,14 @@ function makeInteriorPinCell(pin, showNumber) {
       marker.setAttribute('aria-label', 'Pin 1 indicator');
       cell.append(marker);
     }
-    if (pin.numberColor) cell.style.color = pin.numberColor;
+    if (pin.numberColor) cell.style.color = resolvePinColor(pin.numberColor);
     return cell;
   }
   cell.classList.add('pinout-interior-label');
   const label = pin.labels[0];
   if (label) {
     cell.textContent = label.text;
-    if (label.color) cell.style.color = label.color;
+    if (label.color) cell.style.color = resolvePinColor(label.color);
   }
   return cell;
 }
@@ -441,7 +463,7 @@ function makeAlternatePinLabels(pin, side) {
     const text = document.createElement('span');
     text.className = 'pinout-pin-name-block';
     text.textContent = pinName;
-    text.style.backgroundColor = primary.color || '#aeb4b9';
+    text.style.backgroundColor = resolvePinColor(primary.color) || pinColorCodes.other;
     text.style.borderColor = pinName === 'VDD' ? '#e00000' : '#131719';
     text.style.color = pinLabelTextColor(primary.color, '#101719');
     row.append(text);
@@ -450,7 +472,7 @@ function makeAlternatePinLabels(pin, side) {
     const text = document.createElement('span');
     text.className = 'pinout-function-block';
     text.textContent = label.text;
-    const backgroundColor = label.color || '#aeb4b9';
+    const backgroundColor = resolvePinColor(label.color) || pinColorCodes.other;
     text.style.backgroundColor = backgroundColor;
     text.style.borderColor = backgroundColor;
     text.style.borderStyle = 'dashed';
@@ -470,7 +492,7 @@ function makeQfnReferenceDiagram(chip) {
     parent.append(element);
     return element;
   };
-  setAttrs(svg, { class: 'pinout-qfn-reference', viewBox: '160 25 1080 445', role: 'img', 'aria-label': `${formatPinoutPartNumber(chip)} ${chip.packageName} pinout` });
+  setAttrs(svg, { class: 'pinout-qfn-reference', viewBox: '140 25 1120 445', role: 'img', 'aria-label': `${formatPinoutPartNumber(chip)} ${chip.packageName} pinout` });
   add(svg, 'text', { x: 700, y: 75, class: 'qfn-title' }, formatPinoutPartNumber(chip));
 
   const pinCount = Math.max(...chip.pins.map((pin) => pin.number));
@@ -525,8 +547,8 @@ function makeQfnReferenceDiagram(chip) {
     const labels = pin.labels.flatMap((label) => label.text.split('/').filter(Boolean).map((text) => ({ text, color: label.color })));
     const pinName = labels.shift() || { text: '', color: '' };
     const functions = labels;
-    const mainWidth = Math.max(60, pinName.text.length * 6 + 22);
-    const blocks = functions.map((label) => ({ label, width: Math.max(30, label.text.length * 6 + 14) }));
+    const mainWidth = Math.max(44, pinName.text.length * 6.8 + 10);
+    const blocks = functions.map((label) => ({ label, width: Math.max(34, label.text.length * 6.8 + 16) }));
     const mainX = group.side === 'left' ? nameEdge - mainWidth : nameEdge;
     const textX = nameEdge;
     add(svg, 'polyline', {
@@ -536,10 +558,9 @@ function makeQfnReferenceDiagram(chip) {
 
     let cursor = group.side === 'left' ? mainX : mainX;
     const badge = (label, x, width, isPinName) => {
-      const defaultFill = '#aeb4b9';
-      const fill = label.color || defaultFill;
+      const fill = resolvePinColor(label.color) || pinColorCodes.other;
       const stroke = '#131719';
-      add(svg, 'rect', { x, y: y - 12, width, height: 24, rx: 0, class: isPinName ? 'qfn-pin-name' : 'qfn-function', fill, stroke });
+      add(svg, 'rect', { x, y: y - 13.5, width, height: 27, rx: 0, class: isPinName ? 'qfn-pin-name' : 'qfn-function', fill, stroke });
       add(svg, 'text', { x: x + width / 2, y: y + 1, class: isPinName ? 'qfn-badge-text qfn-pin-name-text' : 'qfn-badge-text', fill: pinLabelTextColor(label.color, '#101719') }, label.text);
     };
     if (group.side === 'left') {

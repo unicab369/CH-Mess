@@ -41,7 +41,7 @@ h1 { margin: 0; font-family: 'Space Grotesk', 'DM Sans', sans-serif; font-size: 
 .pinout-diagram { min-width: 880px; padding: 68px 26px 26px 0; }
 .pinout-package-set { display: grid; grid-template-columns: minmax(760px, 1fr); gap: 80px; align-items: start; }
 .pinout-package-set > .pinout-stage { min-width: 760px; }
-.pinout-qfn-reference { display: block; width: 900px; min-width: 900px; max-width: 900px; height: auto; margin: -40px 0 0 12px; overflow: visible; }
+.pinout-qfn-reference { display: block; width: 1000px; min-width: 1000px; max-width: 1000px; height: auto; margin: -40px 0 0 12px; overflow: visible; }
 .qfn-title { fill: #edf3e9; font: 600 20px 'Space Grotesk', sans-serif; text-anchor: middle; }
 .qfn-subtitle { fill: #c7d0ca; font: 13px var(--mono); text-anchor: middle; }
 .qfn-body-outer { fill: #777b7c; stroke: #101718; stroke-width: 3; }
@@ -53,7 +53,7 @@ h1 { margin: 0; font-family: 'Space Grotesk', 'DM Sans', sans-serif; font-size: 
 .qfn-pin-marker { fill: #c9cccb; stroke: #14191a; stroke-width: 1.5; }
 .qfn-pin-number { fill: #111718; font: 11px var(--mono); text-anchor: middle; dominant-baseline: middle; }
 .qfn-pin-name, .qfn-function { stroke-width: 1.5; }
-.qfn-badge-text { font: 10px var(--mono); text-anchor: middle; dominant-baseline: middle; }
+.qfn-badge-text { font: 11.2px var(--mono); text-anchor: middle; dominant-baseline: middle; }
 .qfn-pin-name-text { font-weight: 500; }
 .pinout-stage { display: grid; grid-template-columns: minmax(0, 1fr) 140px minmax(0, 1fr); align-items: center; column-gap: 0; }
 .pinout-stage:not(.pinout-qfn-stage) { align-items: stretch; }
@@ -91,7 +91,7 @@ h1 { margin: 0; font-family: 'Space Grotesk', 'DM Sans', sans-serif; font-size: 
 .pinout-alt-row-left { flex-direction: row-reverse; justify-content: flex-start; text-align: right; }
 .pinout-alt-row-right { flex-direction: row; justify-content: flex-start; text-align: left; }
 .pinout-pin-name-block, .pinout-function-block { display: inline-flex; align-items: center; min-height: 24px; padding: 3px 6px; border: 1px solid #354b43; border-radius: 0; background: #1d2b29; color: #c7d0ca; font: 10px var(--mono); white-space: nowrap; }
-.pinout-pin-name-block { min-width: 60px; justify-content: center; padding-right: 10px; padding-left: 10px; border-color: #131719; background: #85888d; color: #fff; font-weight: 500; }
+.pinout-pin-name-block { min-width: 32px; justify-content: center; padding-right: 3px; padding-left: 3px; border-color: #131719; background: #85888d; color: #fff; font-weight: 500; }
 .pinout-function-block + .pinout-function-block { border-left-color: #91a39a; }
 .pinout-pin1-marker { position: absolute; right: -5px; display: inline-block; width: 7px; height: 7px; flex: 0 0 7px; border-radius: 50%; background: var(--muted); }
 .catalog { overflow: hidden; border: 1px solid var(--line); border-radius: 15px; background: color-mix(in srgb, var(--panel) 95%, transparent); box-shadow: 0 24px 70px #0003; }
