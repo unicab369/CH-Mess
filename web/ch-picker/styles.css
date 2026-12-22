@@ -78,7 +78,8 @@ h1 { margin: 0; font-family: 'Space Grotesk', 'DM Sans', sans-serif; font-size: 
 .pinout-center-pad { position: absolute; bottom: 8px; left: 50%; z-index: 2; padding: 3px 7px; transform: translateX(-50%); border: 1px solid #53675a; background: #23312e; color: #c7d0ca; font: 10px var(--mono); }
 .pinout-package-name { color: var(--muted); font: 11px var(--mono); }
 .pinout-stage:not(.pinout-qfn-stage) .pinout-chip-body { min-height: 0; }
-.pinout-two-side-body { min-height: calc(var(--pin-rows) * 32px + 132px); grid-template-rows: repeat(var(--pin-rows), minmax(32px, 1fr)); align-content: stretch; justify-items: stretch; gap: 0; padding: 16px 0; }
+.pinout-two-side-body { min-height: calc(var(--pin-rows) * 32px + 182px); grid-template-rows: repeat(var(--pin-rows), minmax(32px, 1fr)); align-content: stretch; justify-items: stretch; gap: 0; padding: 16px 0; }
+.pinout-stage:not(.pinout-qfn-stage) > .pinout-side { grid-template-rows: repeat(var(--pin-rows), minmax(32px, 1fr)); gap: 0; padding-block: 18px; }
 .pinout-two-side-body > .pinout-package-name { position: absolute; top: 50%; left: 50%; z-index: 2; padding: 4px 8px; transform: translate(-50%, -50%); background: #1d2b29; }
 .pinout-chip-center { position: relative; min-width: 0; }
 .pinout-chip-heading { position: absolute; top: -32px; left: 50%; z-index: 2; display: grid; gap: 3px; width: max-content; max-width: 240px; transform: translateX(-50%); text-align: center; }
