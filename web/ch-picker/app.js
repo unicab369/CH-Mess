@@ -333,7 +333,7 @@ const pinColorCodes = {
   aurt: '#f4a261',
   other: '#aeb4b9',
   vdd: '#fa1717',
-  vss: '#5b3826'
+  vss: '#8a5b3d'
 };
 
 function resolvePinColor(color) {
@@ -477,10 +477,6 @@ function makeAlternatePinLabels(pin, side) {
     row.append(text);
   }
   functions.forEach((label) => {
-    const connector = document.createElement('span');
-    connector.className = 'pinout-pad-connector';
-    row.append(connector);
-
     const text = document.createElement('span');
     text.className = 'pinout-function-block';
     text.textContent = label.text;
@@ -621,7 +617,14 @@ function makeQfnReferenceDiagram(chip) {
       stroke: resolvePinColor(pinName.color) || pinColorCodes.other
     });
 
-    let cursor = group.side === 'left' ? mainX : mainX;
+    if (blocks.length) {
+      const alternateWidth = blocks.reduce((total, block) => total + block.width, 0);
+      const lineStart = group.side === 'left' ? mainX - alternateWidth - labelGap * blocks.length : mainX;
+      const lineEnd = group.side === 'left' ? mainX + mainWidth : mainX + mainWidth + alternateWidth + labelGap * blocks.length;
+      add(svg, 'line', { x1: lineStart, y1: y, x2: lineEnd, y2: y, class: 'qfn-label-connector' });
+    }
+
+    let cursor = mainX;
     const badge = (label, x, width, isPinName) => {
       const fill = resolvePinColor(label.color) || pinColorCodes.other;
       const badgeHeight = perSide === 17 ? 22.3 : perSide === 7 || perSide === 8 ? 22.3 : perSide === 12 || perSide === 16 ? 24 : 27;
@@ -633,13 +636,6 @@ function makeQfnReferenceDiagram(chip) {
       badge(pinName, x, mainWidth, true, -1);
       blocks.forEach(({ label, width }) => {
         const nextX = x - labelGap - width;
-        add(svg, 'line', {
-          x1: x,
-          y1: y,
-          x2: nextX + width,
-          y2: y,
-          class: 'qfn-label-connector'
-        });
         x = nextX;
         badge(label, x, width, false);
       });
@@ -647,13 +643,6 @@ function makeQfnReferenceDiagram(chip) {
       badge(pinName, cursor, mainWidth, true, -1);
       cursor += mainWidth + labelGap;
       blocks.forEach(({ label, width }) => {
-        add(svg, 'line', {
-          x1: cursor - labelGap,
-          y1: y,
-          x2: cursor,
-          y2: y,
-          class: 'qfn-label-connector'
-        });
         badge(label, cursor, width, false);
         cursor += width + labelGap;
       });

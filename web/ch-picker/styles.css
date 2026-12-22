@@ -9,7 +9,7 @@
   --muted: #91a39a;
   --accent: #c8f169;
   --pin-wire: #c7d0ca;
-  --pin-wire-width: 2px;
+  --pin-wire-width: 1px;
   --surface: #111c1d;
   --surface-raised: #1d2b29;
   --panel-shadow: 0 24px 70px #0003;
@@ -101,12 +101,12 @@ h1 { margin: 0; font-family: 'Space Grotesk', 'DM Sans', sans-serif; font-size: 
 .pinout-interior-cell { min-width: 0; padding: 2px; overflow-wrap: anywhere; }
 .pinout-interior-number { position: relative; display: flex; align-items: center; justify-content: center; gap: 3px; color: #c7d0ca; font: 500 12px var(--mono); text-align: center; }
 .pinout-interior-label { color: #c7d0ca; font: 500 10px var(--mono); text-align: center; }
-.pinout-alt-row { display: flex; flex-wrap: wrap; align-content: center; align-items: center; gap: 0; min-width: 0; }
-.pinout-alt-row-left { flex-direction: row-reverse; justify-content: flex-start; text-align: right; }
-.pinout-alt-row-right { flex-direction: row; justify-content: flex-start; text-align: left; }
-.pinout-pin-name-block, .pinout-function-block { display: inline-flex; align-items: center; min-height: 15px; padding: 1px 4px; border: 0; box-shadow: none; border-radius: 0; background: var(--surface-raised); color: #c7d0ca; font: 9px var(--mono); white-space: nowrap; }
-.pinout-pad-connector { width: 12px; height: var(--pin-wire-width); flex: 0 0 12px; background: var(--pin-wire); }
-.pinout-pin-name-block { min-width: 22px; justify-content: center; padding-right: 2px; padding-left: 2px; background: #85888d; color: #fff; font-weight: 500; }
+.pinout-alt-row { position: relative; display: flex; flex-wrap: nowrap; width: max-content; align-content: center; align-items: center; gap: 12px; }
+.pinout-alt-row::before { position: absolute; top: 50%; right: 0; left: 0; z-index: 0; height: var(--pin-wire-width); transform: translateY(-50%); background: var(--pin-wire); content: ''; }
+.pinout-alt-row-left { justify-self: end; flex-direction: row-reverse; justify-content: flex-start; text-align: right; }
+.pinout-alt-row-right { justify-self: start; flex-direction: row; justify-content: flex-start; text-align: left; }
+.pinout-pin-name-block, .pinout-function-block { position: relative; z-index: 1; display: inline-flex; align-items: center; min-height: 15px; padding: 1px 6px; border: 0; box-shadow: none; border-radius: 0; background: var(--surface-raised); color: #c7d0ca; font: 9px var(--mono); white-space: nowrap; }
+.pinout-pin-name-block { min-width: 22px; justify-content: center; background: #85888d; color: #fff; font-weight: 500; }
 .pinout-function-block + .pinout-function-block { border-left-color: #91a39a; }
 .pinout-pin1-marker { position: absolute; right: -5px; display: inline-block; width: 7px; height: 7px; flex: 0 0 7px; border-radius: 50%; background: var(--muted); }
 .catalog-bottom { padding: 12px 16px; }
