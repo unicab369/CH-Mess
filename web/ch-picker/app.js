@@ -461,6 +461,10 @@ function formatPinoutPartNumber(chip) {
 function makeAlternatePinLabels(pin, side) {
   const row = document.createElement('div');
   row.className = `pinout-alt-row pinout-alt-row-${side}`;
+  const wire = document.createElement('div');
+  wire.className = 'pinout-pad-wire';
+  wire.setAttribute('aria-hidden', 'true');
+  row.append(wire);
   const [primary, ...labels] = pin.labels;
   const primaryParts = primary?.text.split('/') || [];
   const pinName = primaryParts.shift();
@@ -748,7 +752,7 @@ function renderPinoutDiagram() {
     const right = document.createElement('div');
     right.className = 'pinout-side pinout-side-right';
     const pinRows = Math.max(leftPins.length, rightPins.length);
-    stage.style.setProperty('--pin-row-height', '25px');
+    stage.style.setProperty('--pin-row-height', '30px');
     body.style.setProperty('--pin-rows', pinRows);
     const heading = document.createElement('div');
     heading.className = 'pinout-chip-heading';

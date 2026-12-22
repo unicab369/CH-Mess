@@ -102,7 +102,7 @@ h1 { margin: 0; font-family: 'Space Grotesk', 'DM Sans', sans-serif; font-size: 
 .pinout-interior-number { position: relative; display: flex; align-items: center; justify-content: center; gap: 3px; color: #c7d0ca; font: 500 12px var(--mono); text-align: center; }
 .pinout-interior-label { color: #c7d0ca; font: 500 10px var(--mono); text-align: center; }
 .pinout-alt-row { position: relative; display: flex; flex-wrap: nowrap; width: max-content; align-content: center; align-items: center; gap: 12px; }
-.pinout-alt-row::before { position: absolute; top: 50%; right: 0; left: 0; z-index: 0; height: var(--pin-wire-width); transform: translateY(-50%); background: var(--pin-wire); content: ''; }
+.pinout-pad-wire { position: absolute; top: calc(50% - .5px); right: 0; left: 0; z-index: 0; height: 0; border-top: 1px solid var(--pin-wire); }
 .pinout-alt-row-left { justify-self: end; flex-direction: row-reverse; justify-content: flex-start; text-align: right; }
 .pinout-alt-row-right { justify-self: start; flex-direction: row; justify-content: flex-start; text-align: left; }
 .pinout-pin-name-block, .pinout-function-block { position: relative; z-index: 1; display: inline-flex; align-items: center; min-height: 15px; padding: 1px 6px; border: 0; box-shadow: none; border-radius: 0; background: var(--surface-raised); color: #c7d0ca; font: 9px var(--mono); white-space: nowrap; }
