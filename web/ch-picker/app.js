@@ -46,14 +46,14 @@ let sortDirection = 1;
 const visibleColumns = new Set(columns.map((_, index) => index));
 const columnWidths = [38, 82, 100, 52, 80, 62, 62, 56, 42, 42, 42, 42, 54, 54, 96, 72, 100];
 const alternativeFunctionColumnsByChip = {
-  CH32V208: ['ADC', 'TIM', 'TIM_X', 'UART', 'I2C', 'SPI', 'OPA', 'CAN', 'USB/ETH', 'SYS'],
+  CH32V208: ['ADC', 'TIM', 'TIM_X', 'UART', 'I2C', 'SPI', 'OPA/CAN', 'USB/ETH', 'SYS'],
   CH32V002: ['ADC', 'TIM', 'TIM_X', 'UART', 'I2C', 'SPI', 'SYS'],
   CH32V004: ['ADC', 'TIM', 'TIM_X', 'UART', 'I2C', 'SPI', 'SYS'],
-  CH32V006: ['ADC', 'TIM', 'TIM_X', 'UART', 'I2C', 'SPI', 'OPA', 'SYS'],
-  CH32V003: ['ADC', 'TIM', 'TIM_X', 'UART', 'I2C', 'SPI', 'OPA', 'SYS'],
-  CH32V203: ['ADC', 'TIM', 'TIM_X', 'UART', 'I2C', 'SPI', 'OPA', 'CAN', 'USB/ETH', 'SYS'],
-  'CH32V3xx': ['ADC/DAC', 'TIM', 'TIM_X', 'UART', 'I2C', 'SPI/I2S', 'FSMC/SDIO', 'DVP', 'OPA', 'CAN', 'USB/ETH', 'SYS'],
-  'CH32V4xx': ['ADC/DAC', 'TIM', 'TIM_X', 'UART', 'UART_X', 'I2C/I3C', 'SPI/I2S', 'FSMC/SDIO', 'LTDC', 'DVP', 'OPA', 'CAN', 'USB/ETH', 'SYS']
+  CH32V006: ['ADC', 'TIM', 'TIM_X', 'UART', 'I2C', 'SPI', 'OPA/CAN', 'SYS'],
+  CH32V003: ['ADC', 'TIM', 'TIM_X', 'UART', 'I2C', 'SPI', 'OPA/CAN', 'SYS'],
+  CH32V203: ['ADC', 'TIM', 'TIM_X', 'UART', 'I2C', 'SPI', 'OPA/CAN', 'USB/ETH', 'SYS'],
+  'CH32V3xx': ['ADC/DAC', 'TIM', 'TIM_X', 'UART', 'I2C', 'SPI/I2S', 'FSMC/SDIO', 'DVP', 'OPA/CAN', 'USB/ETH', 'SYS'],
+  'CH32V4xx': ['ADC/DAC', 'TIM', 'TIM_X', 'UART', 'UART_X', 'I2C/I3C', 'SPI/I2S', 'FSMC/SDIO', 'LTDC', 'DVP', 'OPA/CAN', 'USB/ETH', 'SYS']
 };
 alternativeFunctionColumnsByChip.CH32V007 = [...alternativeFunctionColumnsByChip.CH32V006.slice(0, -1), 'CMP', 'SYS'];
 const alternativePinFunctionsByChip = {
@@ -293,8 +293,8 @@ alternativePinFunctionsByChip['CH32V3xx'] = [
   { pin: 'PA1', func: { 'ADC/DAC': 'A_IN1', TIM: 'T9_CH1, T9_ETR, T9_CH1_ETR_1', TIM_X: 'T2_CH2, T2_CH2_2, T5_CH2', UART: 'RTS2', ETH: 'MII_RX_CLK, RMII_REF_CLK, RGMII_RXD3', OPA: 'OPA3_OUT0' } },
   { pin: 'PA2', func: { 'ADC/DAC': 'A_IN2', TIM: 'T9_CH1, T9_ETR, T9_CH1_ETR_1', TIM_X: 'T2_CH3, T2_CH3_1, T5_CH3', UART: 'TX2', ETH: 'MII_MDC, RMII_MDC, RGMII_GTXC', OPA: 'OPA2_OUT0' } },
   { pin: 'PA3', func: { 'ADC/DAC': 'A_IN3', TIM: 'T9_CH2, T9_CH2_1', TIM_X: 'T2_CH4, T2_CH4_1, T5_CH4', UART: 'RX2', ETH: 'MII_COL, RGMII_TXEN', OPA: 'OPA1_OUT0' } },
-  { pin: 'PA4', func: { 'ADC/DAC': 'A_IN4, DAC_OUT1', TIM: 'T9_CH3, T9_CH3_1', UART: 'CK2', 'SPI/I2S': 'NSS1, NSS3, I2S3_WS', DVP: 'DVP_HSYNC' } },
-  { pin: 'PA5', func: { 'ADC/DAC': 'A_IN5, DAC_OUT2', TIM: 'T10_CH1N_1', UART: 'CTS1_2, CK1_3', 'SPI/I2S': 'SCK1', DVP: 'DVP_VSYNC', OPA: 'OPA2_CH1N' } },
+  { pin: 'PA4', func: { 'ADC/DAC': 'A_IN4, D_OUT1', TIM: 'T9_CH3, T9_CH3_1', UART: 'CK2', 'SPI/I2S': 'NSS1, NSS3, I2S3_WS', DVP: 'DVP_HSYNC' } },
+  { pin: 'PA5', func: { 'ADC/DAC': 'A_IN5, D_OUT2', TIM: 'T10_CH1N_1', UART: 'CTS1_2, CK1_3', 'SPI/I2S': 'SCK1', DVP: 'DVP_VSYNC', OPA: 'OPA2_CH1N' } },
   { pin: 'PA6', func: { 'ADC/DAC': 'A_IN6', TIM: 'TIM1_BKIN_1, T8_BKIN, T10_CH2N_1', TIM_X: 'T3_CH1', UART: 'TX1_3, TX7_1', 'SPI/I2S': 'MISO1', DVP: 'DVP_PCLK', OPA: 'OPA1_CH1N' } },
   { pin: 'PA7', func: { 'ADC/DAC': 'A_IN7', TIM: 'T1_CH1N_1, T8_CH1N, T10_CH3N_1', TIM_X: 'T3_CH2', UART: 'RX1_3, RX7_1', 'SPI/I2S': 'MOSI1', ETH: 'MII_RX_DV, RMII_CRS_DV, RGMII_TXD0', OPA: 'OPA2_CH1P' } },
   { pin: 'PA8', func: { TIM: 'T1_CH1, T1_CH1_1', UART: 'CK1, CK1_1, RX1_2', SYS: 'MCO' } },
@@ -375,8 +375,8 @@ alternativePinFunctionsByChip['CH32V4xx'] = [
   { pin: 'PA1', func: { 'ADC/DAC': 'A_IN1', TIM_X: 'T2_CH2, T2_CH2_2, T5_CH2', UART: 'RTS2', LTDC: 'LTDC_R4, LTDC_R4_1' } },
   { pin: 'PA2', func: { 'ADC/DAC': 'A_IN2', TIM: 'T9_CH1, T9_ETR, T9_CH1_ETR_1', TIM_X: 'T2_CH3, T2_CH3_1, T5_CH3', UART: 'TX2', LTDC: 'LTDC_R5, LTDC_R5_1' } },
   { pin: 'PA3', func: { 'ADC/DAC': 'A_IN3', TIM: 'T9_CH2, T9_CH2_1', TIM_X: 'T2_CH4, T2_CH4_1, T5_CH4', UART: 'RX2', LTDC: 'LTDC_R6, LTDC_R6_1' } },
-  { pin: 'PA4', func: { 'ADC/DAC': 'A_IN4, DAC1_OUT', TIM: 'T9_CH3, T9_CH3_1', UART: 'CK2', UART_X: 'TX9_1', 'SPI/I2S': 'NSS1, NSS3_1, I2S3_WS_1', LTDC: 'LTDC_G5_1', DVP: 'DVP_HSYNC, DVP_HSYNC_1' } },
-  { pin: 'PA5', func: { 'ADC/DAC': 'A_IN5, DAC2_OUT', TIM: 'T10_CH1N_1', UART: 'CTS1_2, CK1_3', UART_X: 'CK6_3, RX9_1', 'SPI/I2S': 'SCK1', DVP: 'DVP_VSYNC, DVP_VSYNC_1', OPA: 'OPA_N2' } },
+  { pin: 'PA4', func: { 'ADC/DAC': 'A_IN4, D1_OUT', TIM: 'T9_CH3, T9_CH3_1', UART: 'CK2', UART_X: 'TX9_1', 'SPI/I2S': 'NSS1, NSS3_1, I2S3_WS_1', LTDC: 'LTDC_G5_1', DVP: 'DVP_HSYNC, DVP_HSYNC_1' } },
+  { pin: 'PA5', func: { 'ADC/DAC': 'A_IN5, D2_OUT', TIM: 'T10_CH1N_1', UART: 'CTS1_2, CK1_3', UART_X: 'CK6_3, RX9_1', 'SPI/I2S': 'SCK1', DVP: 'DVP_VSYNC, DVP_VSYNC_1', OPA: 'OPA_N2' } },
   { pin: 'PA6', func: { 'ADC/DAC': 'A_IN6', TIM: 'T1_BKIN_1, T8_BKIN, T10_CH2N_1', TIM_X: 'T3_CH1', UART: 'TX1_3', UART_X: 'TX7_1', 'SPI/I2S': 'MISO1', DVP: 'DVP_PCLK, DVP_PCLK_1', OPA: 'OPA_P2' } },
   { pin: 'PA7', func: { 'ADC/DAC': 'A_IN7', TIM: 'T1_CH1N_1, T8_CH1N, T10_CH3N_1, T1_CH4_3', TIM_X: 'T3_CH2', UART: 'RX1_3', UART_X: 'RX7_1, CK8', 'SPI/I2S': 'MOSI1', ETH: 'MII_RX_DV, RMII_CRS_DV, RGMII_TXD0', LTDC: 'LTDC_R7, LTDC_R7_1', OPA: 'OPA_OUT1' } },
   { pin: 'PA8', func: { TIM: 'T1_CH1, T1_CH1_1', UART: 'CK1, CK1_1, RX1_2', UART_X: 'CK7_2, CK7_3', SYS: 'MCO', LTDC: 'LTDC_B4, LTDC_B4_1', DVP: 'DVP_D2, DVP_D2_1' } },
@@ -1424,12 +1424,17 @@ function renderAlternativeFunctions() {
     if (index === 0) cell.style.width = '48px';
     else if (column.startsWith('TIM')) cell.style.width = '130px';
     else if (['UART', 'UART_X'].includes(column)) cell.style.width = '120px';
-    else if (column === 'ADC/DAC') cell.style.width = '84px';
-    else if (['ADC', 'SYS', 'I2C', 'I2C/I3C', 'SPI', 'SPI/I2S', 'USB', 'ETH', 'USB/ETH', 'DVP', 'OPA', 'CAN', 'CMP'].includes(column)) cell.style.width = '100px';
+    else if (['ADC', 'ADC/DAC'].includes(column)) cell.style.width = '84px';
+    else if (['I2C', 'I2C/I3C'].includes(column)) cell.style.width = '84px';
+    else if (['SPI', 'SPI/I2S'].includes(column)) cell.style.width = '84px';
+    else if (column === 'OPA') cell.style.width = '84px';
+    else if (column === 'OPA/CAN') cell.style.width = '100px';
+    else if (column === 'SYS') cell.style.width = '84px';
+    else if (['USB', 'ETH', 'USB/ETH', 'DVP', 'CAN', 'CMP'].includes(column)) cell.style.width = '100px';
     cell.textContent = column;
     alternativeTableHead.append(cell);
   });
-  const tableWidth = Math.max(900, 48 + columns.reduce((width, column) => width + (column.startsWith('TIM') ? 130 : ['UART', 'UART_X'].includes(column) ? 120 : column === 'ADC/DAC' ? 84 : ['ADC', 'SYS', 'I2C', 'I2C/I3C', 'SPI', 'SPI/I2S', 'USB', 'ETH', 'USB/ETH', 'DVP', 'OPA', 'CAN', 'CMP'].includes(column) ? 100 : 160), 0));
+  const tableWidth = Math.max(900, 48 + columns.reduce((width, column) => width + (column.startsWith('TIM') ? 130 : ['UART', 'UART_X'].includes(column) ? 120 : ['ADC', 'ADC/DAC', 'I2C', 'I2C/I3C', 'SPI', 'SPI/I2S', 'OPA', 'SYS'].includes(column) ? 84 : ['USB', 'ETH', 'USB/ETH', 'OPA/CAN', 'DVP', 'CAN', 'CMP'].includes(column) ? 100 : 160), 0));
   alternativeTable.style.width = `${tableWidth}px`;
   alternativeTable.style.minWidth = `${tableWidth}px`;
   alternativeNote.textContent = activeAlternativeChip === 'CH32V003' ? 'Note: TIM2_CH1, TIM2_ETR. OPO' : '';
@@ -1449,10 +1454,25 @@ function renderAlternativeFunctions() {
       } else if (['UART', 'UART_X'].includes(column)) {
         cell.style.width = '120px';
         cell.style.minWidth = '104px';
-      } else if (column === 'ADC/DAC') {
+      } else if (['ADC', 'ADC/DAC'].includes(column)) {
         cell.style.width = '84px';
         cell.style.minWidth = '76px';
-      } else if (['ADC', 'SYS', 'I2C', 'I2C/I3C', 'SPI', 'SPI/I2S', 'USB', 'ETH', 'USB/ETH', 'DVP', 'OPA', 'CAN', 'CMP'].includes(column)) {
+      } else if (['I2C', 'I2C/I3C'].includes(column)) {
+        cell.style.width = '84px';
+        cell.style.minWidth = '76px';
+      } else if (['SPI', 'SPI/I2S'].includes(column)) {
+        cell.style.width = '84px';
+        cell.style.minWidth = '76px';
+      } else if (column === 'OPA') {
+        cell.style.width = '84px';
+        cell.style.minWidth = '76px';
+      } else if (column === 'SYS') {
+        cell.style.width = '84px';
+        cell.style.minWidth = '76px';
+      } else if (column === 'OPA/CAN') {
+        cell.style.width = '100px';
+        cell.style.minWidth = '84px';
+      } else if (['USB', 'ETH', 'USB/ETH', 'DVP', 'CAN', 'CMP'].includes(column)) {
         cell.style.width = '100px';
         cell.style.minWidth = '84px';
       }
@@ -1466,10 +1486,21 @@ function renderAlternativeFunctions() {
           cell.append(usbLabel);
         }
         if (ethernetFunctions) cell.append(document.createTextNode(ethernetFunctions));
+      } else if (column === 'OPA/CAN') {
+        const opaFunctions = pin.func.OPA || '';
+        const canFunctions = pin.func.CAN || '';
+        if (opaFunctions) cell.append(document.createTextNode(`${opaFunctions}${canFunctions ? ', ' : ''}`));
+        if (canFunctions) {
+          const canLabel = document.createElement('span');
+          canLabel.style.color = '#c4a1ff';
+          canLabel.textContent = canFunctions;
+          cell.append(canLabel);
+        }
       } else {
         const functions = pin.func[column] || '';
         cell.textContent = functions;
         if (column === 'USB' && functions) cell.style.color = '#c4a1ff';
+        if (column === 'SYS' && functions) cell.style.color = '#f4a261';
       }
       row.append(cell);
     });
