@@ -68,19 +68,20 @@
     <section class="diagram-view" id="alternative-view" aria-label="Alternate pin functions" hidden>
       <div class="diagram-toolbar" style="display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line);color:var(--muted);font-size:13px">
         <label for="alternative-chip-select">Chip</label>
-        <select id="alternative-chip-select"><option value="CH32V208">CH32V208</option></select>
+        <select id="alternative-chip-select"><option value="CH32V002">CH32V002</option><option value="CH32V003">CH32V003</option><option value="CH32V004">CH32V004</option><option value="CH32V005/6">CH32V005/6</option><option value="CH32V007">CH32V007</option><option value="CH32V203">CH32V203</option><option value="CH32V208">CH32V208</option><option value="CH32V3xx">CH32V3xx</option><option value="CH32V4xx">CH32V4xx</option></select>
       </div>
       <div class="table-frame" tabindex="0" aria-label="Alternate pin functions table">
-        <table style="width:1500px;min-width:1500px">
-          <thead><tr><th style="padding:8px;overflow-wrap:anywhere;vertical-align:top;white-space:pre-line;position:static;left:auto">Alternate Pin</th><th style="padding:8px;overflow-wrap:anywhere;vertical-align:top;white-space:pre-line;position:static;left:auto">ADC</th><th style="padding:8px;overflow-wrap:anywhere;vertical-align:top;white-space:pre-line">T1</th><th style="padding:8px;overflow-wrap:anywhere;vertical-align:top;white-space:pre-line">TIM</th><th style="padding:8px;overflow-wrap:anywhere;vertical-align:top;white-space:pre-line">UART</th><th style="padding:8px;overflow-wrap:anywhere;vertical-align:top;white-space:pre-line">USB</th><th style="padding:8px;overflow-wrap:anywhere;vertical-align:top;white-space:pre-line">SYS</th><th style="padding:8px;overflow-wrap:anywhere;vertical-align:top;white-space:pre-line">I2C</th><th style="padding:8px;overflow-wrap:anywhere;vertical-align:top;white-space:pre-line">SPI</th><th style="padding:8px;overflow-wrap:anywhere;vertical-align:top;white-space:pre-line">ETH</th><th style="padding:8px;overflow-wrap:anywhere;vertical-align:top;white-space:pre-line">OPA</th><th style="padding:8px;overflow-wrap:anywhere;vertical-align:top;white-space:pre-line">CAN</th></tr></thead>
+        <table id="alternative-table">
+          <thead><tr id="alternative-table-head"></tr></thead>
           <tbody id="alternative-table-body"></tbody>
         </table>
       </div>
+      <p id="alternative-note" style="margin:8px 18px;color:var(--muted);font-size:12px"></p>
     </section>
   </main>
   <footer class="page-footer" style="padding: 3px 24px 14px; color: #7c8d83; font-size: 11px">
     <p style="margin: 0 0 5px">*Note: AI Generated. For reference only. Data may not be accutate</p>
-    <a href="https://github.com/unicab369/CH-Mess" style="color: var(--muted); text-underline-offset: 2px">GitHub repository</a>
+    <a href="https://github.com/unicab369/CH-Mess/tree/main/web/ch-picker" style="color: var(--muted); text-underline-offset: 2px">GitHub repository</a>
   </footer>
   <script id="embedded-ch32v-csv" type="text/plain">
 #, Part No., Freq, SRAM, Flash, VMIN, VMAX, GPIO, SPI, I2C, UART, RTC, I2S, CAN, USB2.0, Features, Package, Datasheet
@@ -89,17 +90,17 @@ V002 D4U6, 48MHz, 4K, 16K, 2.5, 5, 11, , 1, 1, , , -, -, , QFN_12,
 V002 F4P6, 48MHz, 4K, 16K, 2.5, 5, 18, 1, 1, 1, , , -, -, , TSSOP_20,
 V002 F4U6, 48MHz, 4K, 16K, 2.5, 5, 18, 1, 1, 1, , , -, -, , QFN_20,
 V002 J4M6, 48MHz, 4K, 16K, 2.5, 5, 6, , 1, 1, , , -, -, , SOP_8,
-V003 A4M6, 48MHz, 2K, 16K, 3.3, 5, 14, , 1, 1, , , -, -, , SOP_16,
+V003 A4M6, 48MHz, 2K, 16K, 3.3, 5, 14, , 1, 1, , , -, -, , SOP_16, https://www.snapeda.com/parts/CH32V003F4P6/WCH/datasheet/
 V003 F4P6, 48MHz, 2K, 16K, 3.3, 5, 18, 1, 1, 1, , , -, -, , TSSOP_20,
 V003 F4U6, 48MHz, 2K, 16K, 3.3, 5, 18, 1, 1, 1, , , -, -, , QFN_20,
 V003 J4M6, 48MHz, 2K, 16K, 3.3, 5, 6, , 1, 1, , , -, -, , SOP_8,
-V004 F6P1, 48MHz, 6K, 32K, 2.5, 5, 18, 1, 1, 1, , , -, -, , TSSOP_20,
-V004 F6U1, 48MHz, 6K, 32K, 2.5, 5, 18, 1, 1, 1, , , -, -, , QFN_20, https://5.imimg.com/data5/SELLER/Doc/2025/11/557330192/JR/RH/AK/21854127/microcontroller-ic.pdf
+V004 F6P1, 48MHz, 6K, 32K, 2.5, 5, 18, 1, 1, 1, , , -, -, , TSSOP_20, https://5.imimg.com/data5/SELLER/Doc/2025/11/557330192/JR/RH/AK/21854127/microcontroller-ic.pdf
+V004 F6U1, 48MHz, 6K, 32K, 2.5, 5, 18, 1, 1, 1, , , -, -, , QFN_20,
 V005 D6U6, 48MHz, 6K, 32K, 2.5, 5, 11, , 1, 2, , , -, -, , QFN_12,
 V005 E6R6, 48MHz, 6K, 32K, 2.5, 5, 22, 1, 1, 2, , , -, -, , QSOP_24,
 V005 F6P6, 48MHz, 6K, 32K, 2.5, 5, 18, 1, 1, 2, , , -, -, , TSSOP_20,
 V005 F6U6, 48MHz, 6K, 32K, 2.5, 5, 18, 1, 1, 2, , , -, -, , QFN_20,
-V006 D8U7, 48MHz, 6K, 32K, 2.5, 5, 11, 1, , , , , , , , QFN_12,
+V006 D8U7, 48MHz, 6K, 32K, 2.5, 5, 11, 1, , , , , , , , QFN_12, https://arvidtek.com/wp-content/uploads/2025/06/CH32V006DS0-1.pdf
 V006 E8R6, 48MHz, 8K, 62K, 2.5, 5, 22, 1, 1, 2, , , -, -, , QSOP_24,
 V006 F4U6, 48MHz, 8K, 62K, 2.5, 5, 18, 1, 1, 1, , , -, -, , QFN_20,
 V006 F8P6, 48MHz, 8K, 62K, 2.5, 5, 18, 1, 1, 2, , , -, -, , TSSOP_20,
@@ -107,42 +108,42 @@ V006 F8U6, 48MHz, 8K, 62K, 2.5, 5, 18, 1, 1, 2, , , -, -, , QFN_20,
 V006 K8U6, 48MHz, 8K, 62K, 2.5, 5, 21, 1, 1, 2, , , -, -, , QFN_32,
 V007 E8R6, 48MHz, 8K, 62K, , , 22, 1, 1, 2, , , -, -, , QSOP_24,
 V007 K8U6, 48MHz, 8K, 62K, , , 31, 1, 1, 2, , , -, -, , QFN_32,
-V103 C6T6, 80MHz, 10K, 32K, 3.3, 5, 37, 1, 1, 2, 1, , -, H / D, , LQFP_48, https://www.wch-ic.com/downloads/CH32V103DS0_PDF.html
-V103 C8T6, 80MHz, 20K, 64K, 3.3, 5, 37, 2, 2, 3, 1, , -, H / D, , LQFP_48, https://www.wch-ic.com/downloads/CH32V103DS0_PDF.html
-V103 C8U6, 80MHz, 20K, 64K, 3.3, 5, 37, 2, 2, 3, 1, , -, H / D, , QFN_48x7, https://www.wch-ic.com/downloads/CH32V103DS0_PDF.html
-V103 R8T6, 80MHz, 20K, 64K, 3.3, 5, 51, 2, 2, 3, 1, , -, H / D, , LQFP_64M, https://www.wch-ic.com/downloads/CH32V103DS0_PDF.html
-V203 C6T6, 144MHz, 10K, 32K, 2.5, 3.3, 37, 1, 1, 2, 1, , 1, D + H / D, , LQFP_48, https://www.wch-ic.com/downloads/CH32V203DS0_PDF.html
-V203 C8T6, 144MHz, 20K, 64K, 2.5, 3.3, 37, 2, 2, 4, 1, , 1, D + H / D, , LQFP_48, https://www.wch-ic.com/downloads/CH32V203DS0_PDF.html
-V203 C8U6, 144MHz, 20K, 64K, 2.5, 3.3, 37, 2, 2, 4, 1, , 1, D + H / D, , QFN_48x7, https://www.wch-ic.com/downloads/CH32V203DS0_PDF.html
-V203 F6P6, 144MHz, 10K, 32K, 2.5, 3.3, 16, 1, 1, 1, 1, , 1, D, , TSSOP_20, https://www.wch-ic.com/downloads/CH32V203DS0_PDF.html
-V203 F8P6, 144MHz, 20K, 64K, 2.5, 3.3, 17, 1, 1, 2, 1, , -, H / D, , TSSOP_20, https://www.wch-ic.com/downloads/CH32V203DS0_PDF.html
-V203 F8U6, 144MHz, 20K, 64K, 2.5, 3.3, 19, 1, 0, 2, 1, , -, D, , QFN_20, https://www.wch-ic.com/downloads/CH32V203DS0_PDF.html
-V203 G6U6, 144MHz, 10K, 32K, 2.5, 3.3, 24, 1, 1, 2, 1, , 1, D, , QFN_28, https://www.wch-ic.com/downloads/CH32V203DS0_PDF.html
-V203 G8R6, 144MHz, 20K, 64K, 2.5, 3.3, 24, 1, 1, 2, 1, , 1, D + H / D, , QSOP_28, https://www.wch-ic.com/downloads/CH32V203DS0_PDF.html
-V203 K6T6, 144MHz, 10K, 32K, 2.5, 3.3, 26, 1, 1, 2, 1, , 1, D, , LQFP_32, https://www.wch-ic.com/downloads/CH32V203DS0_PDF.html
-V203 K8T6, 144MHz, 20K, 64K, 2.5, 3.3, 26, 1, 1, 2, 1, , 1, D, , LQFP_32, https://www.wch-ic.com/downloads/CH32V203DS0_PDF.html
-V203 RBT6, 144MHz, 64K, 128K, 2.5, 3.3, 51, 2, 2, 4, 1, , 1, D + H / D, , LQFP_64M, https://www.wch-ic.com/downloads/CH32V203DS0_PDF.html
-V208 CBU6, 144MHz, 64K, 128K, 2.5, 3.3, 37, 2, 2, 4, 1, , 1, D + H / D, , QFN_48, https://www.wch-ic.com/downloads/CH32V208DS0_PDF.html
-V208 GBU6, 144MHz, 64K, 128K, 2.5, 3.3, 21, 1, 1, 2, 1, , 1, D + H / D, , QFN_28, https://www.wch-ic.com/downloads/CH32V208DS0_PDF.html
-V208 RBT6, 144MHz, 64K, 128K, 2.5, 3.3, 51, 2, 2, 4, 1, , 1, D + H / D, , LQFP_64M, https://www.wch-ic.com/downloads/CH32V208DS0_PDF.html
-V208 WBU6, 144MHz, 64K, 128K, 2.5, 3.3, 53, 2, 2, 4, 1, , 1, D + H / D, , QFN_68, https://www.wch-ic.com/downloads/CH32V208DS0_PDF.html
-V303 CBT6, 144MHz, 32K, 128K, 2.5, 3.3, 37, 2, 2, 3, 1, , 1, H / D, , LQFP_48, https://www.wch-ic.com/downloads/CH32V307DS0_PDF.html
-V303 RBT6, 144MHz, 32K, 128K, 2.5, 3.3, 51, 2, 2, 3, 1, , 1, H / D, , LQFP_64M, https://www.wch-ic.com/downloads/CH32V307DS0_PDF.html
-V303 RCT6, 144MHz, 64K, 256K, 2.5, 3.3, 51, 3, 2, 8, 1, 2, 1, H / D, , LQFP_64M, https://www.wch-ic.com/downloads/CH32V307DS0_PDF.html
-V303 VCT6, 144MHz, 64K, 256K, 2.5, 3.3, 80, 3, 2, 8, 1, 2, 1, H / D, , LQFP_100, https://www.wch-ic.com/downloads/CH32V307DS0_PDF.html
-V305 FBP6, 144MHz, 32K, 128K, 2.5, 3.3, 17, 1, 2, 2, 1, 1, 1, -, , TSSOP_20, https://www.wch-ic.com/downloads/CH32V307DS0_PDF.html
-V305 RBT6, 144MHz, 32K, 128K, 2.5, 3.3, 51, 3, 2, 5, 1, 2, 2, OTG, , LQFP_64M, https://www.wch-ic.com/downloads/CH32V307DS0_PDF.html
-V307 RCT6, 144MHz, 64K, 256K, 2.5, 3.3, 51, 3, 2, 8, 1, 2, 2, OTG, , LQFP_64M, https://www.wch-ic.com/downloads/CH32V307DS0_PDF.html
-V307 VCT6, 144MHz, 64K, 256K, 2.5, 3.3, 80, 3, 2, 8, 1, 2, 2, OTG, , LQFP_100, https://www.wch-ic.com/downloads/CH32V307DS0_PDF.html
-V307 WCU6, 144MHz, 64K, 256K, 2.5, 3.3, 54, 3, 2, 8, 1, 2, 2, OTG, , QFN_68, https://www.wch-ic.com/downloads/CH32V307DS0_PDF.html
-V317 VCT6, 146MHz, 64K, 256K, 2.5, 3.3, 48, 3/2, 2, 8, 1, , 2, H/D, , LQFP_100, https://www.wch-ic.com/downloads/CH32V307DS0_PDF.html
-V317 WCU6, 145MHz, 64K, 256K, 2.5, 3.3, 70, 3/2, 2, 8, 1, , 2, H/D, , QFN_68, https://www.wch-ic.com/downloads/CH32V307DS0_PDF.html
-V407 VET6, 200MHz, 200K, 512K, 2.9, 3.6, 77, 3, 1, 10, -, 2, 1, H + D, , LQFP_100, https://www.wch-ic.com/downloads/CH32V407DS0_PDF.html
-V407 WEU6, 200MHz, 200K, 512K, 2.9, 3.6, 55, 3, 1, 10, -, 2, 1, H + D, , QFN_68, https://www.wch-ic.com/downloads/CH32V407DS0_PDF.html
-V407 VET6, 200MHz, 200K, 512K, 2.9, 3.6, 49, 3, 1, 10, -, 2, 1, H + D, , LQFP_64, https://www.wch-ic.com/downloads/CH32V407DS0_PDF.html
-V467 VET6, 200MHz, 200K, 512K, 2.9, 3.6, 76, 3, 1, 10, -, 2, 1, H + D, , LQFP_100, https://www.wch-ic.com/downloads/CH32V407DS0_PDF.html
-V467 WEU6, 200MHz, 200K, 512K, 2.9, 3.6, 54, 3, 1, 10, -, 2, 1, H + D, , QFN_68, https://www.wch-ic.com/downloads/CH32V407DS0_PDF.html
-V467 RET6, 200MHz, 200K, 512K, 2.9, 3.6, 48, 3, 1, 10, -, 2, 1, H + D, , LQFP_64, https://www.wch-ic.com/downloads/CH32V407DS0_PDF.html
+V103 C6T6, 80MHz, 10K, 32K, 3.3, 5, 37, 1, 1, 2, 1, , -, H / D, , LQFP_48, https://285624.selcdn.ru/syms1/iblock/469/469050b371e1f0b1aa0128b0cd1e332a/CH32V103DS0.PDF
+V103 C8T6, 80MHz, 20K, 64K, 3.3, 5, 37, 2, 2, 3, 1, , -, H / D, , LQFP_48,
+V103 C8U6, 80MHz, 20K, 64K, 3.3, 5, 37, 2, 2, 3, 1, , -, H / D, , QFN_48x7,
+V103 R8T6, 80MHz, 20K, 64K, 3.3, 5, 51, 2, 2, 3, 1, , -, H / D, , LQFP_64M,
+V203 C6T6, 144MHz, 10K, 32K, 2.5, 3.3, 37, 1, 1, 2, 1, , 1, D + H / D, , LQFP_48, https://cdn-learn.adafruit.com/assets/assets/000/131/418/original/CH32V203DS0.PDF?1721655401
+V203 C8T6, 144MHz, 20K, 64K, 2.5, 3.3, 37, 2, 2, 4, 1, , 1, D + H / D, , LQFP_48,
+V203 C8U6, 144MHz, 20K, 64K, 2.5, 3.3, 37, 2, 2, 4, 1, , 1, D + H / D, , QFN_48x7,
+V203 F6P6, 144MHz, 10K, 32K, 2.5, 3.3, 16, 1, 1, 1, 1, , 1, D, , TSSOP_20,
+V203 F8P6, 144MHz, 20K, 64K, 2.5, 3.3, 17, 1, 1, 2, 1, , -, H / D, , TSSOP_20,
+V203 F8U6, 144MHz, 20K, 64K, 2.5, 3.3, 19, 1, 0, 2, 1, , -, D, , QFN_20,
+V203 G6U6, 144MHz, 10K, 32K, 2.5, 3.3, 24, 1, 1, 2, 1, , 1, D, , QFN_28,
+V203 G8R6, 144MHz, 20K, 64K, 2.5, 3.3, 24, 1, 1, 2, 1, , 1, D + H / D, , QSOP_28,
+V203 K6T6, 144MHz, 10K, 32K, 2.5, 3.3, 26, 1, 1, 2, 1, , 1, D, , LQFP_32,
+V203 K8T6, 144MHz, 20K, 64K, 2.5, 3.3, 26, 1, 1, 2, 1, , 1, D, , LQFP_32,
+V203 RBT6, 144MHz, 64K, 128K, 2.5, 3.3, 51, 2, 2, 4, 1, , 1, D + H / D, , LQFP_64M,
+V208 CBU6, 144MHz, 64K, 128K, 2.5, 3.3, 37, 2, 2, 4, 1, , 1, D + H / D, , QFN_48, https://www.lcsc.com/datasheet/C5187528.pdf
+V208 GBU6, 144MHz, 64K, 128K, 2.5, 3.3, 21, 1, 1, 2, 1, , 1, D + H / D, , QFN_28,
+V208 RBT6, 144MHz, 64K, 128K, 2.5, 3.3, 51, 2, 2, 4, 1, , 1, D + H / D, , LQFP_64M,
+V208 WBU6, 144MHz, 64K, 128K, 2.5, 3.3, 53, 2, 2, 4, 1, , 1, D + H / D, , QFN_68,
+V303 CBT6, 144MHz, 32K, 128K, 2.5, 3.3, 37, 2, 2, 3, 1, , 1, H / D, , LQFP_48,
+V303 RBT6, 144MHz, 32K, 128K, 2.5, 3.3, 51, 2, 2, 3, 1, , 1, H / D, , LQFP_64M,
+V303 RCT6, 144MHz, 64K, 256K, 2.5, 3.3, 51, 3, 2, 8, 1, 2, 1, H / D, , LQFP_64M,
+V303 VCT6, 144MHz, 64K, 256K, 2.5, 3.3, 80, 3, 2, 8, 1, 2, 1, H / D, , LQFP_100,
+V305 FBP6, 144MHz, 32K, 128K, 2.5, 3.3, 17, 1, 2, 2, 1, 1, 1, -, , TSSOP_20,
+V305 RBT6, 144MHz, 32K, 128K, 2.5, 3.3, 51, 3, 2, 5, 1, 2, 2, OTG, , LQFP_64M,
+V307 RCT6, 144MHz, 64K, 256K, 2.5, 3.3, 51, 3, 2, 8, 1, 2, 2, OTG, , LQFP_64M,
+V307 VCT6, 144MHz, 64K, 256K, 2.5, 3.3, 80, 3, 2, 8, 1, 2, 2, OTG, , LQFP_100,
+V307 WCU6, 144MHz, 64K, 256K, 2.5, 3.3, 54, 3, 2, 8, 1, 2, 2, OTG, , QFN_68,https://akizukidenshi.com/goodsaffix/CH32V30X.pdf
+V317 VCT6, 146MHz, 64K, 256K, 2.5, 3.3, 48, 3/2, 2, 8, 1, , 2, H/D, , LQFP_100,
+V317 WCU6, 145MHz, 64K, 256K, 2.5, 3.3, 70, 3/2, 2, 8, 1, , 2, H/D, , QFN_68, https://www.gbgmv.se/dl/pdf/md307/CH32V307-Datasheet.pdf
+V407 VET6, 200MHz, 200K, 512K, 2.9, 3.6, 77, 3, 1, 10, -, 2, 1, H + D, , LQFP_100,
+V407 WEU6, 200MHz, 200K, 512K, 2.9, 3.6, 55, 3, 1, 10, -, 2, 1, H + D, , QFN_68,
+V407 VET6, 200MHz, 200K, 512K, 2.9, 3.6, 49, 3, 1, 10, -, 2, 1, H + D, , LQFP_64,
+V467 VET6, 200MHz, 200K, 512K, 2.9, 3.6, 76, 3, 1, 10, -, 2, 1, H + D, , LQFP_100,
+V467 WEU6, 200MHz, 200K, 512K, 2.9, 3.6, 54, 3, 1, 10, -, 2, 1, H + D, , QFN_68,
+V467 RET6, 200MHz, 200K, 512K, 2.9, 3.6, 48, 3, 1, 10, -, 2, 1, H + D, , LQFP_64, https://stm32world.com/images/7/75/CH32V407DS0.pdf
   </script>
   <script id="embedded-ch32l-csv" type="text/plain">
 #, Part No., Freq, SRAM, Flash, VMIN, VMAX, GPIO, SPI, IIC, UART, RTC, IIS, CAN, USB2.0, Features, Package, Datasheet
