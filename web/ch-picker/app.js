@@ -16,6 +16,8 @@ const catalog = document.querySelector('.catalog');
 const blockView = document.querySelector('#block-view');
 const blockDiagram = document.querySelector('#block-diagram');
 const diagramView = document.querySelector('#diagram-view');
+const alternativeView = document.querySelector('#alternative-view');
+const alternativeTableBody = document.querySelector('#alternative-table-body');
 const chipPartSelect = document.querySelector('#chip-part-select');
 const packageSelect = document.querySelector('#package-select');
 const pinoutDiagram = document.querySelector('#pinout-diagram');
@@ -29,13 +31,65 @@ const datasets = {
 };
 
 let chips = [];
-const validDatasets = new Set(['CH32V00x', 'CH32Vxx', 'CH32X/L', 'CH5xx', 'Price', 'Block', 'Diagram']);
+const validDatasets = new Set(['CH32V00x', 'CH32Vxx', 'CH32X/L', 'CH5xx', 'Price', 'Block', 'Diagram', 'Alternative']);
 const initialDataset = new URLSearchParams(window.location.search).get('family');
 let activeDataset = validDatasets.has(initialDataset) ? initialDataset : 'CH32V00x';
 let sortColumn = activeDataset === 'Price' ? 2 : null;
 let sortDirection = 1;
 const visibleColumns = new Set(columns.map((_, index) => index));
 const columnWidths = [38, 82, 100, 52, 80, 62, 62, 56, 42, 42, 42, 42, 54, 54, 96, 72, 100];
+const alternativeFunctionColumns = ['ADC', 'T1', 'TIM', 'UART', 'USB', 'SYS', 'I2C', 'SPI', 'ETH', 'OPA', 'CAN'];
+const alternativePinFunctions = [
+  { pin: 'PA0', func: { ADC: 'ADC_IN0', TIM: 'T2_CH1, T2_ETR, T2_CH1_ETR_2, T5_CH1', UART: 'UART2_CTS', SYS: 'WKUP' } },
+  { pin: 'PA1', func: { ADC: 'ADC_IN1', TIM: 'T2_CH2, T2_CH2_2, T5_CH2', UART: 'UART2_RTS' } },
+  { pin: 'PA2', func: { ADC: 'ADC_IN2', TIM: 'T2_CH3, T2_CH3_1, T5_CH3', UART: 'UART2_TX', OPA: 'OPA2_OUT0' } },
+  { pin: 'PA3', func: { ADC: 'ADC_IN3', TIM: 'T2_CH4, T2_CH4_1, T5_CH4', UART: 'UART2_RX', OPA: 'OPA1_OUT0' } },
+  { pin: 'PA4', func: { ADC: 'ADC_IN4', UART: 'UART2_CK', SPI: 'SPI1_NSS', OPA: 'OPA2_OUT1' } },
+  { pin: 'PA5', func: { ADC: 'ADC_IN5', UART: 'UART1_CTS_2, UART1_CK_3', SPI: 'SPI1_SCK', OPA: 'OPA2_CH1N' } },
+  { pin: 'PA6', func: { ADC: 'ADC_IN6', T1: 'T1_BKIN_1', TIM: 'T3_CH1', UART: 'UART1_TX_3', SPI: 'SPI1_MISO', OPA: 'OPA1_CH1N' } },
+  { pin: 'PA7', func: { ADC: 'ADC_IN7', T1: 'T1_CH1N_1', TIM: 'T3_CH2', UART: 'UART1_RX_3', SPI: 'SPI1_MOSI', OPA: 'OPA2_CH1P' } },
+  { pin: 'PA8', func: { T1: 'T1_CH1, T1_CH1_1', UART: 'UART1_CK, UART1_CK_1, UART1_RX_2', SYS: 'MCO' } },
+  { pin: 'PA9', func: { T1: 'T1_CH2, T1_CH2_1', UART: 'UART1_TX, UART1_RTS_2' } },
+  { pin: 'PA10', func: { T1: 'T1_CH3, T1_CH3_1', UART: 'UART1_RX, UART1_CK_2' } },
+  { pin: 'PA11', func: { T1: 'T1_CH4, T1_CH4_1', UART: 'UART1_CTS, UART1_CTS_1', USB: 'USBDM', CAN: 'CAN1_RX' } },
+  { pin: 'PA12', func: { T1: 'T1_ETR, T1_ETR_1', UART: 'UART1_RTS, UART1_RTS_1', USB: 'USBDP', CAN: 'CAN1_TX' } },
+  { pin: 'PA13', func: { SYS: 'SWDIO' } },
+  { pin: 'PA14', func: { SYS: 'SWCLK' } },
+  { pin: 'PA15', func: { TIM: 'T2_CH1_ETR_1, T2_CH1_ETR_3', SPI: 'SPI1_NSS' } },
+  { pin: 'PB0', func: { ADC: 'ADC_IN8', T1: 'T1_CH2N_1', TIM: 'T3_CH3, T3_CH3_2', UART: 'UART4_TX_1', OPA: 'OPA1_CH1P' } },
+  { pin: 'PB1', func: { ADC: 'ADC_IN9', T1: 'T1_CH3N_1', TIM: 'T3_CH4, T3_CH4_2', UART: 'UART4_RX_1', OPA: 'OPA1_OUT1' } },
+  { pin: 'PB2', func: { SYS: 'BOOT1' } },
+  { pin: 'PB3', func: { TIM: 'T2_CH2_1, T2_CH2_3', SPI: 'SPI1_SCK' } },
+  { pin: 'PB4', func: { TIM: 'T3_CH1_2', SPI: 'SPI1_MISO' } },
+  { pin: 'PB5', func: { TIM: 'T3_CH2_2', I2C: 'I2C1_SMBA', SPI: 'SPI1_MOSI' } },
+  { pin: 'PB6', func: { TIM: 'T4_CH1', UART: 'UART1_TX_1', USB: 'USBFS_DM', I2C: 'I2C1_SCL' } },
+  { pin: 'PB7', func: { TIM: 'T4_CH2', UART: 'UART1_RX_1', USB: 'USBFS_DP', I2C: 'I2C1_SDA' } },
+  { pin: 'PB8', func: { TIM: 'T4_CH3', I2C: 'I2C1_SCL', CAN: 'CAN1_RX' } },
+  { pin: 'PB9', func: { TIM: 'T4_CH4', I2C: 'I2C1_SDA', CAN: 'CAN1_TX' } },
+  { pin: 'PB10', func: { TIM: 'T2_CH3_2, T2_CH3_3', UART: 'UART3_TX', I2C: 'I2C2_SCL', OPA: 'OPA2_CH0N' } },
+  { pin: 'PB11', func: { TIM: 'T2_CH4_2, T2_CH4_3', UART: 'UART3_RX', I2C: 'I2C2_SDA', OPA: 'OPA1_CH0N' } },
+  { pin: 'PB12', func: { T1: 'T1_BKIN', UART: 'UART3_CK', I2C: 'I2C2_SMBA', SPI: 'SPI2_NSS' } },
+  { pin: 'PB13', func: { T1: 'T1_CH1N', UART: 'UART3_CTS, UART3_CTS_1', SPI: 'SPI2_SCK' } },
+  { pin: 'PB14', func: { T1: 'T1_CH2N', UART: 'UART3_RTS, UART3_RTS_1', SPI: 'SPI2_MISO', OPA: 'OPA2_CH0P' } },
+  { pin: 'PB15', func: { T1: 'T1_CH3N', UART: 'UART1_TX_2', SPI: 'SPI2_MOSI', OPA: 'OPA1_CH0P' } },
+  { pin: 'PC0', func: { ADC: 'ADC_IN10' } },
+  { pin: 'PC1', func: { ADC: 'ADC_IN11' } },
+  { pin: 'PC2', func: { ADC: 'ADC_IN12' } },
+  { pin: 'PC3', func: { ADC: 'ADC_IN13' } },
+  { pin: 'PC4', func: { ADC: 'ADC_IN14', UART: 'UART1_CTS_3' } },
+  { pin: 'PC5', func: { ADC: 'ADC_IN15', UART: 'UART1_RTS_3' } },
+  { pin: 'PC6', func: { TIM: 'T3_CH1_3', ETH: 'ETH_RXP' } },
+  { pin: 'PC7', func: { TIM: 'T3_CH2_3', ETH: 'ETH_RXN' } },
+  { pin: 'PC8', func: { TIM: 'T3_CH3_3', ETH: 'ETH_TXP' } },
+  { pin: 'PC9', func: { TIM: 'T3_CH4_3', ETH: 'ETH_TXN' } },
+  { pin: 'PC10', func: { UART: 'UART4_TX, UART3_TX_1' } },
+  { pin: 'PC11', func: { UART: 'UART4_RX, UART3_RX_1' } },
+  { pin: 'PC12', func: { UART: 'UART3_CK_1' } },
+  { pin: 'PC13', func: { SYS: 'TAMPER_RTC' } },
+  { pin: 'PC14', func: { SYS: 'OSC32_IN' } },
+  { pin: 'PC15', func: { SYS: 'OSC33_OUT' } },
+  { pin: 'PD2', func: { TIM: 'T3_ETR, T3_ETR_2, T3_ETR_3' } }
+];
 
 function parseCSV(text) {
   const rows = [];
@@ -504,7 +558,7 @@ function makeAlternatePinLabels(pin, side) {
 const generatedRows = (first, count, step) => Array.from({ length: count }, (_, index) => first + index * step);
 const qfnLayouts = {
   3: {
-    titleY: 55, centerY: 265, bodySide: 180, innerBodySide: 146, pinOneDotOffset: 19, markerSize: 20,
+    baseViewHeight: 445, titleY: 55, centerY: 265, bodySide: 180, innerBodySide: 146, pinOneDotOffset: 19, markerSize: 20, qfnClass: '',
     groups: [
       { nums: [1, 2, 3], ys: [115, 155, 195] },
       { nums: [4, 5, 6], ys: [335, 375, 415] },
@@ -513,7 +567,7 @@ const qfnLayouts = {
     ]
   },
   5: {
-    titleY: 15, centerY: 265, bodySide: 180, innerBodySide: 146, pinOneDotOffset: 19, markerSize: 20,
+    baseViewHeight: 445, titleY: 15, centerY: 265, bodySide: 180, innerBodySide: 146, pinOneDotOffset: 19, markerSize: 20, qfnClass: '',
     groups: [
       { nums: [1, 2, 3, 4, 5], ys: [70, 106, 142, 178, 214] },
       { nums: [6, 7, 8, 9, 10], ys: [316, 352, 388, 424, 460] },
@@ -522,7 +576,7 @@ const qfnLayouts = {
     ]
   },
   7: {
-    baseViewHeight: 510, titleY: -20, centerY: 300, bodySide: 180, innerBodySide: 146, pinOneDotOffset: 20, markerSize: 16.5,
+    baseViewHeight: 510, titleY: -20, centerY: 300, bodySide: 180, innerBodySide: 146, pinOneDotOffset: 13, markerSize: 16.5,
     qfnClass: ' pinout-qfn-28 pinout-qfn-large',
     groups: [
       { nums: [1, 2, 3, 4, 5, 6, 7], ys: generatedRows(12, 7, 38) },
@@ -586,11 +640,11 @@ function makeQfnReferenceDiagram(chip) {
   const pinCount = Math.max(...chip.pins.map((pin) => pin.number));
   const perSide = pinCount / 4;
   const layout = qfnLayouts[perSide] || qfnLayouts[5];
-  const baseViewHeight = layout.baseViewHeight || 445;
+  const baseViewHeight = layout.baseViewHeight;
   const titleY = layout.titleY;
   const viewTop = titleY - 30;
   const viewHeight = baseViewHeight - (viewTop - 25);
-  setAttrs(svg, { class: `pinout-qfn-reference${layout.qfnClass || ''}`, viewBox: `140 ${viewTop} 1120 ${viewHeight}`, role: 'img', 'aria-label': `${formatPinoutPartNumber(chip)} ${chip.packageName} pinout` });
+  setAttrs(svg, { class: `pinout-qfn-reference${layout.qfnClass}`, viewBox: `140 ${viewTop} 1120 ${viewHeight}`, role: 'img', 'aria-label': `${formatPinoutPartNumber(chip)} ${chip.packageName} pinout` });
   add(svg, 'text', { x: 700, y: titleY, class: 'qfn-title' }, formatPinoutPartNumber(chip));
 
   const cx = 700;
@@ -608,11 +662,6 @@ function makeQfnReferenceDiagram(chip) {
     const pinZeroName = pinMap.get(0).labels.map((label) => label.text).filter(Boolean).join('/') || 'VSS';
     add(svg, 'text', { x: cx, y: cy + 55, class: 'qfn-badge-text', fill: '#101719' }, `0 · ${pinZeroName}`);
   }
-  const centerNote = chip.partNumber === 'CH32V203F8U6'
-    ? 'BOOT0=GND'
-    : chip.partNumber === 'CH32V203G6U6' ? 'BOOT1=GND'
-      : chip.partNumber === 'CH32L103F8U6' ? 'BOOT0=VSS' : '';
-  if (centerNote) add(svg, 'text', { x: cx, y: cy + 80, style: 'fill:#222;font:italic 11px var(--mono);text-anchor:middle' }, centerNote);
   const edgePin = (start, end, index, sideCount) => {
     const t = (index + 1) / (sideCount + 1);
     return { x: start.x + (end.x - start.x) * t, y: start.y + (end.y - start.y) * t };
@@ -904,9 +953,11 @@ function renderBlockDiagram() {
 function showDataset(datasetName) {
   const isBlock = datasetName === 'Block';
   const isDiagram = datasetName === 'Diagram';
-  catalog.hidden = isBlock || isDiagram;
+  const isAlternative = datasetName === 'Alternative';
+  catalog.hidden = isBlock || isDiagram || isAlternative;
   blockView.hidden = !isBlock;
   diagramView.hidden = !isDiagram;
+  alternativeView.hidden = !isAlternative;
   if (isBlock) renderBlockDiagram();
   if (isDiagram) renderPinoutDiagram();
 }
@@ -929,7 +980,7 @@ function switchDataset(datasetName, updateUrl = true) {
     button.setAttribute('aria-selected', String(active));
   });
   showDataset(datasetName);
-  if (datasetName !== 'Block' && datasetName !== 'Diagram') {
+  if (datasetName !== 'Block' && datasetName !== 'Diagram' && datasetName !== 'Alternative') {
     search.value = '';
     packageFilter.value = '';
     sortColumn = datasetName === 'Price' ? 2 : null;
@@ -976,6 +1027,20 @@ familyButtons.forEach((button) => {
   const active = button.dataset.dataset === activeDataset;
   button.classList.toggle('active', active);
   button.setAttribute('aria-selected', String(active));
+});
+alternativePinFunctions.forEach((pinFunctions) => {
+  const row = document.createElement('tr');
+  const pinCell = document.createElement('td');
+  pinCell.style.cssText = 'height:auto;padding:8px;overflow:visible;overflow-wrap:anywhere;vertical-align:top;white-space:pre-line;line-height:1.45;color:#d5dfd5;position:static;left:auto';
+  pinCell.textContent = pinFunctions.pin;
+  row.append(pinCell);
+  alternativeFunctionColumns.forEach((column) => {
+    const cell = document.createElement('td');
+    cell.style.cssText = 'height:auto;padding:8px;overflow:visible;overflow-wrap:anywhere;vertical-align:top;white-space:pre-line;line-height:1.45;color:#d5dfd5';
+    cell.textContent = pinFunctions.func[column] || '';
+    row.append(cell);
+  });
+  alternativeTableBody.append(row);
 });
 showDataset(activeDataset);
 if (activeDataset === 'Block') renderBlockDiagram();

@@ -18,6 +18,7 @@
         <button type="button" role="tab" aria-selected="false" data-dataset="CH5xx">CH5xx</button>
         <button type="button" role="tab" aria-selected="false" data-dataset="Block">Block</button>
         <button type="button" role="tab" aria-selected="false" data-dataset="Diagram">Diagram</button>
+        <button type="button" role="tab" aria-selected="false" data-dataset="Alternative">Alternative</button>
         <button type="button" role="tab" aria-selected="false" data-dataset="Price">Price</button>
       </nav>
     </header>
@@ -62,6 +63,18 @@
       </div>
       <div style="overflow:auto">
         <div id="pinout-diagram" class="pinout-diagram" aria-live="polite"></div>
+      </div>
+    </section>
+    <section class="diagram-view" id="alternative-view" aria-label="Alternate pin functions" hidden>
+      <div class="diagram-toolbar" style="display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line);color:var(--muted);font-size:13px">
+        <label for="alternative-chip-select">Chip</label>
+        <select id="alternative-chip-select"><option value="CH32V208">CH32V208</option></select>
+      </div>
+      <div class="table-frame" tabindex="0" aria-label="Alternate pin functions table">
+        <table style="width:1500px;min-width:1500px">
+          <thead><tr><th style="padding:8px;overflow-wrap:anywhere;vertical-align:top;white-space:pre-line;position:static;left:auto">Alternate Pin</th><th style="padding:8px;overflow-wrap:anywhere;vertical-align:top;white-space:pre-line;position:static;left:auto">ADC</th><th style="padding:8px;overflow-wrap:anywhere;vertical-align:top;white-space:pre-line">T1</th><th style="padding:8px;overflow-wrap:anywhere;vertical-align:top;white-space:pre-line">TIM</th><th style="padding:8px;overflow-wrap:anywhere;vertical-align:top;white-space:pre-line">UART</th><th style="padding:8px;overflow-wrap:anywhere;vertical-align:top;white-space:pre-line">USB</th><th style="padding:8px;overflow-wrap:anywhere;vertical-align:top;white-space:pre-line">SYS</th><th style="padding:8px;overflow-wrap:anywhere;vertical-align:top;white-space:pre-line">I2C</th><th style="padding:8px;overflow-wrap:anywhere;vertical-align:top;white-space:pre-line">SPI</th><th style="padding:8px;overflow-wrap:anywhere;vertical-align:top;white-space:pre-line">ETH</th><th style="padding:8px;overflow-wrap:anywhere;vertical-align:top;white-space:pre-line">OPA</th><th style="padding:8px;overflow-wrap:anywhere;vertical-align:top;white-space:pre-line">CAN</th></tr></thead>
+          <tbody id="alternative-table-body"></tbody>
+        </table>
       </div>
     </section>
   </main>
