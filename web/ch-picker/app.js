@@ -46,14 +46,14 @@ let sortDirection = 1;
 const visibleColumns = new Set(columns.map((_, index) => index));
 const columnWidths = [38, 82, 100, 52, 80, 62, 62, 56, 42, 42, 42, 42, 54, 54, 96, 72, 100];
 const alternativeFunctionColumnsByChip = {
-  CH32V208: ['ADC', 'TIM1', 'TIM2', 'UART', 'USB', 'I2C', 'SPI', 'ETH', 'OPA', 'CAN', 'SYS'],
+  CH32V208: ['ADC', 'TIM1', 'TIM2', 'UART', 'I2C', 'SPI', 'OPA', 'CAN', 'USB/ETH', 'SYS'],
   CH32V002: ['ADC', 'TIM1', 'TIM2', 'UART', 'I2C', 'SPI', 'SYS'],
   CH32V004: ['ADC', 'TIM1', 'TIM2', 'UART', 'I2C', 'SPI', 'SYS'],
   CH32V006: ['ADC', 'TIM1', 'TIM2', 'UART', 'I2C', 'SPI', 'OPA', 'SYS'],
   CH32V003: ['ADC', 'TIM1', 'TIM2', 'UART', 'I2C', 'SPI', 'OPA', 'SYS'],
-  CH32V203: ['ADC', 'TIM1', 'TIM2', 'UART', 'USB', 'I2C', 'SPI', 'ETH', 'OPA', 'CAN', 'SYS'],
-  'CH32V3xx': ['ADC/DAC', 'TIM1', 'TIM2', 'UART', 'USB', 'I2C', 'SPI/I2S', 'ETH', 'FSMC/SDIO', 'DVP', 'OPA', 'CAN', 'SYS'],
-  'CH32V4xx': ['ADC/DAC', 'TIM1/8', 'TIM2/3/4/5', 'USART1/2/3/4/5', 'USART6/7/8/9/10', 'I2C/I3C', 'SPI/I2S', 'USB', 'ETH', 'FSMC/SDIO', 'LTDC', 'DVP', 'OPA', 'CAN', 'SYS']
+  CH32V203: ['ADC', 'TIM1', 'TIM2', 'UART', 'I2C', 'SPI', 'OPA', 'CAN', 'USB/ETH', 'SYS'],
+  'CH32V3xx': ['ADC/DAC', 'TIM1', 'TIM2', 'UART', 'I2C', 'SPI/I2S', 'FSMC/SDIO', 'DVP', 'OPA', 'CAN', 'USB/ETH', 'SYS'],
+  'CH32V4xx': ['ADC/DAC', 'TIM1/8', 'TIM2/3/4/5', 'UART1-5', 'UART6-10', 'I2C/I3C', 'SPI/I2S', 'FSMC/SDIO', 'LTDC', 'DVP', 'OPA', 'CAN', 'USB/ETH', 'SYS']
 };
 alternativeFunctionColumnsByChip.CH32V007 = [...alternativeFunctionColumnsByChip.CH32V006.slice(0, -1), 'CMP', 'SYS'];
 const alternativePinFunctionsByChip = {
@@ -371,83 +371,83 @@ alternativePinFunctionsByChip['CH32V3xx'] = [
   { pin: 'PE15', func: { T1: 'BKIN_3', UART: 'RTX8_2', 'FSMC/SDIO': 'FSMC_D12', OPA: 'OPA1_OUT1' } }
 ];
 alternativePinFunctionsByChip['CH32V4xx'] = [
-  { pin: 'PA0', func: { 'ADC/DAC': 'A_IN0', 'T1/8': 'T8_ETR, T8_ETR_1', 'T2/3/4/5': 'T2_CH1_ETR, T2_CH1_ETR_2, T5_CH1', 'USART1/2/3/4/5': 'USART2_CTS', SYS: 'WKUP' } },
-  { pin: 'PA1', func: { 'ADC/DAC': 'A_IN1', 'T2/3/4/5': 'T2_CH2, T2_CH2_2, T5_CH2', 'USART1/2/3/4/5': 'USART2_RTS', LTDC: 'LTDC_R4, LTDC_R4_1' } },
-  { pin: 'PA2', func: { 'ADC/DAC': 'A_IN2', 'T1/8': 'T9_CH1, T9_ETR, T9_CH1_ETR_1', 'T2/3/4/5': 'T2_CH3, T2_CH3_1, T5_CH3', 'USART1/2/3/4/5': 'USART2_TX', LTDC: 'LTDC_R5, LTDC_R5_1' } },
-  { pin: 'PA3', func: { 'ADC/DAC': 'A_IN3', 'T1/8': 'T9_CH2, T9_CH2_1', 'T2/3/4/5': 'T2_CH4, T2_CH4_1, T5_CH4', 'USART1/2/3/4/5': 'RTX2', LTDC: 'LTDC_R6, LTDC_R6_1' } },
-  { pin: 'PA4', func: { 'ADC/DAC': 'A_IN4, DAC1_OUT', 'T1/8': 'T9_CH3, T9_CH3_1', 'USART1/2/3/4/5': 'CK2', 'USART6/7/8/9/10': 'UTX9_1', 'SPI/I2S': 'NSS1, NSS3_1, I2S3_WS_1', LTDC: 'LTDC_G5_1', DVP: 'DVP_HSYNC, DVP_HSYNC_1' } },
-  { pin: 'PA5', func: { 'ADC/DAC': 'A_IN5, DAC2_OUT', 'T1/8': 'T10_CH1N_1', 'USART1/2/3/4/5': 'CTS1_2, CK1_3', 'USART6/7/8/9/10': 'CK6_3, RTX9_1', 'SPI/I2S': 'SCK1', DVP: 'DVP_VSYNC, DVP_VSYNC_1', OPA: 'OPA_N2' } },
-  { pin: 'PA6', func: { 'ADC/DAC': 'A_IN6', 'T1/8': 'T1_BKIN_1, T8_BKIN, T10_CH2N_1', 'T2/3/4/5': 'T3_CH1', 'USART1/2/3/4/5': 'UTX1_3', 'USART6/7/8/9/10': 'UTX7_1', 'SPI/I2S': 'MISO1', DVP: 'DVP_PCLK, DVP_PCLK_1', OPA: 'OPA_P2' } },
-  { pin: 'PA7', func: { 'ADC/DAC': 'A_IN7', 'T1/8': 'T1_CH1N_1, T8_CH1N, T10_CH3N_1, T1_CH4_3', 'T2/3/4/5': 'T3_CH2', 'USART1/2/3/4/5': 'RTX1_3', 'USART6/7/8/9/10': 'RTX7_1, CK8', 'SPI/I2S': 'MOSI1', ETH: 'MII_RX_DV, RMII_CRS_DV, RGMII_TXD0', LTDC: 'LTDC_R7, LTDC_R7_1', OPA: 'OPA_OUT1' } },
-  { pin: 'PA8', func: { 'T1/8': 'T1_CH1, T1_CH1_1', 'USART1/2/3/4/5': 'CK1, CK1_1, RTX1_2', 'USART6/7/8/9/10': 'CK7_2, CK7_3', SYS: 'MCO', LTDC: 'LTDC_B4, LTDC_B4_1', DVP: 'DVP_D2, DVP_D2_1' } },
-  { pin: 'PA9', func: { 'T1/8': 'T1_CH2, T1_CH2_1', 'USART1/2/3/4/5': 'UTX1', 'USART6/7/8/9/10': 'UTX7_2, UTX7_3', USB: 'OTG_FS_VBUS', 'FSMC/SDIO': 'SDIO_D6_1', LTDC: 'LTDC_DE_1', DVP: 'DVP_D0, DVP_D0_1' } },
-  { pin: 'PA10', func: { 'T1/8': 'T1_CH3, T1_CH3_1', 'USART1/2/3/4/5': 'RTX1, CK1_2', 'USART6/7/8/9/10': 'RTX7_2, RTX7_3', USB: 'OTG_FS_ID', 'FSMC/SDIO': 'SDIO_D7_1', LTDC: 'LTDC_CLK_1', DVP: 'DVP_D1, DVP_D1_1' } },
-  { pin: 'PA11', func: { 'T1/8': 'T1_CH4, T1_CH4_1', 'USART1/2/3/4/5': 'CTS1, CTS1_1', USB: 'DM1', CAN: 'CAN_RX' } },
-  { pin: 'PA12', func: { 'T1/8': 'T1_ETR, T1_ETR_1', 'USART1/2/3/4/5': 'RTS1, RTS1_1', USB: 'DP1', CAN: 'CAN_TX' } },
-  { pin: 'PA13', func: { 'T1/8': 'T8_CH1N_1', 'USART1/2/3/4/5': 'UTX3_2, CTS4', 'USART6/7/8/9/10': 'CK6_2', SYS: 'SWDIO, SWIO', LTDC: 'LTDC_B5, LTDC_B5_1' } },
-  { pin: 'PA14', func: { 'T1/8': 'T8_CH2N_1', 'USART1/2/3/4/5': 'RTX3_2', 'USART6/7/8/9/10': 'CTS6_2, UTX8_1', SYS: 'SWCLK', LTDC: 'LTDC_B6, LTDC_B6_1' } },
-  { pin: 'PA15', func: { 'T1/8': 'T8_CH3N_1', 'T2/3/4/5': 'T2_CH1_1, T2_ETR_1, T2_CH1_3, T2_ETR_3', 'USART6/7/8/9/10': 'RTS6_2, RTX8_1', 'SPI/I2S': 'NSS1_1, NSS3, I2S3_WS', LTDC: 'LTDC_B7, LTDC_B7_1' } },
-  { pin: 'PB0', func: { 'ADC/DAC': 'A_IN8', 'T1/8': 'T1_CH2N_1, T8_CH2N', 'T2/3/4/5': 'T3_CH3, T3_CH3_2', 'USART1/2/3/4/5': 'UTX4_1', 'USART6/7/8/9/10': 'CK6, CK7_1', LTDC: 'LTDC_G2, LTDC_G2_1' } },
-  { pin: 'PB1', func: { 'ADC/DAC': 'A_IN9', 'T1/8': 'T1_CH3N_1, T8_CH3N', 'T2/3/4/5': 'T3_CH4, T3_CH4_2', 'USART1/2/3/4/5': 'RTX4_1, RTS5_2, RTS5_3', 'USART6/7/8/9/10': 'RTS8, UTX9', LTDC: 'LTDC_G3, LTDC_G3_1', OPA: 'OPA_OUT2' } },
-  { pin: 'PB2', func: { 'USART1/2/3/4/5': 'CK4_1, CK5_2, CK5_3', 'USART6/7/8/9/10': 'CK6, CK7_1, CTS8, RTX9', SYS: 'BOOT1', LTDC: 'LTDC_G4', OPA: 'OPA3_CH0N' } },
-  { pin: 'PB3', func: { 'T2/3/4/5': 'T2_CH2_1, T2_CH2_3', 'USART1/2/3/4/5': 'CK5_1, CTS5', 'SPI/I2S': 'SCK1_1, SCK3, I2S3_CK', LTDC: 'LTDC_G4_1', DVP: 'DVP_D5, DVP_D5_1' } },
-  { pin: 'PB4', func: { 'T2/3/4/5': 'T3_CH1_2', 'USART1/2/3/4/5': 'UTX5_1, RTS5', 'I2C/I3C': 'I3C_SCL_1', 'SPI/I2S': 'MISO1_1, MISO3', LTDC: 'LTDC_HSYNC', DVP: 'DVP_D3_1' } },
-  { pin: 'PB5', func: { 'T2/3/4/5': 'T3_CH2_2', 'USART1/2/3/4/5': 'CK5, RTX5_1', 'USART6/7/8/9/10': 'CK6_1', 'I2C/I3C': 'I2C_SMBA, I3C_SDA_1', 'SPI/I2S': 'MOSI1, MOSI3, I2S3_SD', LTDC: 'LTDC_VSYNC', DVP: 'DVP_D10_1' } },
-  { pin: 'PB6', func: { 'T1/8': 'T8_CH1_1', 'T2/3/4/5': 'T4_CH1', 'USART1/2/3/4/5': 'UTX1_1', 'USART6/7/8/9/10': 'CTS7_2', 'I2C/I3C': 'I2C_SCL', USB: 'DM2', 'FSMC/SDIO': 'FSMC_NADV', DVP: 'DVP_D5' } },
-  { pin: 'PB7', func: { 'T1/8': 'T8_CH2_1', 'T2/3/4/5': 'T4_CH2', 'USART1/2/3/4/5': 'RTX1_1', 'USART6/7/8/9/10': 'RTS7_2', 'I2C/I3C': 'I2C_SDA', USB: 'DP2', 'FSMC/SDIO': 'FSMC_NADV_1' } },
-  { pin: 'PB8', func: { 'T1/8': 'T8_CH3_1, T1_CH3_3', 'T2/3/4/5': 'T4_CH3', 'USART1/2/3/4/5': 'CTS4_2, CTS4_3, CTS5_1', 'USART6/7/8/9/10': 'UTX6_1, UTX10_1', 'I2C/I3C': 'I2C_SCL_1', 'FSMC/SDIO': 'SDIO_D4, SDIO_D4_1', LTDC: 'LTDC_HSYNC_1', DVP: 'DVP_D6, DVP_D6_1', CAN: 'CAN_RX_2' } },
-  { pin: 'PB9', func: { 'T1/8': 'T8_BKIN_1', 'T2/3/4/5': 'T4_CH4', 'USART1/2/3/4/5': 'RTS4_2, RTS4_3, RTS5_1', 'USART6/7/8/9/10': 'RTX6_1, RTX10_1', 'I2C/I3C': 'I2C_SDA_1', 'FSMC/SDIO': 'SDIO_D5, SDIO_D5_1', LTDC: 'LTDC_VSYNC_1', DVP: 'DVP_D7, DVP_D7_1', CAN: 'CAN_TX_2' } },
-  { pin: 'PB10', func: { 'T1/8': 'T1_BKIN_3', 'T2/3/4/5': 'T2_CH3_2, T2_CH3_3', 'USART1/2/3/4/5': 'UTX3', 'I2C/I3C': 'I3C_SCL', LTDC: 'LTDC_B3, LTDC_B3_1' } },
-  { pin: 'PB11', func: { 'T2/3/4/5': 'T2_CH4_2, T2_CH4_3', 'USART1/2/3/4/5': 'RTX3', 'USART6/7/8/9/10': 'CK8_2, CK8_3', 'I2C/I3C': 'I3C_SDA', 'FSMC/SDIO': 'FSMC_D9, FSMC_D9_1', LTDC: 'LTDC_B2, LTDC_B2_1' } },
-  { pin: 'PB12', func: { 'T1/8': 'T1_BKIN', 'USART1/2/3/4/5': 'CK3', 'USART6/7/8/9/10': 'RTS8_2, RTS8_3', 'I2C/I3C': 'I2C_SMBA', 'SPI/I2S': 'NSS2, I2S2_WS', 'FSMC/SDIO': 'FSMC_D10, FSMC_D10_1', LTDC: 'LTDC_G6, LTDC_G6_1', OPA: 'OPA_P1', CAN: 'CAN2_RX' } },
-  { pin: 'PB13', func: { 'T1/8': 'T1_CH1N', 'USART1/2/3/4/5': 'CTS3, CTS3_1', 'USART6/7/8/9/10': 'CTS8_2, CTS8_3', 'SPI/I2S': 'SCK2, I2S2_CK', 'FSMC/SDIO': 'FSMC_D11, FSMC_D11_1', LTDC: 'LTDC_G7, LTDC_G7_1', OPA: 'OPA_N1', CAN: 'CAN2_TX' } },
-  { pin: 'PB14', func: { 'T1/8': 'T1_CH2N', 'USART1/2/3/4/5': 'RTS3, RTS3_1', 'USART6/7/8/9/10': 'RTX8_2, RTX8_3', 'SPI/I2S': 'MISO2', 'FSMC/SDIO': 'FSMC_D12, FSMC_D12_1, SDIO_D0, SDIO_D0_1', LTDC: 'LTDC_B0, LTDC_B0_1' } },
-  { pin: 'PB15', func: { 'T1/8': 'T1_CH3N', 'USART1/2/3/4/5': 'UTX1_2', 'USART6/7/8/9/10': 'CK8_1, UTX8_2, UTX8_3', 'SPI/I2S': 'MOSI2, I2S2_SD', 'FSMC/SDIO': 'SDIO_D1, SDIO_D1_1', LTDC: 'LTDC_B1, LTDC_B1_1' } },
-  { pin: 'PC0', func: { 'ADC/DAC': 'A_IN10', 'USART6/7/8/9/10': 'UTX6, UTX6_3', LTDC: 'LTDC_R0, LTDC_R0_1' } },
-  { pin: 'PC1', func: { 'ADC/DAC': 'A_IN11', 'USART6/7/8/9/10': 'RTX6, RTX6_3', LTDC: 'LTDC_R1, LTDC_R1_1' } },
-  { pin: 'PC2', func: { 'ADC/DAC': 'A_IN12', 'USART6/7/8/9/10': 'CK7, CTS6, CTS6_3', LTDC: 'LTDC_R2, LTDC_R2_1' } },
-  { pin: 'PC3', func: { 'ADC/DAC': 'A_IN13', 'USART6/7/8/9/10': 'UTX7, RTS6, RTS6_3', LTDC: 'LTDC_R3, LTDC_R3_1' } },
-  { pin: 'PC4', func: { 'ADC/DAC': 'A_IN14', 'USART1/2/3/4/5': 'CTS1_3, CTS4_1', 'USART6/7/8/9/10': 'CTS7, CTS7_1, UTX8', 'FSMC/SDIO': 'FSMC_D4_1', LTDC: 'LTDC_G0, LTDC_G0_1' } },
-  { pin: 'PC5', func: { 'ADC/DAC': 'A_IN15', 'USART1/2/3/4/5': 'RTS1_3, RTS4_1', 'USART6/7/8/9/10': 'RTS7, RTS7_1, RTX8', LTDC: 'LTDC_G1, LTDC_G1_1' } },
+  { pin: 'PA0', func: { 'ADC/DAC': 'A_IN0', 'T1/8': 'T8_ETR, T8_ETR_1', 'T2/3/4/5': 'T2_CH1_ETR, T2_CH1_ETR_2, T5_CH1', 'UART1-5': 'USART2_CTS', SYS: 'WKUP' } },
+  { pin: 'PA1', func: { 'ADC/DAC': 'A_IN1', 'T2/3/4/5': 'T2_CH2, T2_CH2_2, T5_CH2', 'UART1-5': 'USART2_RTS', LTDC: 'LTDC_R4, LTDC_R4_1' } },
+  { pin: 'PA2', func: { 'ADC/DAC': 'A_IN2', 'T1/8': 'T9_CH1, T9_ETR, T9_CH1_ETR_1', 'T2/3/4/5': 'T2_CH3, T2_CH3_1, T5_CH3', 'UART1-5': 'USART2_TX', LTDC: 'LTDC_R5, LTDC_R5_1' } },
+  { pin: 'PA3', func: { 'ADC/DAC': 'A_IN3', 'T1/8': 'T9_CH2, T9_CH2_1', 'T2/3/4/5': 'T2_CH4, T2_CH4_1, T5_CH4', 'UART1-5': 'RTX2', LTDC: 'LTDC_R6, LTDC_R6_1' } },
+  { pin: 'PA4', func: { 'ADC/DAC': 'A_IN4, DAC1_OUT', 'T1/8': 'T9_CH3, T9_CH3_1', 'UART1-5': 'CK2', 'UART6-10': 'UTX9_1', 'SPI/I2S': 'NSS1, NSS3_1, I2S3_WS_1', LTDC: 'LTDC_G5_1', DVP: 'DVP_HSYNC, DVP_HSYNC_1' } },
+  { pin: 'PA5', func: { 'ADC/DAC': 'A_IN5, DAC2_OUT', 'T1/8': 'T10_CH1N_1', 'UART1-5': 'CTS1_2, CK1_3', 'UART6-10': 'CK6_3, RTX9_1', 'SPI/I2S': 'SCK1', DVP: 'DVP_VSYNC, DVP_VSYNC_1', OPA: 'OPA_N2' } },
+  { pin: 'PA6', func: { 'ADC/DAC': 'A_IN6', 'T1/8': 'T1_BKIN_1, T8_BKIN, T10_CH2N_1', 'T2/3/4/5': 'T3_CH1', 'UART1-5': 'UTX1_3', 'UART6-10': 'UTX7_1', 'SPI/I2S': 'MISO1', DVP: 'DVP_PCLK, DVP_PCLK_1', OPA: 'OPA_P2' } },
+  { pin: 'PA7', func: { 'ADC/DAC': 'A_IN7', 'T1/8': 'T1_CH1N_1, T8_CH1N, T10_CH3N_1, T1_CH4_3', 'T2/3/4/5': 'T3_CH2', 'UART1-5': 'RTX1_3', 'UART6-10': 'RTX7_1, CK8', 'SPI/I2S': 'MOSI1', ETH: 'MII_RX_DV, RMII_CRS_DV, RGMII_TXD0', LTDC: 'LTDC_R7, LTDC_R7_1', OPA: 'OPA_OUT1' } },
+  { pin: 'PA8', func: { 'T1/8': 'T1_CH1, T1_CH1_1', 'UART1-5': 'CK1, CK1_1, RTX1_2', 'UART6-10': 'CK7_2, CK7_3', SYS: 'MCO', LTDC: 'LTDC_B4, LTDC_B4_1', DVP: 'DVP_D2, DVP_D2_1' } },
+  { pin: 'PA9', func: { 'T1/8': 'T1_CH2, T1_CH2_1', 'UART1-5': 'UTX1', 'UART6-10': 'UTX7_2, UTX7_3', USB: 'OTG_FS_VBUS', 'FSMC/SDIO': 'SDIO_D6_1', LTDC: 'LTDC_DE_1', DVP: 'DVP_D0, DVP_D0_1' } },
+  { pin: 'PA10', func: { 'T1/8': 'T1_CH3, T1_CH3_1', 'UART1-5': 'RTX1, CK1_2', 'UART6-10': 'RTX7_2, RTX7_3', USB: 'OTG_FS_ID', 'FSMC/SDIO': 'SDIO_D7_1', LTDC: 'LTDC_CLK_1', DVP: 'DVP_D1, DVP_D1_1' } },
+  { pin: 'PA11', func: { 'T1/8': 'T1_CH4, T1_CH4_1', 'UART1-5': 'CTS1, CTS1_1', USB: 'DM1', CAN: 'CAN_RX' } },
+  { pin: 'PA12', func: { 'T1/8': 'T1_ETR, T1_ETR_1', 'UART1-5': 'RTS1, RTS1_1', USB: 'DP1', CAN: 'CAN_TX' } },
+  { pin: 'PA13', func: { 'T1/8': 'T8_CH1N_1', 'UART1-5': 'UTX3_2, CTS4', 'UART6-10': 'CK6_2', SYS: 'SWDIO, SWIO', LTDC: 'LTDC_B5, LTDC_B5_1' } },
+  { pin: 'PA14', func: { 'T1/8': 'T8_CH2N_1', 'UART1-5': 'RTX3_2', 'UART6-10': 'CTS6_2, UTX8_1', SYS: 'SWCLK', LTDC: 'LTDC_B6, LTDC_B6_1' } },
+  { pin: 'PA15', func: { 'T1/8': 'T8_CH3N_1', 'T2/3/4/5': 'T2_CH1_1, T2_ETR_1, T2_CH1_3, T2_ETR_3', 'UART6-10': 'RTS6_2, RTX8_1', 'SPI/I2S': 'NSS1_1, NSS3, I2S3_WS', LTDC: 'LTDC_B7, LTDC_B7_1' } },
+  { pin: 'PB0', func: { 'ADC/DAC': 'A_IN8', 'T1/8': 'T1_CH2N_1, T8_CH2N', 'T2/3/4/5': 'T3_CH3, T3_CH3_2', 'UART1-5': 'UTX4_1', 'UART6-10': 'CK6, CK7_1', LTDC: 'LTDC_G2, LTDC_G2_1' } },
+  { pin: 'PB1', func: { 'ADC/DAC': 'A_IN9', 'T1/8': 'T1_CH3N_1, T8_CH3N', 'T2/3/4/5': 'T3_CH4, T3_CH4_2', 'UART1-5': 'RTX4_1, RTS5_2, RTS5_3', 'UART6-10': 'RTS8, UTX9', LTDC: 'LTDC_G3, LTDC_G3_1', OPA: 'OPA_OUT2' } },
+  { pin: 'PB2', func: { 'UART1-5': 'CK4_1, CK5_2, CK5_3', 'UART6-10': 'CK6, CK7_1, CTS8, RTX9', SYS: 'BOOT1', LTDC: 'LTDC_G4', OPA: 'OPA3_CH0N' } },
+  { pin: 'PB3', func: { 'T2/3/4/5': 'T2_CH2_1, T2_CH2_3', 'UART1-5': 'CK5_1, CTS5', 'SPI/I2S': 'SCK1_1, SCK3, I2S3_CK', LTDC: 'LTDC_G4_1', DVP: 'DVP_D5, DVP_D5_1' } },
+  { pin: 'PB4', func: { 'T2/3/4/5': 'T3_CH1_2', 'UART1-5': 'UTX5_1, RTS5', 'I2C/I3C': 'I3C_SCL_1', 'SPI/I2S': 'MISO1_1, MISO3', LTDC: 'LTDC_HSYNC', DVP: 'DVP_D3_1' } },
+  { pin: 'PB5', func: { 'T2/3/4/5': 'T3_CH2_2', 'UART1-5': 'CK5, RTX5_1', 'UART6-10': 'CK6_1', 'I2C/I3C': 'I2C_SMBA, I3C_SDA_1', 'SPI/I2S': 'MOSI1, MOSI3, I2S3_SD', LTDC: 'LTDC_VSYNC', DVP: 'DVP_D10_1' } },
+  { pin: 'PB6', func: { 'T1/8': 'T8_CH1_1', 'T2/3/4/5': 'T4_CH1', 'UART1-5': 'UTX1_1', 'UART6-10': 'CTS7_2', 'I2C/I3C': 'I2C_SCL', USB: 'DM2', 'FSMC/SDIO': 'FSMC_NADV', DVP: 'DVP_D5' } },
+  { pin: 'PB7', func: { 'T1/8': 'T8_CH2_1', 'T2/3/4/5': 'T4_CH2', 'UART1-5': 'RTX1_1', 'UART6-10': 'RTS7_2', 'I2C/I3C': 'I2C_SDA', USB: 'DP2', 'FSMC/SDIO': 'FSMC_NADV_1' } },
+  { pin: 'PB8', func: { 'T1/8': 'T8_CH3_1, T1_CH3_3', 'T2/3/4/5': 'T4_CH3', 'UART1-5': 'CTS4_2, CTS4_3, CTS5_1', 'UART6-10': 'UTX6_1, UTX10_1', 'I2C/I3C': 'I2C_SCL_1', 'FSMC/SDIO': 'SDIO_D4, SDIO_D4_1', LTDC: 'LTDC_HSYNC_1', DVP: 'DVP_D6, DVP_D6_1', CAN: 'CAN_RX_2' } },
+  { pin: 'PB9', func: { 'T1/8': 'T8_BKIN_1', 'T2/3/4/5': 'T4_CH4', 'UART1-5': 'RTS4_2, RTS4_3, RTS5_1', 'UART6-10': 'RTX6_1, RTX10_1', 'I2C/I3C': 'I2C_SDA_1', 'FSMC/SDIO': 'SDIO_D5, SDIO_D5_1', LTDC: 'LTDC_VSYNC_1', DVP: 'DVP_D7, DVP_D7_1', CAN: 'CAN_TX_2' } },
+  { pin: 'PB10', func: { 'T1/8': 'T1_BKIN_3', 'T2/3/4/5': 'T2_CH3_2, T2_CH3_3', 'UART1-5': 'UTX3', 'I2C/I3C': 'I3C_SCL', LTDC: 'LTDC_B3, LTDC_B3_1' } },
+  { pin: 'PB11', func: { 'T2/3/4/5': 'T2_CH4_2, T2_CH4_3', 'UART1-5': 'RTX3', 'UART6-10': 'CK8_2, CK8_3', 'I2C/I3C': 'I3C_SDA', 'FSMC/SDIO': 'FSMC_D9, FSMC_D9_1', LTDC: 'LTDC_B2, LTDC_B2_1' } },
+  { pin: 'PB12', func: { 'T1/8': 'T1_BKIN', 'UART1-5': 'CK3', 'UART6-10': 'RTS8_2, RTS8_3', 'I2C/I3C': 'I2C_SMBA', 'SPI/I2S': 'NSS2, I2S2_WS', 'FSMC/SDIO': 'FSMC_D10, FSMC_D10_1', LTDC: 'LTDC_G6, LTDC_G6_1', OPA: 'OPA_P1', CAN: 'CAN2_RX' } },
+  { pin: 'PB13', func: { 'T1/8': 'T1_CH1N', 'UART1-5': 'CTS3, CTS3_1', 'UART6-10': 'CTS8_2, CTS8_3', 'SPI/I2S': 'SCK2, I2S2_CK', 'FSMC/SDIO': 'FSMC_D11, FSMC_D11_1', LTDC: 'LTDC_G7, LTDC_G7_1', OPA: 'OPA_N1', CAN: 'CAN2_TX' } },
+  { pin: 'PB14', func: { 'T1/8': 'T1_CH2N', 'UART1-5': 'RTS3, RTS3_1', 'UART6-10': 'RTX8_2, RTX8_3', 'SPI/I2S': 'MISO2', 'FSMC/SDIO': 'FSMC_D12, FSMC_D12_1, SDIO_D0, SDIO_D0_1', LTDC: 'LTDC_B0, LTDC_B0_1' } },
+  { pin: 'PB15', func: { 'T1/8': 'T1_CH3N', 'UART1-5': 'UTX1_2', 'UART6-10': 'CK8_1, UTX8_2, UTX8_3', 'SPI/I2S': 'MOSI2, I2S2_SD', 'FSMC/SDIO': 'SDIO_D1, SDIO_D1_1', LTDC: 'LTDC_B1, LTDC_B1_1' } },
+  { pin: 'PC0', func: { 'ADC/DAC': 'A_IN10', 'UART6-10': 'UTX6, UTX6_3', LTDC: 'LTDC_R0, LTDC_R0_1' } },
+  { pin: 'PC1', func: { 'ADC/DAC': 'A_IN11', 'UART6-10': 'RTX6, RTX6_3', LTDC: 'LTDC_R1, LTDC_R1_1' } },
+  { pin: 'PC2', func: { 'ADC/DAC': 'A_IN12', 'UART6-10': 'CK7, CTS6, CTS6_3', LTDC: 'LTDC_R2, LTDC_R2_1' } },
+  { pin: 'PC3', func: { 'ADC/DAC': 'A_IN13', 'UART6-10': 'UTX7, RTS6, RTS6_3', LTDC: 'LTDC_R3, LTDC_R3_1' } },
+  { pin: 'PC4', func: { 'ADC/DAC': 'A_IN14', 'UART1-5': 'CTS1_3, CTS4_1', 'UART6-10': 'CTS7, CTS7_1, UTX8', 'FSMC/SDIO': 'FSMC_D4_1', LTDC: 'LTDC_G0, LTDC_G0_1' } },
+  { pin: 'PC5', func: { 'ADC/DAC': 'A_IN15', 'UART1-5': 'RTS1_3, RTS4_1', 'UART6-10': 'RTS7, RTS7_1, RTX8', LTDC: 'LTDC_G1, LTDC_G1_1' } },
   { pin: 'PC6', func: { 'T1/8': 'T8_CH1', 'T2/3/4/5': 'T3_CH1_3', 'SPI/I2S': 'I2S2_MCK', 'FSMC/SDIO': 'SDIO_D6' } },
   { pin: 'PC7', func: { 'T1/8': 'T8_CH2', 'T2/3/4/5': 'T3_CH2_3', 'SPI/I2S': 'I2S3_MCK', 'FSMC/SDIO': 'SDIO_D7' } },
-  { pin: 'PC8', func: { 'T1/8': 'T8_CH3', 'T2/3/4/5': 'T3_CH3_3', 'USART6/7/8/9/10': 'CTS7_3', 'FSMC/SDIO': 'SDIO_D0', DVP: 'DVP_D2' } },
-  { pin: 'PC9', func: { 'T1/8': 'T8_CH4', 'T2/3/4/5': 'T3_CH4_3', 'USART6/7/8/9/10': 'RTS7_3', 'FSMC/SDIO': 'SDIO_D1', DVP: 'DVP_D3' } },
-  { pin: 'PC10', func: { 'USART1/2/3/4/5': 'UTX3_1, UTX4', 'SPI/I2S': 'SCK3_1, I2S3_CK_1', 'FSMC/SDIO': 'SDIO_D2, SDIO_D2_1', DVP: 'DVP_D8, DVP_D8_1' } },
-  { pin: 'PC11', func: { 'USART1/2/3/4/5': 'RTX3_1, RTX4', 'SPI/I2S': 'MISO3_1', 'FSMC/SDIO': 'SDIO_D3, SDIO_D3_1', DVP: 'DVP_D4, DVP_D4_1' } },
-  { pin: 'PC12', func: { 'USART1/2/3/4/5': 'CK3_1, CK4, UTX5', 'SPI/I2S': 'MOSI3_1, I2S3_SD_1', 'FSMC/SDIO': 'SDIO_CK, SDIO_CK_1', DVP: 'DVP_D9, DVP_D9_1' } },
+  { pin: 'PC8', func: { 'T1/8': 'T8_CH3', 'T2/3/4/5': 'T3_CH3_3', 'UART6-10': 'CTS7_3', 'FSMC/SDIO': 'SDIO_D0', DVP: 'DVP_D2' } },
+  { pin: 'PC9', func: { 'T1/8': 'T8_CH4', 'T2/3/4/5': 'T3_CH4_3', 'UART6-10': 'RTS7_3', 'FSMC/SDIO': 'SDIO_D1', DVP: 'DVP_D3' } },
+  { pin: 'PC10', func: { 'UART1-5': 'UTX3_1, UTX4', 'SPI/I2S': 'SCK3_1, I2S3_CK_1', 'FSMC/SDIO': 'SDIO_D2, SDIO_D2_1', DVP: 'DVP_D8, DVP_D8_1' } },
+  { pin: 'PC11', func: { 'UART1-5': 'RTX3_1, RTX4', 'SPI/I2S': 'MISO3_1', 'FSMC/SDIO': 'SDIO_D3, SDIO_D3_1', DVP: 'DVP_D4, DVP_D4_1' } },
+  { pin: 'PC12', func: { 'UART1-5': 'CK3_1, CK4, UTX5', 'SPI/I2S': 'MOSI3_1, I2S3_SD_1', 'FSMC/SDIO': 'SDIO_CK, SDIO_CK_1', DVP: 'DVP_D9, DVP_D9_1' } },
   { pin: 'PC13', func: { 'T1/8': 'T8_CH4_1', SYS: 'TAMPER_RTC' } },
-  { pin: 'PC14', func: { 'USART6/7/8/9/10': 'CTS10, CTS10_1', SYS: 'OSC32_IN' } },
-  { pin: 'PC15', func: { 'USART6/7/8/9/10': 'RTS10, RTS10_1', SYS: 'OSC32_OUT' } },
+  { pin: 'PC14', func: { 'UART6-10': 'CTS10, CTS10_1', SYS: 'OSC32_IN' } },
+  { pin: 'PC15', func: { 'UART6-10': 'RTS10, RTS10_1', SYS: 'OSC32_OUT' } },
   { pin: 'PD0', func: { SYS: 'OSC_IN', 'FSMC/SDIO': 'FSMC_D2, FSMC_D2_1', CAN: 'CAN_RX_3' } },
   { pin: 'PD1', func: { SYS: 'OSC_OUT', 'FSMC/SDIO': 'FSMC_D3, FSMC_D3_1', CAN: 'CAN_TX_3' } },
-  { pin: 'PD2', func: { 'T2/3/4/5': 'T3_ETR, T3_ETR_1, T3_ETR_2', 'USART1/2/3/4/5': 'RTS4, RTX5', 'FSMC/SDIO': 'SDIO_CMD, SDIO_CMD_1, FSMC_NADV, FSMC_NADV_1', DVP: 'DVP_D11, DVP_D11_1' } },
-  { pin: 'PD3', func: { 'USART1/2/3/4/5': 'CTS2_1', 'FSMC/SDIO': 'FSMC_CLK, FSMC_CLK_1' } },
-  { pin: 'PD4', func: { 'USART1/2/3/4/5': 'RTS2_1', 'FSMC/SDIO': 'FSMC_NOE, FSMC_NOE_1' } },
-  { pin: 'PD5', func: { 'USART1/2/3/4/5': 'UTX2_1', 'FSMC/SDIO': 'FSMC_NWE, FSMC_NWE_1' } },
-  { pin: 'PD6', func: { 'USART1/2/3/4/5': 'RTX2_1', 'FSMC/SDIO': 'FSMC_NWAIT, FSMC_NWAIT_1', DVP: 'DVP_D10' } },
-  { pin: 'PD7', func: { 'USART1/2/3/4/5': 'CK2_1', 'FSMC/SDIO': 'FSMC_NE1, FSMC_NE1_1, FSMC_NCE2, FSMC_NCE2_1' } },
-  { pin: 'PD8', func: { 'USART1/2/3/4/5': 'UTX3_3', 'USART6/7/8/9/10': 'CK9, CK9_1', 'FSMC/SDIO': 'FSMC_D13, FSMC_D13_1', LTDC: 'LTDC_G5' } },
-  { pin: 'PD9', func: { 'USART1/2/3/4/5': 'RTX3_3', 'FSMC/SDIO': 'FSMC_D14, FSMC_D14_1' } },
-  { pin: 'PD10', func: { 'USART1/2/3/4/5': 'CK3_2, CK3_3', 'USART6/7/8/9/10': 'CK10_2, CK10_3', 'FSMC/SDIO': 'FSMC_D15, FSMC_D15_1' } },
-  { pin: 'PD11', func: { 'USART1/2/3/4/5': 'CTS3_2, CTS3_3', 'USART6/7/8/9/10': 'UTX10_2, UTX10_3', 'FSMC/SDIO': 'FSMC_A16, FSMC_A16_1' } },
-  { pin: 'PD12', func: { 'T2/3/4/5': 'T4_CH1_1', 'USART1/2/3/4/5': 'RTS3_2, RTS3_3', 'USART6/7/8/9/10': 'RTX10_2, RTX10_3', 'FSMC/SDIO': 'FSMC_A17, FSMC_A17_1' } },
-  { pin: 'PD13', func: { 'T2/3/4/5': 'T4_CH2_1', 'USART6/7/8/9/10': 'CTS10_2, CTS10_3', 'FSMC/SDIO': 'FSMC_A18, FSMC_A18_1' } },
-  { pin: 'PD14', func: { 'T2/3/4/5': 'T4_CH3_1', 'USART6/7/8/9/10': 'RTS10_2, RTS10_3', ETH: 'LED0_1', 'FSMC/SDIO': 'FSMC_D0, FSMC_D0_1' } },
+  { pin: 'PD2', func: { 'T2/3/4/5': 'T3_ETR, T3_ETR_1, T3_ETR_2', 'UART1-5': 'RTS4, RTX5', 'FSMC/SDIO': 'SDIO_CMD, SDIO_CMD_1, FSMC_NADV, FSMC_NADV_1', DVP: 'DVP_D11, DVP_D11_1' } },
+  { pin: 'PD3', func: { 'UART1-5': 'CTS2_1', 'FSMC/SDIO': 'FSMC_CLK, FSMC_CLK_1' } },
+  { pin: 'PD4', func: { 'UART1-5': 'RTS2_1', 'FSMC/SDIO': 'FSMC_NOE, FSMC_NOE_1' } },
+  { pin: 'PD5', func: { 'UART1-5': 'UTX2_1', 'FSMC/SDIO': 'FSMC_NWE, FSMC_NWE_1' } },
+  { pin: 'PD6', func: { 'UART1-5': 'RTX2_1', 'FSMC/SDIO': 'FSMC_NWAIT, FSMC_NWAIT_1', DVP: 'DVP_D10' } },
+  { pin: 'PD7', func: { 'UART1-5': 'CK2_1', 'FSMC/SDIO': 'FSMC_NE1, FSMC_NE1_1, FSMC_NCE2, FSMC_NCE2_1' } },
+  { pin: 'PD8', func: { 'UART1-5': 'UTX3_3', 'UART6-10': 'CK9, CK9_1', 'FSMC/SDIO': 'FSMC_D13, FSMC_D13_1', LTDC: 'LTDC_G5' } },
+  { pin: 'PD9', func: { 'UART1-5': 'RTX3_3', 'FSMC/SDIO': 'FSMC_D14, FSMC_D14_1' } },
+  { pin: 'PD10', func: { 'UART1-5': 'CK3_2, CK3_3', 'UART6-10': 'CK10_2, CK10_3', 'FSMC/SDIO': 'FSMC_D15, FSMC_D15_1' } },
+  { pin: 'PD11', func: { 'UART1-5': 'CTS3_2, CTS3_3', 'UART6-10': 'UTX10_2, UTX10_3', 'FSMC/SDIO': 'FSMC_A16, FSMC_A16_1' } },
+  { pin: 'PD12', func: { 'T2/3/4/5': 'T4_CH1_1', 'UART1-5': 'RTS3_2, RTS3_3', 'UART6-10': 'RTX10_2, RTX10_3', 'FSMC/SDIO': 'FSMC_A17, FSMC_A17_1' } },
+  { pin: 'PD13', func: { 'T2/3/4/5': 'T4_CH2_1', 'UART6-10': 'CTS10_2, CTS10_3', 'FSMC/SDIO': 'FSMC_A18, FSMC_A18_1' } },
+  { pin: 'PD14', func: { 'T2/3/4/5': 'T4_CH3_1', 'UART6-10': 'RTS10_2, RTS10_3', ETH: 'LED0_1', 'FSMC/SDIO': 'FSMC_D0, FSMC_D0_1' } },
   { pin: 'PD15', func: { 'T2/3/4/5': 'T4_CH4_1', ETH: 'LED1_1', 'FSMC/SDIO': 'FSMC_D1, FSMC_D1_1' } },
-  { pin: 'PE0', func: { 'T2/3/4/5': 'T4_ETR, T4_ETR_1', 'USART1/2/3/4/5': 'UTX4_2, UTX4_3', 'USART6/7/8/9/10': 'CTS6_1, UTX10', 'FSMC/SDIO': 'FSMC_NBL0, FSMC_NBL0_1', LTDC: 'LTDC_DE' } },
-  { pin: 'PE1', func: { 'USART1/2/3/4/5': 'RTX4_2, RTX4_3', 'USART6/7/8/9/10': 'RTS6_1, RTX10', 'FSMC/SDIO': 'FSMC_NBL1, FSMC_NBL1_1', LTDC: 'LTDC_CLK' } },
-  { pin: 'PE2', func: { 'USART6/7/8/9/10': 'CK9_2, CK9_3', 'FSMC/SDIO': 'FSMC_A23, FSMC_A23_1' } },
-  { pin: 'PE3', func: { 'USART6/7/8/9/10': 'UTX9_2, UTX9_3', 'FSMC/SDIO': 'FSMC_A19, FSMC_A19_1' } },
-  { pin: 'PE4', func: { 'USART6/7/8/9/10': 'RTX9_2, RTX9_3', 'FSMC/SDIO': 'FSMC_A20, FSMC_A20_1' } },
-  { pin: 'PE5', func: { 'USART6/7/8/9/10': 'CTS9_2, CTS9_3', 'FSMC/SDIO': 'FSMC_A21, FSMC_A21_1' } },
-  { pin: 'PE6', func: { 'USART6/7/8/9/10': 'RTS9_2, RTS9_3', 'FSMC/SDIO': 'FSMC_A22, FSMC_A22_1' } },
+  { pin: 'PE0', func: { 'T2/3/4/5': 'T4_ETR, T4_ETR_1', 'UART1-5': 'UTX4_2, UTX4_3', 'UART6-10': 'CTS6_1, UTX10', 'FSMC/SDIO': 'FSMC_NBL0, FSMC_NBL0_1', LTDC: 'LTDC_DE' } },
+  { pin: 'PE1', func: { 'UART1-5': 'RTX4_2, RTX4_3', 'UART6-10': 'RTS6_1, RTX10', 'FSMC/SDIO': 'FSMC_NBL1, FSMC_NBL1_1', LTDC: 'LTDC_CLK' } },
+  { pin: 'PE2', func: { 'UART6-10': 'CK9_2, CK9_3', 'FSMC/SDIO': 'FSMC_A23, FSMC_A23_1' } },
+  { pin: 'PE3', func: { 'UART6-10': 'UTX9_2, UTX9_3', 'FSMC/SDIO': 'FSMC_A19, FSMC_A19_1' } },
+  { pin: 'PE4', func: { 'UART6-10': 'RTX9_2, RTX9_3', 'FSMC/SDIO': 'FSMC_A20, FSMC_A20_1' } },
+  { pin: 'PE5', func: { 'UART6-10': 'CTS9_2, CTS9_3', 'FSMC/SDIO': 'FSMC_A21, FSMC_A21_1' } },
+  { pin: 'PE6', func: { 'UART6-10': 'RTS9_2, RTS9_3', 'FSMC/SDIO': 'FSMC_A22, FSMC_A22_1' } },
   { pin: 'PE7', func: { 'T1/8': 'T1_ETR_3', 'FSMC/SDIO': 'FSMC_D4' } },
-  { pin: 'PE8', func: { 'T1/8': 'T1_CH1N_3', 'USART1/2/3/4/5': 'UTX5_2, UTX5_3', 'USART6/7/8/9/10': 'CTS9, CTS9_1', ETH: 'LED0', 'FSMC/SDIO': 'FSMC_D5, FSMC_D5_1' } },
-  { pin: 'PE9', func: { 'T1/8': 'T1_CH1_3', 'USART1/2/3/4/5': 'RTX5_2, RTX5_3', 'USART6/7/8/9/10': 'RTS9, RTS9_1', ETH: 'LED1', 'FSMC/SDIO': 'FSMC_D6, FSMC_D6_1' } },
-  { pin: 'PE10', func: { 'T1/8': 'T1_CH2N_3', 'USART6/7/8/9/10': 'UTX6_2, CTS8_1', 'FSMC/SDIO': 'FSMC_D7, FSMC_D7_1' } },
-  { pin: 'PE11', func: { 'T1/8': 'T1_CH2_3', 'USART6/7/8/9/10': 'RTX6_2, RTS8_1', 'FSMC/SDIO': 'FSMC_D8, FSMC_D8_1' } },
-  { pin: 'PE12', func: { 'T1/8': 'T1_CH3N_3', 'USART1/2/3/4/5': 'CK4_2, CK4_3', 'USART6/7/8/9/10': 'CK10, CK10_1', SYS: 'BOOT0' } }
+  { pin: 'PE8', func: { 'T1/8': 'T1_CH1N_3', 'UART1-5': 'UTX5_2, UTX5_3', 'UART6-10': 'CTS9, CTS9_1', ETH: 'LED0', 'FSMC/SDIO': 'FSMC_D5, FSMC_D5_1' } },
+  { pin: 'PE9', func: { 'T1/8': 'T1_CH1_3', 'UART1-5': 'RTX5_2, RTX5_3', 'UART6-10': 'RTS9, RTS9_1', ETH: 'LED1', 'FSMC/SDIO': 'FSMC_D6, FSMC_D6_1' } },
+  { pin: 'PE10', func: { 'T1/8': 'T1_CH2N_3', 'UART6-10': 'UTX6_2, CTS8_1', 'FSMC/SDIO': 'FSMC_D7, FSMC_D7_1' } },
+  { pin: 'PE11', func: { 'T1/8': 'T1_CH2_3', 'UART6-10': 'RTX6_2, RTS8_1', 'FSMC/SDIO': 'FSMC_D8, FSMC_D8_1' } },
+  { pin: 'PE12', func: { 'T1/8': 'T1_CH3N_3', 'UART1-5': 'CK4_2, CK4_3', 'UART6-10': 'CK10, CK10_1', SYS: 'BOOT0' } }
 ];
 
 function parseCSV(text) {
@@ -1423,11 +1423,11 @@ function renderAlternativeFunctions() {
     cell.style.cssText = 'padding:8px;overflow-wrap:anywhere;vertical-align:top;white-space:pre-line;left:auto';
     if (index === 0) cell.style.width = '48px';
     else if (column === 'UART') cell.style.width = '120px';
-    else if (['ADC', 'ADC/DAC', 'SYS', 'I2C', 'I2C/I3C', 'SPI', 'SPI/I2S', 'USB', 'ETH', 'DVP', 'OPA', 'CAN', 'CMP'].includes(column)) cell.style.width = '100px';
+    else if (['ADC', 'ADC/DAC', 'SYS', 'I2C', 'I2C/I3C', 'SPI', 'SPI/I2S', 'USB', 'ETH', 'USB/ETH', 'DVP', 'OPA', 'CAN', 'CMP'].includes(column)) cell.style.width = '100px';
     cell.textContent = column;
     alternativeTableHead.append(cell);
   });
-  const tableWidth = Math.max(900, 48 + columns.reduce((width, column) => width + (column === 'UART' ? 120 : ['ADC', 'ADC/DAC', 'SYS', 'I2C', 'I2C/I3C', 'SPI', 'SPI/I2S', 'USB', 'ETH', 'DVP', 'OPA', 'CAN', 'CMP'].includes(column) ? 100 : 160), 0));
+  const tableWidth = Math.max(900, 48 + columns.reduce((width, column) => width + (column === 'UART' ? 120 : ['ADC', 'ADC/DAC', 'SYS', 'I2C', 'I2C/I3C', 'SPI', 'SPI/I2S', 'USB', 'ETH', 'USB/ETH', 'DVP', 'OPA', 'CAN', 'CMP'].includes(column) ? 100 : 160), 0));
   alternativeTable.style.width = `${tableWidth}px`;
   alternativeTable.style.minWidth = `${tableWidth}px`;
   alternativeNote.textContent = activeAlternativeChip === 'CH32V003' ? 'Note: TIM2_CH1, TIM2_ETR. OPO' : '';
@@ -1444,13 +1444,26 @@ function renderAlternativeFunctions() {
       if (column === 'UART') {
         cell.style.width = '120px';
         cell.style.minWidth = '104px';
-      } else if (['ADC', 'ADC/DAC', 'SYS', 'I2C', 'I2C/I3C', 'SPI', 'SPI/I2S', 'USB', 'ETH', 'DVP', 'OPA', 'CAN', 'CMP'].includes(column)) {
+      } else if (['ADC', 'ADC/DAC', 'SYS', 'I2C', 'I2C/I3C', 'SPI', 'SPI/I2S', 'USB', 'ETH', 'USB/ETH', 'DVP', 'OPA', 'CAN', 'CMP'].includes(column)) {
         cell.style.width = '100px';
         cell.style.minWidth = '84px';
       }
       const functionKey = column === 'TIM1' ? 'T1' : column === 'TIM2' ? 'TIM' : column;
-      let functions = pin.func[functionKey] || '';
-      cell.textContent = functions;
+      if (column === 'USB/ETH') {
+        const usbFunctions = pin.func.USB || '';
+        const ethernetFunctions = pin.func.ETH || '';
+        if (usbFunctions) {
+          const usbLabel = document.createElement('span');
+          usbLabel.style.color = '#c4a1ff';
+          usbLabel.textContent = `${usbFunctions}${ethernetFunctions ? ', ' : ''}`;
+          cell.append(usbLabel);
+        }
+        if (ethernetFunctions) cell.append(document.createTextNode(ethernetFunctions));
+      } else {
+        const functions = pin.func[functionKey] || '';
+        cell.textContent = functions;
+        if (column === 'USB' && functions) cell.style.color = '#c4a1ff';
+      }
       row.append(cell);
     });
     alternativeTableBody.append(row);
