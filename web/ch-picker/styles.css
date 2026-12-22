@@ -38,10 +38,10 @@ h1 { margin: 0; font-family: 'Space Grotesk', 'DM Sans', sans-serif; font-size: 
 .diagram-toolbar { display: flex; align-items: center; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 13px; }
 .diagram-toolbar select { min-width: 190px; padding: 8px 30px 8px 10px; border: 1px solid var(--line); border-radius: 7px; background: #111c1d; color: var(--text); font: inherit; }
 .pinout-scroll { overflow: auto; }
-.pinout-diagram { min-width: 880px; padding: 68px 26px 26px; }
+.pinout-diagram { min-width: 880px; padding: 68px 26px 26px 0; }
 .pinout-package-set { display: grid; grid-template-columns: minmax(760px, 1fr); gap: 80px; align-items: start; }
 .pinout-package-set > .pinout-stage { min-width: 760px; }
-.pinout-qfn-reference { display: block; width: 100%; min-width: 1400px; height: auto; margin-top: -40px; overflow: visible; }
+.pinout-qfn-reference { display: block; width: 900px; min-width: 900px; max-width: 900px; height: auto; margin: -40px 0 0 12px; overflow: visible; }
 .qfn-title { fill: #edf3e9; font: 600 20px 'Space Grotesk', sans-serif; text-anchor: middle; }
 .qfn-subtitle { fill: #c7d0ca; font: 13px var(--mono); text-anchor: middle; }
 .qfn-body-outer { fill: #777b7c; stroke: #101718; stroke-width: 3; }

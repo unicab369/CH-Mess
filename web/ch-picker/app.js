@@ -470,29 +470,22 @@ function makeQfnReferenceDiagram(chip) {
     parent.append(element);
     return element;
   };
-  setAttrs(svg, { class: 'pinout-qfn-reference', viewBox: '0 25 1400 445', role: 'img', 'aria-label': `${formatPinoutPartNumber(chip)} ${chip.packageName} pinout` });
-  add(svg, 'text', { x: 700, y: 50, class: 'qfn-title' }, formatPinoutPartNumber(chip));
+  setAttrs(svg, { class: 'pinout-qfn-reference', viewBox: '160 25 1080 445', role: 'img', 'aria-label': `${formatPinoutPartNumber(chip)} ${chip.packageName} pinout` });
+  add(svg, 'text', { x: 700, y: 75, class: 'qfn-title' }, formatPinoutPartNumber(chip));
 
   const pinCount = Math.max(...chip.pins.map((pin) => pin.number));
   const perSide = pinCount / 4;
   const cx = 700;
   const cy = 265;
-  const radius = 178;
-  add(svg, 'rect', { x: cx - 126, y: cy - 126, width: 252, height: 252, transform: `rotate(45 ${cx} ${cy})`, class: 'qfn-body-outer' });
-  add(svg, 'rect', { x: cx - 103, y: cy - 103, width: 206, height: 206, transform: `rotate(45 ${cx} ${cy})`, class: 'qfn-body-inner' });
-  add(svg, 'circle', { cx: cx - 10, cy: cy - 127, r: 7, class: 'qfn-pin1-dot' });
+  const radius = 127;
+  add(svg, 'rect', { x: cx - 90, y: cy - 90, width: 180, height: 180, transform: `rotate(45 ${cx} ${cy})`, class: 'qfn-body-outer' });
+  add(svg, 'rect', { x: cx - 73, y: cy - 73, width: 146, height: 146, transform: `rotate(45 ${cx} ${cy})`, class: 'qfn-body-inner' });
   add(svg, 'text', { x: cx, y: cy - 12, class: 'qfn-center-title' }, chip.packageName);
   add(svg, 'text', { x: cx, y: cy + 18, class: 'qfn-center-title' }, 'TOP VIEW');
 
   const pinMap = new Map(chip.pins.map((pin) => [pin.number, pin]));
   if (pinMap.has(0)) {
-    const centerColor = pinMap.get(0).labels[0]?.color || '#aeb4b9';
-    if (chip.packageName === 'QFN-20') {
-      add(svg, 'text', { x: cx, y: cy + 55, class: 'qfn-badge-text', fill: '#101719' }, '0 · VSS');
-    } else {
-      add(svg, 'rect', { x: cx - 30, y: cy + 46, width: 60, height: 24, class: 'qfn-pin-name', fill: centerColor, stroke: '#131719' });
-      add(svg, 'text', { x: cx, y: cy + 47, class: 'qfn-badge-text qfn-pin-name-text', fill: pinLabelTextColor(centerColor, '#101719') }, '0 · VSS');
-    }
+    add(svg, 'text', { x: cx, y: cy + 55, class: 'qfn-badge-text', fill: '#101719' }, '0 · VSS');
   }
   const edgePin = (start, end, index) => {
     const t = (index + 1) / (perSide + 1);
@@ -506,27 +499,29 @@ function makeQfnReferenceDiagram(chip) {
   };
   const groups = perSide === 3
     ? [
-        { nums: [1, 2, 3], start: corners.top, end: corners.left, side: 'left', ys: [105, 155, 205] },
-        { nums: [4, 5, 6], start: corners.left, end: corners.bottom, side: 'left', ys: [325, 375, 425] },
-        { nums: [12, 11, 10], start: corners.top, end: corners.right, side: 'right', ys: [105, 155, 205] },
-        { nums: [9, 8, 7], start: corners.right, end: corners.bottom, side: 'right', ys: [325, 375, 425] }
+        { nums: [1, 2, 3], start: corners.top, end: corners.left, side: 'left', vertex: 'top', ys: [115, 155, 195] },
+        { nums: [4, 5, 6], start: corners.left, end: corners.bottom, side: 'left', vertex: 'bottom', ys: [335, 375, 415] },
+        { nums: [12, 11, 10], start: corners.top, end: corners.right, side: 'right', vertex: 'top', ys: [115, 155, 195] },
+        { nums: [9, 8, 7], start: corners.right, end: corners.bottom, side: 'right', vertex: 'bottom', ys: [335, 375, 415] }
       ]
     : [
-        { nums: [1, 2, 3, 4, 5], start: corners.top, end: corners.left, side: 'left', ys: [78, 116, 154, 192, 230] },
-        { nums: [6, 7, 8, 9, 10], start: corners.left, end: corners.bottom, side: 'left', ys: [300, 338, 376, 414, 452] },
-        { nums: [20, 19, 18, 17, 16], start: corners.top, end: corners.right, side: 'right', ys: [78, 116, 154, 192, 230] },
-        { nums: [15, 14, 13, 12, 11], start: corners.right, end: corners.bottom, side: 'right', ys: [300, 338, 376, 414, 452] }
+        { nums: [1, 2, 3, 4, 5], start: corners.top, end: corners.left, side: 'left', vertex: 'top', ys: [94, 124, 154, 184, 214] },
+        { nums: [6, 7, 8, 9, 10], start: corners.left, end: corners.bottom, side: 'left', vertex: 'bottom', ys: [316, 346, 376, 406, 436] },
+        { nums: [20, 19, 18, 17, 16], start: corners.top, end: corners.right, side: 'right', vertex: 'top', ys: [94, 124, 154, 184, 214] },
+        { nums: [15, 14, 13, 12, 11], start: corners.right, end: corners.bottom, side: 'right', vertex: 'bottom', ys: [316, 346, 376, 406, 436] }
       ];
   const pinPoints = new Map();
   groups.forEach((group) => group.nums.forEach((number, index) => pinPoints.set(number, edgePin(group.start, group.end, index))));
+  const pinOnePoint = pinPoints.get(1);
+  if (pinOnePoint) add(svg, 'circle', { cx: pinOnePoint.x + 19, cy: pinOnePoint.y + 19, r: 4, class: 'qfn-pin1-dot' });
 
   groups.forEach((group) => group.nums.forEach((number, index) => {
     const pin = pinMap.get(number);
     if (!pin) return;
     const point = pinPoints.get(number);
     const y = group.ys[index];
-    const railX = point.x + (group.side === 'left' ? -15 : 15);
-    const nameEdge = group.side === 'left' ? 486 : 914;
+    const markerVertexY = point.y + (group.vertex === 'top' ? -14 : 14);
+    const nameEdge = group.side === 'left' ? 550 : 850;
     const labels = pin.labels.flatMap((label) => label.text.split('/').filter(Boolean).map((text) => ({ text, color: label.color })));
     const pinName = labels.shift() || { text: '', color: '' };
     const functions = labels;
@@ -535,7 +530,7 @@ function makeQfnReferenceDiagram(chip) {
     const mainX = group.side === 'left' ? nameEdge - mainWidth : nameEdge;
     const textX = nameEdge;
     add(svg, 'polyline', {
-      points: `${point.x},${point.y} ${railX},${point.y} ${railX},${y} ${textX},${y}`,
+      points: `${point.x},${markerVertexY} ${point.x},${y} ${textX},${y}`,
       class: 'qfn-connector'
     });
 
