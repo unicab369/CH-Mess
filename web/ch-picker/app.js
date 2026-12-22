@@ -513,18 +513,89 @@ function makeQfnReferenceDiagram(chip) {
   };
   const pinCount = Math.max(...chip.pins.map((pin) => pin.number));
   const perSide = pinCount / 4;
-  const baseViewHeight = perSide === 17 ? 1178 : perSide === 16 ? 1200 : perSide === 12 ? 1000 : perSide === 8 || perSide === 7 ? 510 : 445;
-  const titleY = perSide === 17 ? 35 : perSide === 12 ? 120 : perSide === 16 ? 60 : perSide === 8 ? -80 : perSide === 7 ? -20 : perSide === 5 ? 15 : 55;
+  const generatedRows = (first, count, step) => Array.from({ length: count }, (_, index) => first + index * step);
+  const layouts = {
+    3: {
+      titleY: 55, centerY: 265, bodySide: 180, innerBodySide: 146, pinOneDotOffset: 19, markerSize: 20,
+      groups: [
+        { nums: [1, 2, 3], ys: [115, 155, 195] },
+        { nums: [4, 5, 6], ys: [335, 375, 415] },
+        { nums: [12, 11, 10], ys: [115, 155, 195] },
+        { nums: [9, 8, 7], ys: [335, 375, 415] }
+      ]
+    },
+    5: {
+      titleY: 15, centerY: 265, bodySide: 180, innerBodySide: 146, pinOneDotOffset: 19, markerSize: 20,
+      groups: [
+        { nums: [1, 2, 3, 4, 5], ys: [70, 106, 142, 178, 214] },
+        { nums: [6, 7, 8, 9, 10], ys: [316, 352, 388, 424, 460] },
+        { nums: [20, 19, 18, 17, 16], ys: [70, 106, 142, 178, 214] },
+        { nums: [15, 14, 13, 12, 11], ys: [316, 352, 388, 424, 460] }
+      ]
+    },
+    7: {
+      baseViewHeight: 510, titleY: -20, centerY: 300, bodySide: 180, innerBodySide: 146, pinOneDotOffset: 20, markerSize: 16.5,
+      qfnClass: ' pinout-qfn-28 pinout-qfn-large',
+      groups: [
+        { nums: [1, 2, 3, 4, 5, 6, 7], ys: generatedRows(12, 7, 38) },
+        { nums: [8, 9, 10, 11, 12, 13, 14], ys: generatedRows(360, 7, 38) },
+        { nums: [28, 27, 26, 25, 24, 23, 22], ys: generatedRows(12, 7, 38) },
+        { nums: [21, 20, 19, 18, 17, 16, 15], ys: generatedRows(360, 7, 38) }
+      ]
+    },
+    8: {
+      baseViewHeight: 510, titleY: -80, centerY: 300, bodySide: 180, innerBodySide: 146, pinOneDotOffset: 13, markerSize: 16.5,
+      qfnClass: ' pinout-qfn-32 pinout-qfn-large',
+      groups: [
+        { nums: [1, 2, 3, 4, 5, 6, 7, 8], ys: generatedRows(-18, 8, 38) },
+        { nums: [9, 10, 11, 12, 13, 14, 15, 16], ys: generatedRows(352, 8, 38) },
+        { nums: [32, 31, 30, 29, 28, 27, 26, 25], ys: generatedRows(-18, 8, 38) },
+        { nums: [24, 23, 22, 21, 20, 19, 18, 17], ys: generatedRows(352, 8, 38) }
+      ]
+    },
+    12: {
+      baseViewHeight: 1000, titleY: 120, centerY: 600, bodySide: 266, innerBodySide: 216, pinOneDotOffset: 13, markerSize: 18,
+      qfnClass: ' pinout-qfn-48',
+      groups: [
+        { nums: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], ys: generatedRows(191, 12, 34) },
+        { nums: [13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24], ys: generatedRows(635, 12, 34) },
+        { nums: [48, 47, 46, 45, 44, 43, 42, 41, 40, 39, 38, 37], ys: generatedRows(191, 12, 34) },
+        { nums: [36, 35, 34, 33, 32, 31, 30, 29, 28, 27, 26, 25], ys: generatedRows(635, 12, 34) }
+      ]
+    },
+    16: {
+      baseViewHeight: 1200, titleY: 60, centerY: 700, bodySide: 440, innerBodySide: 352, pinOneDotOffset: 13, markerSize: 20,
+      qfnClass: ' pinout-lqfp64',
+      groups: [
+        { nums: generatedRows(1, 16, 1), ys: generatedRows(131, 16, 34) },
+        { nums: generatedRows(17, 16, 1), ys: generatedRows(759, 16, 34) },
+        { nums: generatedRows(64, 16, -1), ys: generatedRows(131, 16, 34) },
+        { nums: generatedRows(48, 16, -1), ys: generatedRows(759, 16, 34) }
+      ]
+    },
+    17: {
+      baseViewHeight: 1178, titleY: 35, centerY: 650, bodySide: 470, innerBodySide: 376, pinOneDotOffset: 19, markerSize: 16.5,
+      qfnClass: ' pinout-qfn-68',
+      groups: [
+        { nums: generatedRows(1, 17, 1), ys: generatedRows(78, 17, 33) },
+        { nums: generatedRows(18, 17, 1), ys: generatedRows(694, 17, 33) },
+        { nums: generatedRows(68, 17, -1), ys: generatedRows(78, 17, 33) },
+        { nums: generatedRows(51, 17, -1), ys: generatedRows(694, 17, 33) }
+      ]
+    }
+  };
+  const layout = layouts[perSide] || layouts[5];
+  const baseViewHeight = layout.baseViewHeight || 445;
+  const titleY = layout.titleY;
   const viewTop = titleY - 30;
   const viewHeight = baseViewHeight - (viewTop - 25);
-  const qfnClass = perSide === 17 ? ' pinout-qfn-68' : perSide === 16 ? ' pinout-lqfp64' : perSide === 12 ? ' pinout-qfn-48' : perSide === 8 ? ' pinout-qfn-32 pinout-qfn-large' : perSide === 7 ? ' pinout-qfn-28 pinout-qfn-large' : '';
-  setAttrs(svg, { class: `pinout-qfn-reference${qfnClass}`, viewBox: `140 ${viewTop} 1120 ${viewHeight}`, role: 'img', 'aria-label': `${formatPinoutPartNumber(chip)} ${chip.packageName} pinout` });
+  setAttrs(svg, { class: `pinout-qfn-reference${layout.qfnClass || ''}`, viewBox: `140 ${viewTop} 1120 ${viewHeight}`, role: 'img', 'aria-label': `${formatPinoutPartNumber(chip)} ${chip.packageName} pinout` });
   add(svg, 'text', { x: 700, y: titleY, class: 'qfn-title' }, formatPinoutPartNumber(chip));
 
   const cx = 700;
-  const cy = perSide === 17 ? 650 : perSide === 16 ? 700 : perSide === 12 ? 600 : perSide === 8 || perSide === 7 ? 300 : 265;
-  const bodySide = perSide === 17 ? 470 : perSide === 16 ? 440 : perSide === 12 ? 266 : 180;
-  const innerBodySide = perSide === 17 ? 376 : perSide === 16 ? 352 : perSide === 12 ? 216 : 146;
+  const cy = layout.centerY;
+  const bodySide = layout.bodySide;
+  const innerBodySide = layout.innerBodySide;
   const radius = bodySide / Math.SQRT2;
   add(svg, 'rect', { x: cx - bodySide / 2, y: cy - bodySide / 2, width: bodySide, height: bodySide, transform: `rotate(45 ${cx} ${cy})`, fill: '#777b7c', stroke: '#101718', 'stroke-width': 3 });
   add(svg, 'rect', { x: cx - innerBodySide / 2, y: cy - innerBodySide / 2, width: innerBodySide, height: innerBodySide, transform: `rotate(45 ${cx} ${cy})`, fill: '#c9cccb', stroke: '#101718', 'stroke-width': 2 });
@@ -557,61 +628,14 @@ function makeQfnReferenceDiagram(chip) {
     { start: corners.top, end: corners.right, side: 'right', vertex: 'top' },
     { start: corners.right, end: corners.bottom, side: 'right', vertex: 'bottom' }
   ];
-  const groupSpecs = perSide === 17
-    ? [
-        { nums: Array.from({ length: 17 }, (_, index) => index + 1), ys: Array.from({ length: 17 }, (_, index) => 78 + index * 33) },
-        { nums: Array.from({ length: 17 }, (_, index) => index + 18), ys: Array.from({ length: 17 }, (_, index) => 694 + index * 33) },
-        { nums: Array.from({ length: 17 }, (_, index) => 68 - index), ys: Array.from({ length: 17 }, (_, index) => 78 + index * 33) },
-        { nums: Array.from({ length: 17 }, (_, index) => 51 - index), ys: Array.from({ length: 17 }, (_, index) => 694 + index * 33) }
-      ]
-    : perSide === 3
-      ? [
-          { nums: [1, 2, 3], ys: [115, 155, 195] },
-          { nums: [4, 5, 6], ys: [335, 375, 415] },
-          { nums: [12, 11, 10], ys: [115, 155, 195] },
-          { nums: [9, 8, 7], ys: [335, 375, 415] }
-        ]
-    : perSide === 16
-      ? [
-        { nums: Array.from({ length: 16 }, (_, index) => index + 1), ys: Array.from({ length: 16 }, (_, index) => 131 + index * 34) },
-        { nums: Array.from({ length: 16 }, (_, index) => index + 17), ys: Array.from({ length: 16 }, (_, index) => 759 + index * 34) },
-        { nums: Array.from({ length: 16 }, (_, index) => 64 - index), ys: Array.from({ length: 16 }, (_, index) => 131 + index * 34) },
-        { nums: Array.from({ length: 16 }, (_, index) => 48 - index), ys: Array.from({ length: 16 }, (_, index) => 759 + index * 34) }
-        ]
-    : perSide === 12
-      ? [
-          { nums: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], ys: Array.from({ length: 12 }, (_, index) => 191 + index * 34) },
-          { nums: [13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24], ys: Array.from({ length: 12 }, (_, index) => 635 + index * 34) },
-          { nums: [48, 47, 46, 45, 44, 43, 42, 41, 40, 39, 38, 37], ys: Array.from({ length: 12 }, (_, index) => 191 + index * 34) },
-          { nums: [36, 35, 34, 33, 32, 31, 30, 29, 28, 27, 26, 25], ys: Array.from({ length: 12 }, (_, index) => 635 + index * 34) }
-        ]
-    : perSide === 7
-      ? [
-          { nums: [1, 2, 3, 4, 5, 6, 7], ys: Array.from({ length: 7 }, (_, index) => 12 + index * 38) },
-          { nums: [8, 9, 10, 11, 12, 13, 14], ys: Array.from({ length: 7 }, (_, index) => 360 + index * 38) },
-          { nums: [28, 27, 26, 25, 24, 23, 22], ys: Array.from({ length: 7 }, (_, index) => 12 + index * 38) },
-          { nums: [21, 20, 19, 18, 17, 16, 15], ys: Array.from({ length: 7 }, (_, index) => 360 + index * 38) }
-        ]
-    : perSide === 8
-      ? [
-          { nums: [1, 2, 3, 4, 5, 6, 7, 8], ys: Array.from({ length: 8 }, (_, index) => -18 + index * 38) },
-          { nums: [9, 10, 11, 12, 13, 14, 15, 16], ys: Array.from({ length: 8 }, (_, index) => 352 + index * 38) },
-          { nums: [32, 31, 30, 29, 28, 27, 26, 25], ys: Array.from({ length: 8 }, (_, index) => -18 + index * 38) },
-          { nums: [24, 23, 22, 21, 20, 19, 18, 17], ys: Array.from({ length: 8 }, (_, index) => 352 + index * 38) }
-        ]
-      : [
-          { nums: [1, 2, 3, 4, 5], ys: [70, 106, 142, 178, 214] },
-          { nums: [6, 7, 8, 9, 10], ys: [316, 352, 388, 424, 460] },
-          { nums: [20, 19, 18, 17, 16], ys: [70, 106, 142, 178, 214] },
-          { nums: [15, 14, 13, 12, 11], ys: [316, 352, 388, 424, 460] }
-        ];
+  const groupSpecs = layout.groups;
   const groups = groupSpecs.map((spec, index) => ({ ...groupGeometry[index], ...spec }));
   const pinPoints = new Map();
   groups.forEach((group) => group.nums.forEach((number, index) => pinPoints.set(number, edgePin(group.start, group.end, index, group.nums.length))));
   const lastPinY = Math.max(...groups.flatMap((group) => group.ys));
   setAttrs(svg, { viewBox: `140 ${viewTop} 1120 ${lastPinY + 32 - viewTop}` });
   const pinOnePoint = pinPoints.get(1);
-  const pinOneDotOffset = perSide === 7 ? 20 : perSide === 8 || perSide === 12 || perSide === 16 ? 13 : 19;
+  const pinOneDotOffset = layout.pinOneDotOffset;
   if (pinOnePoint) add(svg, 'circle', { cx: pinOnePoint.x + pinOneDotOffset, cy: pinOnePoint.y + pinOneDotOffset, r: 4, fill: '#111718' });
 
   groups.forEach((group) => group.nums.forEach((number, index) => {
@@ -619,7 +643,7 @@ function makeQfnReferenceDiagram(chip) {
     if (!pin) return;
     const point = pinPoints.get(number);
     const y = group.ys[index];
-    const markerSize = perSide === 17 ? 16.5 : perSide === 7 || perSide === 8 ? 16.5 : perSide === 12 ? 18 : 20;
+    const markerSize = layout.markerSize;
     const markerEdge = markerSize / Math.SQRT2;
     const wireDirection = group.vertex === 'top' ? -1 : 1;
     const markerVertexY = point.y + wireDirection * markerEdge;
