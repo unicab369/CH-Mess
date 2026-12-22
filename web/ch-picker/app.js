@@ -394,14 +394,19 @@ const packageTemplates = [
   ['SOP-16', 16],
   ['TSSOP-16', 16],
   ['TSSOP-20', 20],
+  ['QSOP-24', 24],
+  ['QSOP-28', 28],
   ['DFN-10X3', 10],
   ['QFN-12', 12],
   ['QFN-20', 20],
   ['QFN-28', 28],
   ['QFN-32', 32],
   ['QFN-48', 48],
+  ['QFN-48x7', 48],
   ['QFN-68', 68],
-  ['LQFP-64', 64]
+  ['LQFP-48', 48],
+  ['LQFP-64', 64],
+  ['LQFP-64M', 64]
 ];
 const packageTemplateOptions = document.createElement('optgroup');
 packageTemplateOptions.label = 'Package templates';
@@ -513,7 +518,7 @@ function makeQfnReferenceDiagram(chip) {
   };
   const pinCount = Math.max(...chip.pins.map((pin) => pin.number));
   const perSide = pinCount / 4;
-  const baseViewHeight = perSide === 17 ? 1260 : perSide === 16 ? 1200 : perSide === 12 ? 1000 : perSide === 8 || perSide === 7 ? 510 : 445;
+  const baseViewHeight = perSide === 17 ? 1178 : perSide === 16 ? 1200 : perSide === 12 ? 1000 : perSide === 8 || perSide === 7 ? 510 : 445;
   const titleY = perSide === 17 ? 155 : perSide === 12 ? 231 : perSide === 16 ? 220 : 55;
   const viewTop = titleY - 30;
   const viewHeight = baseViewHeight - (viewTop - 25);
@@ -683,11 +688,11 @@ function renderPinoutDiagram() {
   const packageSet = document.createElement('div');
   packageSet.className = 'pinout-package-set';
   chips.forEach((chip) => {
-  if (chip.packageName === 'LQFP-64') {
+  if (/^LQFP-64M?$/.test(chip.packageName)) {
     packageSet.append(makeQfnReferenceDiagram(chip));
     return;
   }
-  if (/^QFN-(12|20|28|32|48|68)$/.test(chip.packageName)) {
+  if (/^(QFN-(12|20|28|32|48|68)|QFN-48x7|LQFP-48)$/.test(chip.packageName)) {
     packageSet.append(makeQfnReferenceDiagram(chip));
     return;
   }
