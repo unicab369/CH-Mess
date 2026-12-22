@@ -1,5 +1,5 @@
 let columns = [
-  '#', 'Part No.', 'Freq', 'SRAM', 'Flash', 'VDD MIN', 'VDD MAX', 'GPIO',
+  '#', 'Part No.', 'Freq', 'SRAM', 'Flash', 'VMIN', 'VMAX', 'GPIO',
   'SPI', 'IIC', 'UART', 'RTC', 'IIS', 'CAN', 'USB2.0', 'Features', 'Package'
 ];
 
@@ -33,8 +33,7 @@ const initialDataset = new URLSearchParams(window.location.search).get('family')
 let activeDataset = validDatasets.has(initialDataset) ? initialDataset : 'CH32V00x';
 let sortColumn = activeDataset === 'Price' ? 2 : null;
 let sortDirection = 1;
-const defaultVisibleColumns = new Set([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 16]);
-const visibleColumns = new Set(defaultVisibleColumns);
+const visibleColumns = new Set(columns.map((_, index) => index));
 const columnWidths = [38, 82, 100, 52, 80, 62, 62, 56, 42, 42, 42, 42, 54, 54, 96, 72, 100];
 
 function parseCSV(text) {
@@ -95,7 +94,7 @@ function buildColumnPicker() {
   defaultButton.textContent = 'Default';
   defaultButton.addEventListener('click', () => {
     visibleColumns.clear();
-    defaultVisibleColumns.forEach((index) => visibleColumns.add(index));
+    columns.forEach((_, index) => visibleColumns.add(index));
     columnMenu.querySelectorAll('input[data-column]').forEach((checkbox) => {
       checkbox.checked = visibleColumns.has(Number(checkbox.dataset.column));
     });
@@ -120,8 +119,11 @@ function buildColumnPicker() {
 
   selectAll.addEventListener('change', () => {
     visibleColumns.clear();
-    (selectAll.checked ? columns.map((_, index) => index) : [...defaultVisibleColumns])
-      .forEach((index) => visibleColumns.add(index));
+    if (selectAll.checked) columns.forEach((_, index) => visibleColumns.add(index));
+    else {
+      visibleColumns.add(0);
+      visibleColumns.add(1);
+    }
     columnMenu.querySelectorAll('input[data-column]').forEach((checkbox) => {
       checkbox.checked = visibleColumns.has(Number(checkbox.dataset.column));
     });
@@ -150,7 +152,7 @@ function buildColumnPicker() {
 function applyColumnVisibility() {
   const widths = activeDataset === 'Price'
     ? [38, 90, 102, 102, 100, 70, 78, 90, 60, 90]
-    : activeDataset === 'CH32V00x'
+    : activeDataset !== 'Block' && activeDataset !== 'Diagram'
       ? [...columnWidths, 100]
     : columnWidths;
   const visibleWidth = columns.reduce((total, _, index) => total + (visibleColumns.has(index) ? widths[index] : 0), 0);
@@ -254,17 +256,11 @@ function showError(message) {
 async function loadChips(datasetName = activeDataset) {
   try {
     const isPrice = datasetName === 'Price';
-    const hasDatasheetColumn = datasetName === 'CH32V00x';
     columns = isPrice
       ? ['#', 'Part No.', 'Price', 'Price 2', 'Freq', 'SRAM', 'Flash', 'Package', 'LCSC', 'Datasheet']
-      : ['#', 'Part No.', 'Freq', 'SRAM', 'Flash', 'VDD MIN', 'VDD MAX', 'GPIO', 'SPI', 'IIC', 'UART', 'RTC', 'IIS', 'CAN', 'USB2.0', 'Features', 'Package', ...(hasDatasheetColumn ? ['Datasheet'] : [])];
+      : ['#', 'Part No.', 'Freq', 'SRAM', 'Flash', 'VMIN', 'VMAX', 'GPIO', 'SPI', 'IIC', 'UART', 'RTC', 'IIS', 'CAN', 'USB2.0', 'Features', 'Package', 'Datasheet'];
     visibleColumns.clear();
-    const initialColumns = isPrice
-      ? columns.map((_, index) => index)
-      : hasDatasheetColumn
-        ? [...defaultVisibleColumns, columns.length - 1]
-        : defaultVisibleColumns;
-    initialColumns.forEach((index) => visibleColumns.add(index));
+    columns.forEach((_, index) => visibleColumns.add(index));
     packageFilter.closest('.filter-wrap').hidden = isPrice;
     columnPicker.hidden = isPrice;
     document.querySelector('.catalog').classList.toggle('price-view', isPrice);
@@ -275,7 +271,7 @@ async function loadChips(datasetName = activeDataset) {
       if (!csvText?.trim()) throw new Error(`Embedded ${datasetName} data is missing.`);
       const datasetRecords = parseCSV(csvText);
       const header = datasetRecords.shift();
-      const expectedHeaderColumns = hasDatasheetColumn || datasetName === 'CH32Vxx' ? columns.length + (hasDatasheetColumn ? 0 : 1) : columns.length;
+      const expectedHeaderColumns = columns.length;
       if (!header || header.length !== expectedHeaderColumns) throw new Error(`The ${datasetName} data should contain ${expectedHeaderColumns} columns.`);
       return datasetRecords;
     }).filter((record) => {
@@ -287,7 +283,6 @@ async function loadChips(datasetName = activeDataset) {
     const expectedRecordColumns = columns.length - 1;
     chips = records
       .map((record) => record[0] === '' ? record.slice(1) : record)
-      .map((record) => datasetName === 'CH32Vxx' ? record.slice(0, -1) : record)
       .filter((record) => isPrice ? record.length <= expectedRecordColumns : record.length === expectedRecordColumns)
       .map((record) => ['', ...record, ...Array(Math.max(0, columns.length - 1 - record.length)).fill('')]);
     if (!chips.length) throw new Error(`The ${datasetName} CSV does not contain any chip rows.`);
@@ -364,7 +359,7 @@ function pinLabelTextColor(backgroundColor, fallback) {
 }
 
 function readPinoutData() {
-  const text = ['embedded-pinout-v002-data', 'embedded-pinout-v003-data', 'embedded-pinout-v0056-data', 'embedded-pinout-v007-data', 'embedded-pinout-v103-data', 'embedded-pinout-ch5702-data', 'embedded-pinout-v203-data']
+  const text = ['embedded-pinout-v002-data', 'embedded-pinout-v003-data', 'embedded-pinout-v0056-data', 'embedded-pinout-v007-data', 'embedded-pinout-v103-data', 'embedded-pinout-ch5702-data', 'embedded-pinout-v203-data', 'embedded-pinout-v4xx-data']
     .map((id) => document.getElementById(id)?.textContent || '')
     .join('\n');
   return text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean).map((line) => {
@@ -383,7 +378,7 @@ function readPinoutData() {
     }).filter(Boolean);
     return {
       id: `${name}:${packageName}`,
-      name: /^CH32V00[56]/i.test(name) ? 'CH32V005/6' : /^CH32V00[24]/i.test(name) ? 'CH32V002/4' : /^CH32[MV]007/i.test(name) ? 'CH32x007' : /^CH32[FLV]103/i.test(name) ? 'CH32x103' : /^CH57[02]/i.test(name) ? 'CH570/2' : name.replace(/(?:F4P6|A4M6|F4U6|D4U6|F6P1|F6U1|F8U6|G6U6|G8R6|K8U6|K8U7)$/i, ''),
+      name: /^CH32V00[56]/i.test(name) ? 'CH32V005/6' : /^CH32V00[24]/i.test(name) ? 'CH32V002/4' : /^CH32[MV]007/i.test(name) ? 'CH32x007' : /^CH32[FLV]103/i.test(name) ? 'CH32x103' : /^CH32V4(?:07|67)/i.test(name) ? 'CH32x4xx' : /^CH57[02]/i.test(name) ? 'CH570/2' : name.replace(/(?:F4P6|A4M6|F4U6|D4U6|F6P1|F6U1|F8U6|G6U6|G8R6|K8U6|K8U7)$/i, ''),
       partNumber: name,
       packageName,
       pins
@@ -405,6 +400,7 @@ const packageTemplates = [
   ['QFN-28', 28],
   ['QFN-32', 32],
   ['QFN-48', 48],
+  ['QFN-68', 68],
   ['LQFP-64', 64]
 ];
 const packageTemplateOptions = document.createElement('optgroup');
@@ -517,15 +513,18 @@ function makeQfnReferenceDiagram(chip) {
   };
   const pinCount = Math.max(...chip.pins.map((pin) => pin.number));
   const perSide = pinCount / 4;
-  const viewHeight = perSide === 16 ? 1200 : perSide === 12 ? 1000 : perSide === 8 || perSide === 7 ? 510 : 445;
-  const qfnClass = perSide === 16 ? ' pinout-lqfp64' : perSide === 12 ? ' pinout-qfn-48' : perSide === 8 ? ' pinout-qfn-32 pinout-qfn-large' : perSide === 7 ? ' pinout-qfn-28 pinout-qfn-large' : '';
-  setAttrs(svg, { class: `pinout-qfn-reference${qfnClass}`, viewBox: `140 25 1120 ${viewHeight}`, role: 'img', 'aria-label': `${formatPinoutPartNumber(chip)} ${chip.packageName} pinout` });
-  add(svg, 'text', { x: 700, y: perSide === 16 || perSide === 12 ? 220 : 55, class: 'qfn-title' }, formatPinoutPartNumber(chip));
+  const baseViewHeight = perSide === 17 ? 1260 : perSide === 16 ? 1200 : perSide === 12 ? 1000 : perSide === 8 || perSide === 7 ? 510 : 445;
+  const titleY = perSide === 17 ? 155 : perSide === 12 ? 231 : perSide === 16 ? 220 : 55;
+  const viewTop = titleY - 30;
+  const viewHeight = baseViewHeight - (viewTop - 25);
+  const qfnClass = perSide === 17 ? ' pinout-qfn-68' : perSide === 16 ? ' pinout-lqfp64' : perSide === 12 ? ' pinout-qfn-48' : perSide === 8 ? ' pinout-qfn-32 pinout-qfn-large' : perSide === 7 ? ' pinout-qfn-28 pinout-qfn-large' : '';
+  setAttrs(svg, { class: `pinout-qfn-reference${qfnClass}`, viewBox: `140 ${viewTop} 1120 ${viewHeight}`, role: 'img', 'aria-label': `${formatPinoutPartNumber(chip)} ${chip.packageName} pinout` });
+  add(svg, 'text', { x: 700, y: titleY, class: 'qfn-title' }, formatPinoutPartNumber(chip));
 
   const cx = 700;
-  const cy = perSide === 16 ? 700 : perSide === 12 ? 600 : perSide === 8 || perSide === 7 ? 300 : 265;
-  const bodySide = perSide === 16 ? 440 : perSide === 12 ? 266 : 180;
-  const innerBodySide = perSide === 16 ? 352 : perSide === 12 ? 216 : 146;
+  const cy = perSide === 17 ? 650 : perSide === 16 ? 700 : perSide === 12 ? 600 : perSide === 8 || perSide === 7 ? 300 : 265;
+  const bodySide = perSide === 17 ? 470 : perSide === 16 ? 440 : perSide === 12 ? 266 : 180;
+  const innerBodySide = perSide === 17 ? 376 : perSide === 16 ? 352 : perSide === 12 ? 216 : 146;
   const radius = bodySide / Math.SQRT2;
   add(svg, 'rect', { x: cx - bodySide / 2, y: cy - bodySide / 2, width: bodySide, height: bodySide, transform: `rotate(45 ${cx} ${cy})`, class: 'qfn-body-outer' });
   add(svg, 'rect', { x: cx - innerBodySide / 2, y: cy - innerBodySide / 2, width: innerBodySide, height: innerBodySide, transform: `rotate(45 ${cx} ${cy})`, class: 'qfn-body-inner' });
@@ -558,6 +557,13 @@ function makeQfnReferenceDiagram(chip) {
         { nums: [1, 2, 3, 4, 5, 6, 7, 8], start: corners.left, end: corners.bottom, side: 'left', vertex: 'bottom', ys: Array.from({ length: 8 }, (_, index) => 321 + index * 27) },
         { nums: [17, 18, 19, 20, 21, 22, 23, 24], start: corners.top, end: corners.right, side: 'right', vertex: 'top', ys: Array.from({ length: 8 }, (_, index) => 90 + index * 27) },
         { nums: [16, 15, 14, 13, 12, 11, 10, 9], start: corners.right, end: corners.bottom, side: 'right', vertex: 'bottom', ys: Array.from({ length: 8 }, (_, index) => 321 + index * 27) }
+      ]
+    : perSide === 17
+    ? [
+        { nums: Array.from({ length: 17 }, (_, index) => index + 1), start: corners.top, end: corners.left, side: 'left', vertex: 'top', ys: Array.from({ length: 17 }, (_, index) => 190 + index * 26) },
+        { nums: Array.from({ length: 17 }, (_, index) => index + 18), start: corners.left, end: corners.bottom, side: 'left', vertex: 'bottom', ys: Array.from({ length: 17 }, (_, index) => 710 + index * 26) },
+        { nums: Array.from({ length: 17 }, (_, index) => 68 - index), start: corners.top, end: corners.right, side: 'right', vertex: 'top', ys: Array.from({ length: 17 }, (_, index) => 190 + index * 26) },
+        { nums: Array.from({ length: 17 }, (_, index) => 51 - index), start: corners.right, end: corners.bottom, side: 'right', vertex: 'bottom', ys: Array.from({ length: 17 }, (_, index) => 710 + index * 26) }
       ]
     : perSide === 3
     ? [
@@ -617,8 +623,8 @@ function makeQfnReferenceDiagram(chip) {
     const labels = pin.labels.flatMap((label) => label.text.split('/').filter(Boolean).map((text) => ({ text, color: label.color })));
     const pinName = labels.shift() || { text: '', color: '' };
     const functions = labels;
-    const labelScale = perSide === 7 || perSide === 8 ? 0.826 : 1;
-    const labelGap = 5 * labelScale;
+    const labelScale = perSide === 17 ? 0.82 : perSide === 7 || perSide === 8 ? 0.826 : 1;
+    const labelGap = 8 * labelScale;
     const mainWidth = Math.max(44, pinName.text.length * 6.8 + 10) * labelScale;
     const blocks = functions.map((label) => ({ label, width: Math.max(34, label.text.length * 6.8 + 16) * labelScale }));
     const mainX = group.side === 'left' ? nameEdge - mainWidth : nameEdge;
@@ -632,7 +638,7 @@ function makeQfnReferenceDiagram(chip) {
     const badge = (label, x, width, isPinName) => {
       const fill = resolvePinColor(label.color) || pinColorCodes.other;
       const stroke = '#131719';
-      const badgeHeight = perSide === 7 || perSide === 8 ? 22.3 : perSide === 12 || perSide === 16 ? 24 : 27;
+      const badgeHeight = perSide === 17 ? 22.3 : perSide === 7 || perSide === 8 ? 22.3 : perSide === 12 || perSide === 16 ? 24 : 27;
       add(svg, 'rect', { x, y: y - badgeHeight / 2, width, height: badgeHeight, rx: 0, class: isPinName ? 'qfn-pin-name' : 'qfn-function', fill, stroke });
       add(svg, 'text', { x: x + width / 2, y: y + 1, class: isPinName ? 'qfn-badge-text qfn-pin-name-text' : 'qfn-badge-text', fill: pinLabelTextColor(label.color, '#101719') }, label.text);
     };
@@ -654,7 +660,7 @@ function makeQfnReferenceDiagram(chip) {
       });
     }
 
-    const markerSize = perSide === 7 || perSide === 8 ? 16.5 : perSide === 12 ? 18 : 20;
+    const markerSize = perSide === 17 ? 16.5 : perSide === 7 || perSide === 8 ? 16.5 : perSide === 12 ? 18 : 20;
     const marker = add(svg, 'rect', { x: point.x - markerSize / 2, y: point.y - markerSize / 2, width: markerSize, height: markerSize, transform: `rotate(45 ${point.x} ${point.y})`, class: 'qfn-pin-marker' });
     if (pin.number === 1) marker.setAttribute('stroke', '#777');
     add(svg, 'text', { x: point.x, y: point.y + 1, class: 'qfn-pin-number' }, String(number));
@@ -681,7 +687,7 @@ function renderPinoutDiagram() {
     packageSet.append(makeQfnReferenceDiagram(chip));
     return;
   }
-  if (/^QFN-(12|20|28|32|48)$/.test(chip.packageName)) {
+  if (/^QFN-(12|20|28|32|48|68)$/.test(chip.packageName)) {
     packageSet.append(makeQfnReferenceDiagram(chip));
     return;
   }
