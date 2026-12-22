@@ -24,7 +24,8 @@ const alternativeNote = document.querySelector('#alternative-note');
 const alternativeChipTabs = document.querySelector('#alternative-chip-tabs');
 let activeAlternativeChip = 'CH32V002';
 const alternativeChipButtonStyle = 'min-height:42px;flex:0 0 auto;padding:8px 14px;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--text);font:inherit;cursor:pointer';
-const chipPartSelect = document.querySelector('#chip-part-select');
+const chipPartTabs = document.querySelector('#chip-part-tabs');
+let activeChipPart = '';
 const packageSelect = document.querySelector('#package-select');
 const pinoutDiagram = document.querySelector('#pinout-diagram');
 
@@ -802,8 +803,17 @@ const packageTemplates = [
   ['LQFP-64', 64],
   ['LQFP-64M', 64]
 ];
-chipPartSelect.replaceChildren(...chipPartOptions);
-chipPartSelect.value = chipPartOptions[0]?.value || '';
+activeChipPart = chipPartOptions[0]?.value || '';
+chipPartTabs.replaceChildren(...chipPartOptions.map((option) => {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.role = 'tab';
+  button.dataset.part = option.value;
+  button.textContent = option.textContent;
+  button.classList.toggle('active', option.value === activeChipPart);
+  button.setAttribute('aria-selected', String(option.value === activeChipPart));
+  return button;
+}));
 packageSelect.add(new Option('All packages', ''));
 const packageNames = new Set([
   ...packageTemplates.map(([name]) => name),
@@ -1108,7 +1118,7 @@ function makeQfnReferenceDiagram(chip) {
 
 function renderPinoutDiagram() {
   pinoutDiagram.replaceChildren();
-  const selectedFamily = chipPartSelect.value;
+  const selectedFamily = activeChipPart;
   const selectedPackage = packageSelect.value;
   let chips = pinoutChips.filter((item) => selectedPackage
     ? item.packageName === selectedPackage
@@ -1352,7 +1362,14 @@ function switchDataset(datasetName, updateUrl = true) {
 search.addEventListener('input', render);
 packageFilter.addEventListener('change', render);
 familyButtons.forEach((button) => button.addEventListener('click', () => switchDataset(button.dataset.dataset)));
-chipPartSelect.addEventListener('change', () => {
+chipPartTabs.addEventListener('click', (event) => {
+  const button = event.target.closest('[data-part]');
+  if (!button) return;
+  activeChipPart = button.dataset.part;
+  chipPartTabs.querySelectorAll('[data-part]').forEach((tab) => {
+    tab.classList.toggle('active', tab === button);
+    tab.setAttribute('aria-selected', String(tab === button));
+  });
   packageSelect.value = '';
   renderPinoutDiagram();
 });

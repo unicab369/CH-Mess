@@ -34,7 +34,13 @@ h1 { margin: 0; font-family: 'Space Grotesk', 'DM Sans', sans-serif; font-size: 
 .block-group ul { display: grid; gap: 7px; margin: 0; padding: 0; list-style: none; }
 .block-group li { padding: 3px 0; color: var(--text); font: 12px var(--mono); }
 .block-data-row { display: grid; gap: 18px; margin: 2px 5px 10px; padding: 8px 14px; color: var(--text); font: 12px var(--mono); }
-.diagram-toolbar select { min-width: 240px; min-height: 56px; padding: 14px 40px 14px 14px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface); color: var(--text); font: inherit; font-size: 17px; }
+.diagram-toolbar { display: flex; min-width: 0; align-items: center; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+.diagram-chip-tabs { display: flex; min-width: 0; flex: 1 1 auto; gap: 8px; overflow-x: auto; padding: 2px 2px 8px; scrollbar-width: none; }
+.diagram-chip-tabs::-webkit-scrollbar { display: none; }
+.diagram-chip-tabs button { min-height: 42px; flex: 0 0 auto; padding: 8px 14px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface); color: var(--text); font: inherit; cursor: pointer; }
+.diagram-chip-tabs button.active { border-color: var(--accent); background: #243432; color: var(--accent); }
+.diagram-toolbar label { flex: 0 0 auto; margin-left: auto; }
+.diagram-toolbar select { width: 220px; min-width: 180px; min-height: 56px; padding: 14px 40px 14px 14px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface); color: var(--text); font: inherit; font-size: 17px; }
 .pinout-diagram { min-width: 616px; padding: 48px 18px 18px 0; }
 .pinout-package-set { display: grid; grid-template-columns: minmax(532px, 1fr); gap: 56px; align-items: start; }
 .pinout-package-set > .pinout-stage { min-width: 532px; }
@@ -147,5 +153,7 @@ code { color: #b8c9be; font-family: var(--mono); }
   .filter-wrap select { width: 100%; min-width: 0; padding: 0 32px 0 10px; font-size: 16px; }
   .family-tabs { gap: 17px; overflow-x: auto; }
   .block-diagram { padding: 14px; }
-  .diagram-toolbar { align-items: flex-start; flex-direction: column; gap: 7px; }
+  .diagram-toolbar { gap: 7px; padding-right: 10px; padding-left: 10px; }
+  .diagram-toolbar select { width: 160px; min-width: 140px; padding-right: 28px; padding-left: 10px; font-size: 15px; }
+  .diagram-chip-tabs button { padding-right: 10px; padding-left: 10px; }
 }
