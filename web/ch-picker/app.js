@@ -1269,6 +1269,7 @@ function showDataset(datasetName) {
   alternativeView.hidden = !isAlternative;
   if (isBlock) renderBlockDiagram();
   if (isDiagram) renderPinoutDiagram();
+  if (isAlternative) renderAlternativeFunctions();
 }
 
 function switchDataset(datasetName, updateUrl = true) {
@@ -1342,13 +1343,14 @@ function renderAlternativeFunctions() {
   alternativeTableBody.replaceChildren();
   const columns = alternativeFunctionColumnsByChip[alternativeChipSelect.value] || [];
   alternativeTableHead.replaceChildren();
-  ['Alternate Pin', ...columns].forEach((column) => {
+  ['Pin', ...columns].forEach((column, index) => {
     const cell = document.createElement('th');
-    cell.style.cssText = 'padding:8px;overflow-wrap:anywhere;vertical-align:top;white-space:pre-line;position:static;left:auto';
+    cell.style.cssText = 'padding:8px;overflow-wrap:anywhere;vertical-align:top;white-space:pre-line;left:auto';
+    if (index === 0) cell.style.width = '64px';
     cell.textContent = column;
     alternativeTableHead.append(cell);
   });
-  const tableWidth = Math.max(900, (columns.length + 1) * 160);
+  const tableWidth = Math.max(900, 64 + columns.length * 160);
   alternativeTable.style.width = `${tableWidth}px`;
   alternativeTable.style.minWidth = `${tableWidth}px`;
   alternativeNote.textContent = alternativeChipSelect.value === 'CH32V003' ? 'Note: TIM2_CH1, TIM2_ETR. OPO' : '';
@@ -1356,7 +1358,7 @@ function renderAlternativeFunctions() {
   pinFunctions.forEach((pin) => {
     const row = document.createElement('tr');
     const pinCell = document.createElement('td');
-    pinCell.style.cssText = 'height:auto;padding:8px;overflow:visible;overflow-wrap:anywhere;vertical-align:top;white-space:pre-line;line-height:1.45;color:#d5dfd5;position:static;left:auto';
+    pinCell.style.cssText = 'width:64px;height:auto;padding:8px;overflow:visible;overflow-wrap:anywhere;vertical-align:top;white-space:pre-line;line-height:1.45;color:#d5dfd5;position:static;left:auto';
     pinCell.textContent = pin.pin;
     row.append(pinCell);
     columns.forEach((column) => {
