@@ -17,7 +17,7 @@ const blockView = document.querySelector('#block-view');
 const blockDiagram = document.querySelector('#block-diagram');
 const diagramView = document.querySelector('#diagram-view');
 const chipPartSelect = document.querySelector('#chip-part-select');
-const packageTemplateSelect = document.querySelector('#package-template-select');
+const packageSelect = document.querySelector('#package-select');
 const pinoutDiagram = document.querySelector('#pinout-diagram');
 
 const datasets = {
@@ -341,12 +341,6 @@ function resolvePinColor(color) {
   return color.startsWith('#') ? color : (pinColorCodes[color.toLowerCase()] || pinColorCodes.other);
 }
 
-function parseColoredPinLabel(value) {
-  const text = value.trim();
-  const match = text.match(/^(.*?)\s*<(#[\da-fA-F]{3,8}|[a-zA-Z][\w-]*)>$/);
-  return match ? { text: match[1].trim(), color: match[2] } : { text, color: '' };
-}
-
 function pinLabelTextColor(backgroundColor, fallback) {
   const resolvedColor = resolvePinColor(backgroundColor);
   if (!resolvedColor) return fallback;
@@ -360,31 +354,19 @@ function pinLabelTextColor(backgroundColor, fallback) {
 }
 
 function readPinoutData() {
-  const text = ['embedded-pinout-v002-data', 'embedded-pinout-v003-data', 'embedded-pinout-v0056-data', 'embedded-pinout-v007-data', 'embedded-pinout-v103-data', 'embedded-pinout-ch5702-data', 'embedded-pinout-ch58x-data', 'embedded-pinout-ch5845-data', 'embedded-pinout-ch5912-data', 'embedded-pinout-v203-data', 'embedded-pinout-v208-data', 'embedded-pinout-v4xx-data']
-    .map((id) => document.getElementById(id)?.textContent || '')
-    .join('\n');
-  return text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean).map((line) => {
-    const segments = line.split(';').map((segment) => segment.trim());
-    const name = segments.shift() || '';
-    const packageName = segments.shift() || '';
-    const pins = segments.filter(Boolean).map((segment) => {
-      const fields = segment.split(',').map((field) => field.trim());
-      const pinMatch = fields.shift()?.match(/^(\d+)\s*(?:<(#[\da-fA-F]{3,8}|[a-zA-Z][\w-]*)>)?$/);
-      if (!pinMatch) return null;
-      return {
-        number: Number(pinMatch[1]),
-        numberColor: pinMatch[2] || '',
-        labels: fields.filter(Boolean).map(parseColoredPinLabel)
-      };
-    }).filter(Boolean);
-    return {
-      id: `${name}:${packageName}`,
-      name: /^CH32V00[56]/i.test(name) ? 'CH32V005/6' : /^CH32V00[24]/i.test(name) ? 'CH32V002/4' : /^CH32[MV]007/i.test(name) ? 'CH32x007' : /^CH32[FLMV]103/i.test(name) ? 'CH32x103' : /^CH32V4(?:07|67)/i.test(name) ? 'CH32x4xx' : /^CH32V208/i.test(name) ? 'CH32V208' : /^CH59[12]/i.test(name) ? 'CH591/2' : /^CH58[45]/i.test(name) ? 'CH584/5' : /^CH58[123]/i.test(name) ? 'CH582/3' : /^CH57[02]/i.test(name) ? 'CH570/2' : name.replace(/(?:CBU6|GBU6|RBT6|WBU6|F4P6|A4M6|F4U6|D4U6|F6P1|F6U1|F8U6|G6U6|G8R6|K8U6|K8U7)$/i, ''),
-      partNumber: name,
-      packageName,
-      pins
-    };
-  }).filter((chip) => chip.name && chip.pins.length);
+  const data = document.getElementById('embedded-pinout-data');
+  if (!data) return [];
+  return JSON.parse(data.textContent).map((part) => ({
+    id: `${part.partNumber}:${part.packageId}`,
+    name: part.family,
+    partNumber: part.partNumber,
+    packageName: part.packageId,
+    pins: part.pins.map((pin) => ({
+      ...pin,
+      numberColor: pin.numberColor || '',
+      labels: pin.labels.map((label) => ({ text: label.text, color: label.color || '' }))
+    }))
+  })).filter((part) => part.name && part.pins.length);
 }
 
 const pinoutChips = readPinoutData();
@@ -408,8 +390,13 @@ const packageTemplates = [
   ['LQFP-64M', 64]
 ];
 chipPartSelect.replaceChildren(...chipPartOptions);
-packageTemplateSelect.add(new Option('Select template', ''));
-packageTemplates.forEach(([name]) => packageTemplateSelect.add(new Option(name, name)));
+chipPartSelect.value = chipPartOptions[0]?.value || '';
+packageSelect.add(new Option('All packages', ''));
+const packageNames = new Set([
+  ...packageTemplates.map(([name]) => name),
+  ...pinoutChips.map((part) => part.packageName)
+]);
+packageNames.forEach((name) => packageSelect.add(new Option(name, name)));
 
 function makePinElement(pin, side) {
   const row = document.createElement('div');
@@ -669,19 +656,33 @@ function makeQfnReferenceDiagram(chip) {
 
 function renderPinoutDiagram() {
   pinoutDiagram.replaceChildren();
-  const selectedTemplate = packageTemplates.find(([name]) => packageTemplateSelect.value === name);
-  const chips = selectedTemplate
-    ? [{
-        name: `${selectedTemplate[0]} template`,
-        packageName: selectedTemplate[0],
-        pins: Array.from({ length: selectedTemplate[1] }, (_, index) => ({
+  const selectedFamily = chipPartSelect.value;
+  const selectedPackage = packageSelect.value;
+  let chips = pinoutChips.filter((item) => selectedPackage
+    ? item.packageName === selectedPackage
+    : item.name === selectedFamily);
+  if (selectedPackage && !chips.length) {
+    const template = packageTemplates.find(([name]) => name === selectedPackage);
+    if (template) {
+      chips = [{
+        name: `${template[0]} template`,
+        partNumber: `${template[0]} template`,
+        packageName: template[0],
+        pins: Array.from({ length: template[1] }, (_, index) => ({
           number: index + 1,
           numberColor: '',
           labels: [{ text: `P_${index + 1}`, color: '' }]
         }))
-      }]
-    : pinoutChips.filter((item) => item.name === chipPartSelect.value);
-  if (!chips.length) return;
+      }];
+    }
+  }
+  if (!chips.length) {
+    const message = document.createElement('p');
+    message.className = 'pinout-empty';
+    message.textContent = 'Choose a chip part or package to view pinouts.';
+    pinoutDiagram.append(message);
+    return;
+  }
   const packageSet = document.createElement('div');
   packageSet.className = 'pinout-package-set';
   chips.forEach((chip) => {
@@ -894,8 +895,11 @@ function switchDataset(datasetName, updateUrl = true) {
 search.addEventListener('input', render);
 packageFilter.addEventListener('change', render);
 familyButtons.forEach((button) => button.addEventListener('click', () => switchDataset(button.dataset.dataset)));
-chipPartSelect.addEventListener('change', renderPinoutDiagram);
-packageTemplateSelect.addEventListener('change', renderPinoutDiagram);
+chipPartSelect.addEventListener('change', () => {
+  packageSelect.value = '';
+  renderPinoutDiagram();
+});
+packageSelect.addEventListener('change', renderPinoutDiagram);
 window.addEventListener('popstate', () => {
   const family = new URLSearchParams(window.location.search).get('family');
   switchDataset(validDatasets.has(family) ? family : 'CH32V', false);

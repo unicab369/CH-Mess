@@ -40,6 +40,7 @@ h1 { margin: 0; font-family: 'Space Grotesk', 'DM Sans', sans-serif; font-size: 
 .pinout-scroll { overflow: auto; }
 .pinout-diagram { min-width: 880px; padding: 68px 26px 26px 0; zoom: 0.7; }
 .pinout-package-set { display: grid; grid-template-columns: minmax(760px, 1fr); gap: 80px; align-items: start; }
+.pinout-empty { margin: 0; color: var(--muted); }
 .pinout-package-set > .pinout-stage { min-width: 760px; }
 .pinout-qfn-reference { --diagram-width: 1000px; display: block; width: var(--diagram-width); min-width: var(--diagram-width); max-width: var(--diagram-width); height: auto; margin: -40px auto 0; overflow: visible; }
 .pinout-qfn-reference.pinout-qfn-large { --diagram-width: 1210px; }
