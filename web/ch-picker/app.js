@@ -488,7 +488,6 @@ function makeAlternatePinLabels(pin, side) {
     const backgroundColor = resolvePinColor(label.color) || pinColorCodes.other;
     text.style.backgroundColor = backgroundColor;
     text.style.borderColor = backgroundColor;
-    text.style.borderStyle = 'dashed';
     text.style.color = pinLabelTextColor(label.color, '#101719');
     row.append(text);
   });
