@@ -364,7 +364,7 @@ function pinLabelTextColor(backgroundColor, fallback) {
 }
 
 function readPinoutData() {
-  const text = ['embedded-pinout-v002-data', 'embedded-pinout-v003-data', 'embedded-pinout-v0056-data', 'embedded-pinout-v007-data', 'embedded-pinout-v103-data', 'embedded-pinout-v203-data']
+  const text = ['embedded-pinout-v002-data', 'embedded-pinout-v003-data', 'embedded-pinout-v0056-data', 'embedded-pinout-v007-data', 'embedded-pinout-v103-data', 'embedded-pinout-ch5702-data', 'embedded-pinout-v203-data']
     .map((id) => document.getElementById(id)?.textContent || '')
     .join('\n');
   return text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean).map((line) => {
@@ -383,7 +383,7 @@ function readPinoutData() {
     }).filter(Boolean);
     return {
       id: `${name}:${packageName}`,
-      name: /^CH32V00[56]/i.test(name) ? 'CH32V005/6' : /^CH32V00[24]/i.test(name) ? 'CH32V002/4' : /^CH32[MV]007/i.test(name) ? 'CH32x007' : /^CH32[FLV]103/i.test(name) ? 'CH32x103' : name.replace(/(?:F4P6|A4M6|F4U6|D4U6|F6P1|F6U1|F8U6|G6U6|G8R6|K8U6|K8U7)$/i, ''),
+      name: /^CH32V00[56]/i.test(name) ? 'CH32V005/6' : /^CH32V00[24]/i.test(name) ? 'CH32V002/4' : /^CH32[MV]007/i.test(name) ? 'CH32x007' : /^CH32[FLV]103/i.test(name) ? 'CH32x103' : /^CH57[02]/i.test(name) ? 'CH570/2' : name.replace(/(?:F4P6|A4M6|F4U6|D4U6|F6P1|F6U1|F8U6|G6U6|G8R6|K8U6|K8U7)$/i, ''),
       partNumber: name,
       packageName,
       pins
@@ -397,7 +397,9 @@ chipPinoutOptions.label = 'Chip pinouts';
 [...new Set(pinoutChips.map((chip) => chip.name))].forEach((name) => chipPinoutOptions.append(new Option(name, name)));
 const packageTemplates = [
   ['SOP-16', 16],
+  ['TSSOP-16', 16],
   ['TSSOP-20', 20],
+  ['DFN-10X3', 10],
   ['QFN-12', 12],
   ['QFN-20', 20],
   ['QFN-28', 28],
