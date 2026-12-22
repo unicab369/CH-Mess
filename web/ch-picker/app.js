@@ -16,7 +16,8 @@ const catalog = document.querySelector('.catalog');
 const blockView = document.querySelector('#block-view');
 const blockDiagram = document.querySelector('#block-diagram');
 const diagramView = document.querySelector('#diagram-view');
-const pinoutSelect = document.querySelector('#pinout-chip-select');
+const chipPartSelect = document.querySelector('#chip-part-select');
+const packageTemplateSelect = document.querySelector('#package-template-select');
 const pinoutDiagram = document.querySelector('#pinout-diagram');
 
 const datasets = {
@@ -387,9 +388,7 @@ function readPinoutData() {
 }
 
 const pinoutChips = readPinoutData();
-const chipPinoutOptions = document.createElement('optgroup');
-chipPinoutOptions.label = 'Chip pinouts';
-[...new Set(pinoutChips.map((chip) => chip.name))].forEach((name) => chipPinoutOptions.append(new Option(name, name)));
+const chipPartOptions = [...new Set(pinoutChips.map((chip) => chip.name))].map((name) => new Option(name, name));
 const packageTemplates = [
   ['SOP-16', 16],
   ['TSSOP-16', 16],
@@ -408,10 +407,9 @@ const packageTemplates = [
   ['LQFP-64', 64],
   ['LQFP-64M', 64]
 ];
-const packageTemplateOptions = document.createElement('optgroup');
-packageTemplateOptions.label = 'Package templates';
-packageTemplates.forEach(([name]) => packageTemplateOptions.append(new Option(name, `template:${name}`)));
-pinoutSelect.replaceChildren(chipPinoutOptions, packageTemplateOptions);
+chipPartSelect.replaceChildren(...chipPartOptions);
+packageTemplateSelect.add(new Option('Select template', ''));
+packageTemplates.forEach(([name]) => packageTemplateSelect.add(new Option(name, name)));
 
 function makePinElement(pin, side) {
   const row = document.createElement('div');
@@ -671,7 +669,7 @@ function makeQfnReferenceDiagram(chip) {
 
 function renderPinoutDiagram() {
   pinoutDiagram.replaceChildren();
-  const selectedTemplate = packageTemplates.find(([name]) => pinoutSelect.value === `template:${name}`);
+  const selectedTemplate = packageTemplates.find(([name]) => packageTemplateSelect.value === name);
   const chips = selectedTemplate
     ? [{
         name: `${selectedTemplate[0]} template`,
@@ -682,7 +680,7 @@ function renderPinoutDiagram() {
           labels: [{ text: `P_${index + 1}`, color: '' }]
         }))
       }]
-    : pinoutChips.filter((item) => item.name === pinoutSelect.value);
+    : pinoutChips.filter((item) => item.name === chipPartSelect.value);
   if (!chips.length) return;
   const packageSet = document.createElement('div');
   packageSet.className = 'pinout-package-set';
@@ -896,7 +894,8 @@ function switchDataset(datasetName, updateUrl = true) {
 search.addEventListener('input', render);
 packageFilter.addEventListener('change', render);
 familyButtons.forEach((button) => button.addEventListener('click', () => switchDataset(button.dataset.dataset)));
-pinoutSelect.addEventListener('change', renderPinoutDiagram);
+chipPartSelect.addEventListener('change', renderPinoutDiagram);
+packageTemplateSelect.addEventListener('change', renderPinoutDiagram);
 window.addEventListener('popstate', () => {
   const family = new URLSearchParams(window.location.search).get('family');
   switchDataset(validDatasets.has(family) ? family : 'CH32V', false);
