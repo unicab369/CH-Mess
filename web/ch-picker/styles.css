@@ -17,7 +17,7 @@
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body { margin: 0; min-width: 320px; min-height: 100vh; background: radial-gradient(ellipse at 82% 0%, #20302b 0, transparent 36rem), var(--bg); }
-.shell { width: min(1500px, calc(100% - 56px)); margin: 0 auto; padding: 18px 0 28px; }
+.shell { width: min(1500px, calc(100% - 56px)); margin: 0 auto; padding: 18px 0 16px; }
 .hero { max-width: 680px; margin-bottom: 22px; }
 h1 { margin: 0; font-family: 'Space Grotesk', 'DM Sans', sans-serif; font-size: clamp(20px, 2vw, 26px); line-height: 1.1; letter-spacing: -.035em; }
 .family-tabs { display: flex; gap: 22px; margin-top: 18px; border-bottom: 1px solid var(--line); }
@@ -163,7 +163,10 @@ td:nth-child(3) { color: var(--accent); }
 td:last-child { color: #b6c8bd; }
 .chip-id { color: #83968b; }
 .message { height: 110px; text-align: center; color: var(--muted); font-family: 'DM Sans', sans-serif !important; font-size: 14px !important; }
-footer { padding: 19px 2px 0; color: #7c8d83; font-size: 11px; }
+.page-footer { padding: 3px 24px 14px; color: #7c8d83; font-size: 11px; }
+.page-footer p { margin: 0 0 5px; }
+.page-footer a { color: var(--muted); text-underline-offset: 2px; }
+.page-footer a:hover { color: var(--accent); }
 code { color: #b8c9be; font-family: var(--mono); }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 
