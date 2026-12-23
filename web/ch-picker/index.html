@@ -11,7 +11,7 @@
   <main class="shell">
     <header class="hero">
       <h1>WCH Chip Picker</h1>
-      <nav class="family-tabs" style="display:flex;gap:22px;margin-top:18px;border-bottom:1px solid var(--line)" role="tablist" aria-label="Chip family and view">
+      <nav class="family-tabs" style="display:flex;min-width:0;flex-wrap:nowrap;gap:22px;margin-top:18px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;border-bottom:1px solid var(--line)" role="tablist" aria-label="Chip family and view">
         <button type="button" class="active" role="tab" aria-selected="true" data-dataset="CH32V00x">CH32V00x</button>
         <button type="button" role="tab" aria-selected="false" data-dataset="CH32Vxx">CH32Vxx</button>
         <button type="button" role="tab" aria-selected="false" data-dataset="CH32X/L">CH32X/L</button>
@@ -52,6 +52,9 @@
       </div>
     </section>
     <section class="block-view" id="block-view" aria-label="Chip block diagram" hidden>
+      <div style="display:flex;min-width:0;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line);color:var(--muted);font-size:13px">
+        <div id="block-chip-tabs" class="diagram-chip-tabs" role="group" aria-label="Choose blocks to show" style="flex:1 1 auto"></div>
+      </div>
       <div id="block-diagram" class="block-diagram" aria-live="polite"></div>
     </section>
     <section class="diagram-view" id="diagram-view" aria-label="Chip pinout diagram" hidden>

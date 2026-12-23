@@ -15,6 +15,7 @@ const familyButtons = document.querySelectorAll('[data-dataset]');
 const catalog = document.querySelector('.catalog');
 const blockView = document.querySelector('#block-view');
 const blockDiagram = document.querySelector('#block-diagram');
+const blockChipTabs = document.querySelector('#block-chip-tabs');
 const diagramView = document.querySelector('#diagram-view');
 const alternativeView = document.querySelector('#alternative-view');
 const alternativeTable = document.querySelector('#alternative-table');
@@ -716,6 +717,35 @@ function readBlockData() {
 }
 
 const blockChips = readBlockData();
+const selectedBlockNames = new Set(blockChips.map((chip) => chip.name));
+const blockChipButtonStyle = 'min-height:42px;flex:0 0 auto;padding:8px 14px;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--text);font:inherit;cursor:pointer';
+const selectAllBlocksButton = document.createElement('button');
+selectAllBlocksButton.type = 'button';
+selectAllBlocksButton.style.cssText = blockChipButtonStyle;
+blockChipTabs.append(selectAllBlocksButton);
+
+function updateBlockPicker() {
+  selectAllBlocksButton.textContent = 'Select all';
+  selectAllBlocksButton.setAttribute('aria-label', selectedBlockNames.size ? 'Clear all blocks' : 'Select all blocks');
+  blockChipTabs.querySelectorAll('[data-block]').forEach((button) => {
+    const active = selectedBlockNames.has(button.dataset.block);
+    button.style.borderColor = active ? 'var(--accent)' : 'var(--line)';
+    button.style.backgroundColor = active ? '#243432' : 'var(--surface)';
+    button.style.color = active ? 'var(--accent)' : 'var(--text)';
+    button.setAttribute('aria-pressed', String(active));
+  });
+}
+
+blockChips.forEach((chip) => {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.style.cssText = blockChipButtonStyle;
+  button.textContent = chip.name;
+  button.setAttribute('aria-pressed', 'true');
+  button.dataset.block = chip.name;
+  blockChipTabs.append(button);
+});
+updateBlockPicker();
 
 const pinColorCodes = {
   analog: '#e9c46a',
@@ -1231,15 +1261,15 @@ function renderPinoutDiagram() {
 
 function renderBlockDiagram() {
   blockDiagram.replaceChildren();
-  if (!blockChips.length) {
+  if (!selectedBlockNames.size) {
     const message = document.createElement('p');
     message.style.cssText = 'margin:0;padding:48px 20px;border:1px dashed #40584d;border-radius:12px;color:var(--muted);text-align:center';
-    message.textContent = 'No block diagram data is available yet.';
+    message.textContent = 'No blocks selected.';
     blockDiagram.append(message);
     return;
   }
 
-  blockChips.forEach((chip) => {
+  blockChips.filter((chip) => selectedBlockNames.has(chip.name)).forEach((chip) => {
     const block = document.createElement('article');
     block.style.cssText = 'width:100%;min-width:0;overflow:hidden;border:1px solid #40584d;border-radius:16px;background:#172524;box-shadow:0 18px 44px #0004';
     const header = document.createElement('h2');
@@ -1347,6 +1377,22 @@ function switchDataset(datasetName, updateUrl = true) {
 search.addEventListener('input', render);
 packageFilter.addEventListener('change', render);
 familyButtons.forEach((button) => button.addEventListener('click', () => switchDataset(button.dataset.dataset)));
+blockChipTabs.addEventListener('click', (event) => {
+  const button = event.target.closest('[data-block]');
+  if (!button) return;
+  const name = button.dataset.block;
+  if (selectedBlockNames.has(name)) selectedBlockNames.delete(name);
+  else selectedBlockNames.add(name);
+  updateBlockPicker();
+  renderBlockDiagram();
+});
+selectAllBlocksButton.addEventListener('click', (event) => {
+  event.stopPropagation();
+  if (selectedBlockNames.size) selectedBlockNames.clear();
+  else blockChips.forEach((chip) => selectedBlockNames.add(chip.name));
+  updateBlockPicker();
+  renderBlockDiagram();
+});
 chipPartTabs.addEventListener('click', (event) => {
   const button = event.target.closest('[data-part]');
   if (!button) return;
