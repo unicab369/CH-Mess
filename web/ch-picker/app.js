@@ -19,6 +19,20 @@ const blockChipTabs = document.querySelector('#block-chip-tabs');
 const diagramView = document.querySelector('#diagram-view');
 const alternativeView = document.querySelector('#alternative-view');
 const referenceView = document.querySelector('#reference-view');
+const referenceTabs = document.querySelector('#reference-tabs');
+const referenceManualTableBody = document.querySelector('#reference-manual-table tbody');
+const referenceManuals = JSON.parse(document.querySelector('#embedded-reference-manual-data')?.textContent || '[]');
+referenceManuals.forEach(({ partNo, url }) => {
+  const row = referenceManualTableBody.insertRow();
+  row.insertCell().textContent = partNo;
+  const linkCell = row.insertCell();
+  const link = document.createElement('a');
+  link.href = url;
+  link.target = '_blank';
+  link.rel = 'noopener';
+  link.textContent = url;
+  linkCell.append(link);
+});
 const alternativeTable = document.querySelector('#alternative-table');
 const alternativeTableHead = document.querySelector('#alternative-table-head');
 const alternativeTableBody = document.querySelector('#alternative-table-body');
@@ -702,7 +716,8 @@ function readBlockData() {
   const text = document.querySelector('#embedded-block-data')?.textContent || '';
   return text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean).map((line) => {
     const segments = line.split(';').map((segment) => segment.trim());
-    const headerParts = (segments.shift() || '').split(',').map((item) => item.trim()).filter(Boolean);
+    const headerRows = (segments.shift() || '').split(':').map((row) => row.split(',').map((item) => item.trim()).filter(Boolean)).filter((row) => row.length);
+    const headerParts = headerRows[0] || [];
     const sections = segments.filter(Boolean).map((segment) => {
       const isRow = segment.startsWith('#r:');
       const content = isRow ? segment.slice(3).trim() : segment;
@@ -713,7 +728,7 @@ function readBlockData() {
           : content.split(',').map((item) => item.trim()).filter(Boolean)
       };
     });
-    return { name: headerParts[0], headerParts, sections };
+    return { name: headerParts[0], headerRows, sections };
   }).filter((chip) => chip.name && chip.sections.length);
 }
 
@@ -1273,13 +1288,17 @@ function renderBlockDiagram() {
   blockChips.filter((chip) => selectedBlockNames.has(chip.name)).forEach((chip) => {
     const block = document.createElement('article');
     block.style.cssText = 'width:100%;min-width:0;overflow:hidden;border:1px solid #40584d;border-radius:16px;background:#172524;box-shadow:0 18px 44px #0004';
-    const header = document.createElement('h2');
-    header.style.cssText = "display:grid;align-items:center;margin:0;padding:7px 12px;border-bottom:1px solid var(--accent);background:#263628;color:var(--accent);font:400 12px 'Space Grotesk',sans-serif;text-align:center";
-    header.style.gridTemplateColumns = `repeat(${chip.headerParts.length}, minmax(0, 1fr))`;
-    chip.headerParts.forEach((item) => {
-      const cell = document.createElement('span');
-      cell.textContent = item;
-      header.append(cell);
+    const header = document.createElement('div');
+    header.style.cssText = "display:grid;gap:4px;margin:0;padding:7px 12px;border-bottom:1px solid var(--line);background:var(--surface-raised);color:var(--muted);font:400 12px 'Space Grotesk',sans-serif;text-align:center";
+    chip.headerRows.forEach((parts) => {
+      const headerRow = document.createElement('div');
+      headerRow.style.cssText = `display:grid;grid-template-columns:repeat(${parts.length},minmax(0,1fr));align-items:center`;
+      parts.forEach((item) => {
+        const cell = document.createElement('span');
+        cell.textContent = item;
+        headerRow.append(cell);
+      });
+      header.append(headerRow);
     });
     block.append(header);
 
@@ -1344,6 +1363,19 @@ function showDataset(datasetName) {
   if (isDiagram) renderPinoutDiagram();
   if (isAlternative) renderAlternativeFunctions();
 }
+
+referenceTabs.addEventListener('click', (event) => {
+  const button = event.target.closest('[data-reference]');
+  if (!button) return;
+  const showManual = button.dataset.reference === 'manual';
+  referenceTabs.querySelectorAll('[data-reference]').forEach((tab) => {
+    const active = tab === button;
+    tab.classList.toggle('active', active);
+    tab.setAttribute('aria-selected', String(active));
+  });
+  document.querySelector('#reference-table').hidden = showManual;
+  document.querySelector('#reference-manual-table').hidden = !showManual;
+});
 
 function switchDataset(datasetName, updateUrl = true) {
   if (!validDatasets.has(datasetName)) return;
