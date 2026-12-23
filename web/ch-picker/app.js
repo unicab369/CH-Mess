@@ -60,7 +60,7 @@ let activeDataset = validDatasets.has(initialDataset) ? initialDataset : 'CH32V0
 let sortColumn = activeDataset === 'Price' ? 2 : null;
 let sortDirection = 1;
 const visibleColumns = new Set(columns.map((_, index) => index));
-const columnWidths = [38, 82, 100, 52, 80, 62, 62, 56, 42, 42, 42, 42, 54, 54, 96, 72, 100];
+const columnWidths = [38, 86, 100, 52, 80, 62, 62, 56, 42, 42, 42, 42, 54, 54, 96, 72, 100];
 const alternativeFunctionColumnsByChip = {
   CH32V208: ['ADC', 'TIM', 'TIM_X', 'UART', 'I2C', 'SPI', 'OPA/CAN', 'USB/ETH', 'SYS'],
   'CH32V002/4': ['ADC', 'TIM', 'TIM_X', 'UART', 'I2C', 'SPI', 'SYS'],
@@ -568,7 +568,7 @@ function buildColumnPicker() {
 
 function applyColumnVisibility() {
   const widths = activeDataset === 'Price'
-    ? [38, 90, 102, 102, 100, 70, 78, 90, 60, 90]
+    ? [38, 95, 102, 102, 100, 70, 78, 90, 60, 90]
     : activeDataset !== 'Block' && activeDataset !== 'Diagram'
       ? [...columnWidths, 100]
     : columnWidths;
