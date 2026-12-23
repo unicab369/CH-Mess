@@ -70,6 +70,8 @@ h1 { margin: 0; font-family: 'Space Grotesk', 'DM Sans', sans-serif; font-size: 
 .pinout-function-block { position: relative; z-index: 1; display: inline-flex; align-items: center; min-height: 15px; padding: 1px 6px; border: 0; box-shadow: none; border-radius: 0; background: var(--surface-raised); color: #c7d0ca; font: 9px var(--mono); white-space: nowrap; }
 .pinout-pin1-marker { position: absolute; right: -5px; display: inline-block; width: 7px; height: 7px; flex: 0 0 7px; border-radius: 50%; background: var(--muted); }
 .toolbar { display: flex; gap: 10px; padding: 20px 26px; }
+#price-source-wrap[hidden] { display: none; }
+#price-source-wrap select { min-width: 120px; font-size: 15px; }
 .search-wrap input::placeholder { color: #74867e; }
 kbd { border: 1px solid #3a4a47; border-radius: 4px; padding: 2px 6px; color: #84968d; font: 11px var(--mono); }
 .filter-wrap select { height: 100%; min-width: 160px; padding: 0 32px 0 14px; border: 0; outline: 0; background: transparent; color: var(--text); font: inherit; font-size: 17px; }
@@ -86,6 +88,7 @@ th:first-child, td:first-child { padding-left: 8px; }
 th:nth-child(3), td:nth-child(3) { padding-left: 10px; }
 th button { display: inline-flex; max-width: 100%; gap: 4px; align-items: center; padding: 0; border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; }
 th button:hover, th[aria-sort="ascending"] button, th[aria-sort="descending"] button { color: var(--accent); }
+.price-view th[aria-sort="ascending"] button, .price-view th[aria-sort="descending"] button { color: inherit; }
 .sort-mark { color: #667970; font-size: 12px; }
 td { height: 43px; padding: 0 6px; border-right: 1px solid #263533; border-bottom: 1px solid #263533; color: #d5dfd5; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 tbody tr { --sticky-cell-background: #172324; background: #172324; transition: background .12s ease; }
@@ -112,4 +115,10 @@ code { color: #b8c9be; font-family: var(--mono); }
   .filter-wrap select { width: 100%; min-width: 0; padding: 0 28px 0 10px; font-size: 16px; }
   .block-diagram { padding: 14px; }
   .diagram-chip-tabs button { padding-right: 10px; padding-left: 10px; }
+}
+
+@media (max-width: 700px) {
+  .price-view .toolbar { display: flex; align-items: center; gap: 8px; }
+  .price-view .search-wrap { width: auto; min-width: 0; flex: 1 1 auto; grid-column: auto; }
+  #price-source-wrap select { min-width: 0; width: 92px; padding-right: 20px; padding-left: 10px; }
 }

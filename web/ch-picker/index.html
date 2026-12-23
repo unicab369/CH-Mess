@@ -32,6 +32,10 @@
           <input id="search" type="search" placeholder="Search part, package, feature…" autocomplete="off" style="width:100%;border:0;outline:0;background:transparent;color:var(--text);font:inherit">
           <kbd>/</kbd>
         </label>
+        <label id="price-source-wrap" class="filter-wrap" style="display:flex;height:44px;flex:0 0 auto;align-items:center;margin-left:auto;border:1px solid var(--line);border-radius:8px;background:var(--surface)" hidden>
+          <span class="sr-only">Price category</span>
+          <select id="price-source"><option value="MCU" selected>MCU</option><option value="Others">Others</option></select>
+        </label>
         <label class="filter-wrap" style="display:flex;height:56px;align-items:center;border:1px solid var(--line);border-radius:8px;background:var(--surface)">
           <span class="sr-only">Filter by package</span>
           <select id="package-filter"><option value="">All packages</option></select>
@@ -267,6 +271,14 @@ CH584F*, $0.68 @30+, $0.58 @100+, 78MHz, 96K, 448K+32K, QFN_32, https://www.lcsc
 CH585F, $1.06 @30+, $0.91 @100+, 78MHz, 128K, 448K+32K, QFN_32, https://www.lcsc.com/category/941.html?scene=FULL_MATCH&globalKeyword=CH585&s_z=n_q_CH585, https://github.com/openwch/ch585/blob/main/Datasheet/CH585DS1_EN.PDF
 CH591D, $0.42 @30+, $0.36 @100+, 32Khz-80MHz, 26K, 192K+32K, , https://www.lcsc.com/category/941.html?scene=FULL_MATCH&globalKeyword=CH591&s_z=n_q_CH591, https://github.com/openwch/ch585/blob/main/Datasheet/CH585DS1_EN.PDF
 CH592X, $0.60 @30+, $0.56 @100+, 32Khz-80MHz, 26K, 448K+32K, , https://www.lcsc.com/category/941.html?scene=FULL_MATCH&globalKeyword=CH592&s_z=n_q_t_CH592, https://datasheet.lcsc.com/datasheet/pdf/195457185b45aff3efac3ebe886b4956.pdf?productCode=C20606919#page=105
+  </script>
+  <script id="embedded-others-csv" type="text/plain">
+#, Part No., Price, Price 2, Packages, Notes, LCSC, Datasheet
+<40>, <100>, <100>, <100>, <80>, <>, <80>, <80>
+ZD25LD40*, $0.078 @150+, $0.068 @500+, SOP_8, "4Mbit=500KB, 64K block erase 10ms, page prog 1.3ms/10ms", https://www.lcsc.com/category/1288.html?scene=FULL_MATCH&globalKeyword=ZD25LD40&s_z=n_q_ZD25LD40, https://www.lcsc.com/datasheet/C3029781.pdf
+ZD25WD40, $0.079 @200+, $0.070 @500+, SOP_8, "4Mbit=500KB, 64K block erase 10ms, page prog 2.0ms/10ms", https://www.lcsc.com/category/1288.html?scene=FULL_MATCH&globalKeyword=ZD25WD40&s_z=n_q_ZD25WD40, https://www.lcsc.com/datasheet/C55863470.pdf
+HG25Q80M, $0.137 @150+, $0.115 @500+, SOP_8, "8Mbit=1MB, block erase 350ms, page prog 1.2ms", https://www.lcsc.com/category/1288.html?scene=FULL_MATCH&globalKeyword=HG25Q80&s_z=n_q_HG25Q80, https://www.lcsc.com/datasheet/C2688462.pdf
+ZD25WQ80, $0.125 @200+, $0.105 @500+, SOP_8, "8Mbit=1MB, fadfad, afadf", https://www.lcsc.com/category/1288.html?scene=FULL_MATCH&globalKeyword=ZD25WQ80&s_z=n_q_ZD25WQ80, https://www.lcsc.com/datasheet/C7525143.pdf
   </script>
   <script id="embedded-block-data" type="text/plain">
 CH32V002, 48MHz, 4KB Ram, 16KB Flash : V003, 48MHz, 2KB Ram, 16KB Flash : V004, 48MHz, 6KB Ram, 32KB Flash : V005, 48MHz, 6KB Ram, 32KB Flash; GPTM * 1, AdvancedTM * 1, SysTick * 1, WDOG * 2; GPIO * 18 (V005 +4), UART * 1 (V005 +1), I2C * 1, SPI * 1; 12bit ADC * 8 (*), OPA (V005); #r: (*) V003 Only has - 10bit ADC * 8

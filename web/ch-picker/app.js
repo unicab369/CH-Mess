@@ -7,6 +7,7 @@ const head = document.querySelector('#table-head');
 const body = document.querySelector('#table-body');
 const search = document.querySelector('#search');
 const packageFilter = document.querySelector('#package-filter');
+const priceSource = document.querySelector('#price-source');
 const resultCount = document.querySelector('#result-count');
 const table = document.querySelector('table');
 const columnPicker = document.querySelector('#column-picker');
@@ -50,10 +51,12 @@ const datasets = {
   CH32Vxx: '#embedded-ch32vxx-csv',
   'CH32X/L': '#embedded-ch32xl-csv',
   CH5xx: '#embedded-ch5xx-csv',
-  Price: '#embedded-price-csv'
+  Price: '#embedded-price-csv',
+  Others: '#embedded-others-csv'
 };
 
 let chips = [];
+let otherColumnWidths = [];
 const validDatasets = new Set(['CH32V00x', 'CH32Vxx', 'CH32X/L', 'CH5xx', 'Reference', 'Price', 'Block', 'Diagram', 'Alternative']);
 const initialDataset = new URLSearchParams(window.location.search).get('family');
 let activeDataset = validDatasets.has(initialDataset) ? initialDataset : 'CH32V00x';
@@ -472,12 +475,13 @@ function parseCSV(text) {
 
 function renderHeader() {
   head.innerHTML = '';
+  const rowNumberWidth = activeDataset === 'Price' && priceSource.value === 'Others' ? (otherColumnWidths[0] ?? 100) : 38;
   columns.forEach((column, index) => {
     const th = document.createElement('th');
     th.scope = 'col';
     th.dataset.column = index;
     if (index < 2) {
-      th.style.cssText = `position:sticky;left:${index === 0 ? 0 : 38}px;z-index:3;background:#1b2929${index === 1 ? ';border-right:1px solid var(--line)' : ''}`;
+      th.style.cssText = `position:sticky;left:${index === 0 ? 0 : rowNumberWidth}px;z-index:3;background:#1b2929${index === 1 ? ';border-right:1px solid var(--line)' : ''}`;
     }
     const button = document.createElement('button');
     button.type = 'button';
@@ -567,16 +571,18 @@ function buildColumnPicker() {
 }
 
 function applyColumnVisibility() {
+  const isOthers = activeDataset === 'Price' && priceSource.value === 'Others';
   const widths = activeDataset === 'Price'
-    ? [38, 95, 102, 102, 100, 70, 78, 90, 60, 90]
+    ? (isOthers ? otherColumnWidths : [38, 95, 102, 102, 100, 70, 78, 90, 60, 90])
     : activeDataset !== 'Block' && activeDataset !== 'Diagram'
       ? [...columnWidths, 100]
     : columnWidths;
-  const visibleWidth = columns.reduce((total, _, index) => total + (visibleColumns.has(index) ? widths[index] : 0), 0);
-  table.style.width = `${visibleWidth}px`;
+  const visibleWidth = columns.reduce((total, _, index) => total + (visibleColumns.has(index) ? (widths[index] ?? 100) : 0), 0);
+  table.style.width = isOthers ? `max(100%, ${visibleWidth}px)` : `${visibleWidth}px`;
   document.querySelectorAll('thead th').forEach((cell, index) => {
     cell.hidden = !visibleColumns.has(index);
-    cell.style.width = `${widths[index]}px`;
+    cell.style.width = widths[index] == null ? '' : `${widths[index]}px`;
+    cell.style.minWidth = isOthers && widths[index] == null ? '100px' : '';
   });
   body.querySelectorAll('tr').forEach((row) => {
     row.querySelectorAll('td').forEach((cell, index) => {
@@ -622,12 +628,13 @@ function render() {
     body.append(row);
   } else {
     const fragment = document.createDocumentFragment();
+    const rowNumberWidth = activeDataset === 'Price' && priceSource.value === 'Others' ? (otherColumnWidths[0] ?? 100) : 38;
     filtered.forEach((chip, rowIndex) => {
       const row = document.createElement('tr');
       chip.forEach((value, index) => {
         const cell = document.createElement('td');
         if (index < 2) {
-          cell.style.cssText = `position:sticky;left:${index === 0 ? 0 : 38}px;z-index:1;background:var(--sticky-cell-background)${index === 1 ? ';border-right:1px solid var(--line)' : ''}`;
+          cell.style.cssText = `position:sticky;left:${index === 0 ? 0 : rowNumberWidth}px;z-index:1;background:var(--sticky-cell-background)${index === 1 ? ';border-right:1px solid var(--line)' : ''}`;
         }
         const linkColumn = (activeDataset === 'Price' && columns[index] === 'LCSC') || columns[index] === 'Datasheet';
         if (linkColumn && value.trim()) {
@@ -676,25 +683,46 @@ function showError(message) {
 async function loadChips(datasetName = activeDataset) {
   try {
     const isPrice = datasetName === 'Price';
-    columns = isPrice
+    const dataName = isPrice && priceSource.value === 'Others' ? 'Others' : datasetName;
+    columns = isPrice && dataName !== 'Others'
       ? ['#', 'Part No.', 'Price', 'Price 2', 'Freq', 'SRAM', 'Flash', 'Package', 'LCSC', 'Datasheet']
-      : ['#', 'Part No.', 'Freq', 'SRAM', 'Flash', 'VMIN', 'VMAX', 'GPIO', 'SPI', 'IIC', 'UART', 'RTC', 'IIS', 'CAN', 'USB2.0', 'Features', 'Package', 'Datasheet'];
-    visibleColumns.clear();
-    columns.forEach((_, index) => visibleColumns.add(index));
+      : dataName === 'Others' ? []
+        : ['#', 'Part No.', 'Freq', 'SRAM', 'Flash', 'VMIN', 'VMAX', 'GPIO', 'SPI', 'IIC', 'UART', 'RTC', 'IIS', 'CAN', 'USB2.0', 'Features', 'Package', 'Datasheet'];
     packageFilter.closest('.filter-wrap').hidden = isPrice;
+    document.querySelector('#price-source-wrap').hidden = !isPrice;
     columnPicker.hidden = isPrice;
     document.querySelector('.catalog').classList.toggle('price-view', isPrice);
     document.querySelector('.catalog').setAttribute('aria-label', isPrice ? 'Chip prices' : 'CH32 chip table');
-    const dataSelectors = Array.isArray(datasets[datasetName]) ? datasets[datasetName] : [datasets[datasetName]];
+    const dataSelectors = Array.isArray(datasets[dataName]) ? datasets[dataName] : [datasets[dataName]];
     const records = dataSelectors.flatMap((selector) => {
       const csvText = document.querySelector(selector)?.textContent;
       if (!csvText?.trim()) throw new Error(`Embedded ${datasetName} data is missing.`);
       const datasetRecords = parseCSV(csvText);
       const header = datasetRecords.shift();
+      if (dataName === 'Others') {
+        if (!header?.length) throw new Error('The Others data should contain a header row.');
+        const widthRow = datasetRecords[0];
+        const hasWidthRow = widthRow?.length === header.length && widthRow.every((entry) => /^\s*<\s*\d*\s*>\s*$/.test(entry));
+        if (hasWidthRow) datasetRecords.shift();
+        columns = header.map((entry) => entry.trim());
+        otherColumnWidths = hasWidthRow
+          ? widthRow.map((entry) => {
+            const width = entry.match(/^\s*<\s*(\d*)\s*>\s*$/)?.[1];
+            return width ? Number(width) : null;
+          })
+          : columns.map(() => null);
+        if (!/^#$/i.test(columns[0])) {
+          columns.unshift('#');
+          otherColumnWidths.unshift(null);
+        }
+        return datasetRecords;
+      }
       const expectedHeaderColumns = columns.length;
       if (!header || header.length !== expectedHeaderColumns) throw new Error(`The ${datasetName} data should contain ${expectedHeaderColumns} columns.`);
       return datasetRecords;
     });
+    visibleColumns.clear();
+    columns.forEach((_, index) => visibleColumns.add(index));
     const expectedRecordColumns = columns.length - 1;
     chips = records
       .map((record) => record[0] === '' ? record.slice(1) : record)
@@ -1435,6 +1463,12 @@ function switchDataset(datasetName, updateUrl = true) {
 }
 
 search.addEventListener('input', render);
+priceSource.addEventListener('change', () => {
+  search.value = '';
+  sortColumn = 2;
+  sortDirection = 1;
+  loadChips('Price');
+});
 packageFilter.addEventListener('change', render);
 familyButtons.forEach((button) => button.addEventListener('click', () => switchDataset(button.dataset.dataset)));
 blockChipTabs.addEventListener('click', (event) => {
