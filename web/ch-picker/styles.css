@@ -22,8 +22,6 @@
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body { margin: 0; min-width: 320px; min-height: 100vh; background: radial-gradient(ellipse at 82% 0%, #20302b 0, transparent 36rem), var(--bg); }
-.shell { width: min(1500px, calc(100% - 56px)); margin: 0 auto; padding: 18px 0 16px; }
-.hero { max-width: 680px; margin-bottom: 22px; }
 h1 { margin: 0; font-family: 'Space Grotesk', 'DM Sans', sans-serif; font-size: clamp(20px, 2vw, 26px); line-height: 1.1; letter-spacing: -.035em; }
 .family-tabs button { position: relative; padding: 0 2px 11px; border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 15px; cursor: pointer; }
 .family-tabs::-webkit-scrollbar { display: none; }
