@@ -26,6 +26,9 @@ body { margin: 0; min-width: 320px; min-height: 100vh; background: radial-gradie
 .hero { max-width: 680px; margin-bottom: 22px; }
 h1 { margin: 0; font-family: 'Space Grotesk', 'DM Sans', sans-serif; font-size: clamp(20px, 2vw, 26px); line-height: 1.1; letter-spacing: -.035em; }
 .family-tabs button { position: relative; padding: 0 2px 11px; border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 15px; cursor: pointer; }
+.family-tabs { min-width: 0; flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; }
+.family-tabs { scrollbar-width: none; }
+.family-tabs::-webkit-scrollbar { display: none; }
 .family-tabs button.active { color: var(--accent); }
 .family-tabs button.active::after { position: absolute; right: 0; bottom: -1px; left: 0; height: 2px; background: var(--accent); content: ''; }
 .block-view, .diagram-view, .catalog { overflow: hidden; border: 1px solid var(--line); border-radius: 15px; background: color-mix(in srgb, var(--panel) 95%, transparent); box-shadow: var(--panel-shadow); }
@@ -40,7 +43,7 @@ h1 { margin: 0; font-family: 'Space Grotesk', 'DM Sans', sans-serif; font-size: 
 .diagram-chip-tabs button { min-height: 42px; flex: 0 0 auto; padding: 8px 14px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface); color: var(--text); font: inherit; cursor: pointer; }
 .diagram-chip-tabs button.active { border-color: var(--accent); background: #243432; color: var(--accent); }
 .diagram-toolbar label { flex: 0 0 auto; margin-left: auto; }
-.diagram-toolbar select { width: 220px; min-width: 180px; min-height: 56px; padding: 14px 40px 14px 14px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface); color: var(--text); font: inherit; font-size: 17px; }
+.diagram-toolbar select { width: 180px; min-width: 160px; height: 50px; padding: 0 36px 0 12px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface); color: var(--text); font: inherit; font-size: 17px; }
 .pinout-diagram { min-width: 616px; padding: 48px 18px 18px 0; }
 .pinout-package-set { display: grid; grid-template-columns: minmax(532px, 1fr); gap: 56px; align-items: start; }
 .pinout-package-set > .pinout-stage { min-width: 532px; }
@@ -149,6 +152,6 @@ code { color: #b8c9be; font-family: var(--mono); }
   .family-tabs { gap: 17px; overflow-x: auto; }
   .block-diagram { padding: 14px; }
   .diagram-toolbar { gap: 7px; padding-right: 10px; padding-left: 10px; }
-  .diagram-toolbar select { width: 160px; min-width: 140px; padding-right: 28px; padding-left: 10px; font-size: 15px; }
+  .diagram-toolbar select { width: 140px; min-width: 130px; height: 50px; padding-right: 28px; padding-left: 10px; font-size: 15px; }
   .diagram-chip-tabs button { padding-right: 10px; padding-left: 10px; }
 }

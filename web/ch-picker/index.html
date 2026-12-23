@@ -58,8 +58,7 @@
       <div class="diagram-toolbar">
         <span>Chip part</span>
         <div id="chip-part-tabs" class="diagram-chip-tabs" role="tablist" aria-label="Chip part"></div>
-        <label for="package-select">Package</label>
-        <select id="package-select"></select>
+        <select id="package-select" aria-label="Package"></select>
       </div>
       <div style="overflow:auto">
         <div id="pinout-diagram" class="pinout-diagram" aria-live="polite"></div>
@@ -69,10 +68,9 @@
       <div class="alternative-chip-toolbar" style="display:flex;min-width:0;align-items:center;gap:12px;padding:10px 18px;border-bottom:1px solid var(--line);color:var(--muted);font-size:14px">
         <span>Chip</span>
         <div id="alternative-chip-tabs" class="alternative-chip-tabs" role="tablist" aria-label="Select alternate pin chip" style="display:flex;min-width:0;flex:1 1 auto;gap:8px;overflow-x:auto;padding:2px 2px 8px;scrollbar-width:none">
-          <button type="button" role="tab" aria-selected="true" data-chip="CH32V002">CH32V002</button>
+          <button type="button" role="tab" aria-selected="true" data-chip="CH32V002/4">CH32V002/4</button>
           <button type="button" role="tab" aria-selected="false" data-chip="CH32V003">CH32V003</button>
-          <button type="button" role="tab" aria-selected="false" data-chip="CH32V004">CH32V004</button>
-          <button type="button" role="tab" aria-selected="false" data-chip="CH32V006">CH32V006</button>
+          <button type="button" role="tab" aria-selected="false" data-chip="CH32V005/6">CH32V005/6</button>
           <button type="button" role="tab" aria-selected="false" data-chip="CH32V007">CH32V007</button>
           <button type="button" role="tab" aria-selected="false" data-chip="CH32V203">CH32V203</button>
           <button type="button" role="tab" aria-selected="false" data-chip="CH32V208">CH32V208</button>
