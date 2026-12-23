@@ -495,14 +495,17 @@ function renderHeader() {
 function buildColumnPicker() {
   columnMenu.replaceChildren();
   const selectAllLabel = document.createElement('label');
+  selectAllLabel.style.cssText = 'display:flex;min-height:34px;align-items:center;gap:9px;padding:0 8px;border-radius:5px;color:#d5dfd5;font-size:15px;cursor:pointer';
   const selectAll = document.createElement('input');
   selectAll.type = 'checkbox';
+  selectAll.style.accentColor = 'var(--accent)';
   selectAll.checked = visibleColumns.size === columns.length;
   selectAllLabel.append(selectAll, document.createTextNode('Select all'));
   columnMenu.append(selectAllLabel);
   const defaultButton = document.createElement('button');
   defaultButton.type = 'button';
   defaultButton.className = 'menu-action';
+  defaultButton.style.cssText = 'width:100%;padding:7px 8px;border:0;border-radius:5px;background:transparent;color:var(--accent);text-align:left;font:inherit;font-size:15px;cursor:pointer';
   defaultButton.textContent = 'Default';
   defaultButton.addEventListener('click', () => {
     visibleColumns.clear();
@@ -515,14 +518,16 @@ function buildColumnPicker() {
   });
   columnMenu.append(defaultButton);
   const divider = document.createElement('div');
-  divider.className = 'menu-divider';
+  divider.style.cssText = 'height:1px;margin:5px 4px;background:var(--line)';
   columnMenu.append(divider);
 
   columns.forEach((column, index) => {
     if (index < 2) return;
     const label = document.createElement('label');
+    label.style.cssText = 'display:flex;min-height:34px;align-items:center;gap:9px;padding:0 8px;border-radius:5px;color:#d5dfd5;font-size:15px;cursor:pointer';
     const checkbox = document.createElement('input');
     checkbox.type = 'checkbox';
+    checkbox.style.accentColor = 'var(--accent)';
     checkbox.dataset.column = index;
     checkbox.checked = visibleColumns.has(index);
     label.append(checkbox, document.createTextNode(column));
