@@ -481,6 +481,9 @@ function renderHeader() {
     const th = document.createElement('th');
     th.scope = 'col';
     th.dataset.column = index;
+    if (index < 2) {
+      th.style.cssText = `position:sticky;left:${index === 0 ? 0 : 38}px;z-index:3;background:#1b2929${index === 1 ? ';border-right:1px solid var(--line)' : ''}`;
+    }
     const button = document.createElement('button');
     button.type = 'button';
     button.innerHTML = `${column}<span class="sort-mark" aria-hidden="true">↕</span>`;
@@ -623,6 +626,9 @@ function render() {
       const row = document.createElement('tr');
       chip.forEach((value, index) => {
         const cell = document.createElement('td');
+        if (index < 2) {
+          cell.style.cssText = `position:sticky;left:${index === 0 ? 0 : 38}px;z-index:1;background:var(--sticky-cell-background)${index === 1 ? ';border-right:1px solid var(--line)' : ''}`;
+        }
         const linkColumn = (activeDataset === 'Price' && columns[index] === 'LCSC') || columns[index] === 'Datasheet';
         if (linkColumn && value.trim()) {
           try {
@@ -1417,24 +1423,23 @@ function renderAlternativeFunctions() {
     button.style.color = active ? 'var(--accent)' : 'var(--text)';
   });
   const columns = alternativeFunctionColumnsByChip[activeAlternativeChip] || [];
+  const narrowColumns = new Set(['ADC', 'ADC/DAC', 'I2C', 'I2C/I3C', 'SPI', 'SPI/I2S', 'OPA', 'SYS']);
+  const mediumColumns = new Set(['USB', 'ETH', 'USB/ETH', 'OPA/CAN', 'DVP', 'CAN', 'CMP']);
+  const columnWidths = columns.map((column) => column.startsWith('TIM') ? 130
+                            : column.startsWith('UART') ? 120
+                            : narrowColumns.has(column) ? 84
+                            : mediumColumns.has(column) ? 100 : 160);
+  const minWidths = { 84: 76, 100: 84, 120: 104, 130: 120, 160: 144 };
   alternativeTableHead.replaceChildren();
   ['Pin', ...columns].forEach((column, index) => {
     const cell = document.createElement('th');
-    cell.style.cssText = 'padding:8px;overflow-wrap:anywhere;vertical-align:top;white-space:pre-line;left:auto';
-    if (index === 0) cell.style.width = '48px';
-    else if (column.startsWith('TIM')) cell.style.width = '130px';
-    else if (['UART', 'UART_X'].includes(column)) cell.style.width = '120px';
-    else if (['ADC', 'ADC/DAC'].includes(column)) cell.style.width = '84px';
-    else if (['I2C', 'I2C/I3C'].includes(column)) cell.style.width = '84px';
-    else if (['SPI', 'SPI/I2S'].includes(column)) cell.style.width = '84px';
-    else if (column === 'OPA') cell.style.width = '84px';
-    else if (column === 'OPA/CAN') cell.style.width = '100px';
-    else if (column === 'SYS') cell.style.width = '84px';
-    else if (['USB', 'ETH', 'USB/ETH', 'DVP', 'CAN', 'CMP'].includes(column)) cell.style.width = '100px';
+    cell.style.cssText = 'padding:8px;overflow-wrap:anywhere;vertical-align:top;white-space:pre-line';
+    if (index === 0) cell.style.cssText += ';position:sticky;left:0;z-index:5;background:#1b2929';
+    cell.style.width = `${index === 0 ? 48 : columnWidths[index - 1]}px`;
     cell.textContent = column;
     alternativeTableHead.append(cell);
   });
-  const tableWidth = Math.max(900, 48 + columns.reduce((width, column) => width + (column.startsWith('TIM') ? 130 : ['UART', 'UART_X'].includes(column) ? 120 : ['ADC', 'ADC/DAC', 'I2C', 'I2C/I3C', 'SPI', 'SPI/I2S', 'OPA', 'SYS'].includes(column) ? 84 : ['USB', 'ETH', 'USB/ETH', 'OPA/CAN', 'DVP', 'CAN', 'CMP'].includes(column) ? 100 : 160), 0));
+  const tableWidth = Math.max(900, 48 + columnWidths.reduce((total, width) => total + width, 0));
   alternativeTable.style.width = `${tableWidth}px`;
   alternativeTable.style.minWidth = `${tableWidth}px`;
   alternativeNote.textContent = activeAlternativeChip === 'CH32V003' ? 'Note: TIM2_CH1, TIM2_ETR. OPO' : '';
@@ -1442,40 +1447,15 @@ function renderAlternativeFunctions() {
   pinFunctions.forEach((pin) => {
     const row = document.createElement('tr');
     const pinCell = document.createElement('td');
-    pinCell.style.cssText = 'width:48px;height:auto;padding:8px;overflow:visible;overflow-wrap:anywhere;vertical-align:top;white-space:pre-line;line-height:1.45;color:#d5dfd5;position:static;left:auto';
+    pinCell.style.cssText = 'width:48px;height:auto;padding:8px;overflow:visible;overflow-wrap:anywhere;vertical-align:top;white-space:pre-line;line-height:1.45;color:#d5dfd5;position:sticky;left:0;z-index:2;background:var(--sticky-cell-background)';
     pinCell.textContent = pin.pin;
     row.append(pinCell);
-    columns.forEach((column) => {
+    columns.forEach((column, columnIndex) => {
       const cell = document.createElement('td');
-      cell.style.cssText = 'height:auto;min-width:144px;padding:8px;overflow:visible;overflow-wrap:anywhere;vertical-align:top;white-space:pre-line;line-height:1.45;color:#d5dfd5';
-      if (column.startsWith('TIM')) {
-        cell.style.width = '130px';
-        cell.style.minWidth = '120px';
-      } else if (['UART', 'UART_X'].includes(column)) {
-        cell.style.width = '120px';
-        cell.style.minWidth = '104px';
-      } else if (['ADC', 'ADC/DAC'].includes(column)) {
-        cell.style.width = '84px';
-        cell.style.minWidth = '76px';
-      } else if (['I2C', 'I2C/I3C'].includes(column)) {
-        cell.style.width = '84px';
-        cell.style.minWidth = '76px';
-      } else if (['SPI', 'SPI/I2S'].includes(column)) {
-        cell.style.width = '84px';
-        cell.style.minWidth = '76px';
-      } else if (column === 'OPA') {
-        cell.style.width = '84px';
-        cell.style.minWidth = '76px';
-      } else if (column === 'SYS') {
-        cell.style.width = '84px';
-        cell.style.minWidth = '76px';
-      } else if (column === 'OPA/CAN') {
-        cell.style.width = '100px';
-        cell.style.minWidth = '84px';
-      } else if (['USB', 'ETH', 'USB/ETH', 'DVP', 'CAN', 'CMP'].includes(column)) {
-        cell.style.width = '100px';
-        cell.style.minWidth = '84px';
-      }
+      cell.style.cssText = 'height:auto;padding:8px;overflow:visible;overflow-wrap:anywhere;vertical-align:top;white-space:pre-line;line-height:1.45;color:#d5dfd5';
+      const width = columnWidths[columnIndex];
+      cell.style.width = `${width}px`;
+      cell.style.minWidth = `${minWidths[width]}px`;
       if (column === 'USB/ETH') {
         const usbFunctions = pin.func.USB || '';
         const ethernetFunctions = pin.func.ETH || '';

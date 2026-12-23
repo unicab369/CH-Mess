@@ -110,9 +110,10 @@ kbd { border: 1px solid #3a4a47; border-radius: 4px; padding: 2px 6px; color: #8
 .column-menu .menu-divider { height: 1px; margin: 5px 4px; background: var(--line); }
 table [hidden] { display: none !important; }
 .table-frame { overflow: auto; max-height: 66vh; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); scrollbar-color: #485a52 #172324; }
+#alternative-view .table-frame { height: 66vh; }
+#alternative-table thead { position: sticky; top: 0; z-index: 4; background: #1b2929; }
 table { width: 100%; min-width: 0; table-layout: fixed; border-collapse: separate; border-spacing: 0; text-align: left; }
 thead { position: sticky; top: 0; z-index: 2; }
-#alternative-table th { position: sticky; top: 0; z-index: 3; background: #1b2929; }
 th { height: 36px; padding: 0 5px; border-right: 1px solid #293936; border-bottom: 1px solid #40514a; background: #1b2929; color: #9eafa5; font: 500 10px var(--mono); letter-spacing: .01em; text-transform: uppercase; white-space: nowrap; overflow: hidden; }
 th:first-child, td:first-child { padding-left: 8px; }
 th:nth-child(3), td:nth-child(3) { padding-left: 10px; }
@@ -120,15 +121,9 @@ th button { display: inline-flex; max-width: 100%; gap: 4px; align-items: center
 th button:hover, th[aria-sort="ascending"] button, th[aria-sort="descending"] button { color: var(--accent); }
 .sort-mark { color: #667970; font-size: 12px; }
 td { height: 43px; padding: 0 6px; border-right: 1px solid #263533; border-bottom: 1px solid #263533; color: #d5dfd5; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-th:first-child, td:first-child { position: sticky; left: 0; }
-th:nth-child(2), td:nth-child(2) { position: sticky; left: 38px; border-right: 1px solid var(--line); }
-th:first-child, th:nth-child(2) { z-index: 3; background: #1b2929; }
-td:first-child, td:nth-child(2) { z-index: 1; background: #172324; }
-tbody tr:nth-child(even) td:first-child, tbody tr:nth-child(even) td:nth-child(2) { background: #192627; }
-tbody tr:hover td:first-child, tbody tr:hover td:nth-child(2) { background: #243432; }
-tbody tr { background: #172324; transition: background .12s ease; }
-tbody tr:nth-child(even) { background: #192627; }
-tbody tr:hover { background: #243432; }
+tbody tr { --sticky-cell-background: #172324; background: #172324; transition: background .12s ease; }
+tbody tr:nth-child(even) { --sticky-cell-background: #192627; background: #192627; }
+tbody tr:hover { --sticky-cell-background: #243432; background: #243432; }
 tbody tr:last-child td { border-bottom: 0; }
 td:nth-child(1), td:nth-child(n+3):nth-child(-n+14) { font-family: var(--mono); font-size: 11px; font-variant-numeric: tabular-nums; }
 td:nth-child(2) { color: var(--text); font-weight: 600; }
