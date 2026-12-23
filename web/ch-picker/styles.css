@@ -68,7 +68,6 @@ h1 { margin: 0; font-family: 'Space Grotesk', 'DM Sans', sans-serif; font-size: 
 .pinout-pin-right { grid-template-columns: 24px minmax(0, 1fr); text-align: left; }
 .pinout-pin-top, .pinout-pin-bottom { grid-template-rows: minmax(0, 1fr) 18px; justify-items: center; gap: 2px; text-align: center; }
 .pinout-pin-bottom { grid-template-rows: 18px minmax(0, 1fr); }
-.pinout-two-side-body { min-height: calc(var(--pin-rows) * var(--pin-row-height) + 22px); grid-template-rows: repeat(var(--pin-rows), var(--pin-row-height)); align-content: stretch; justify-items: stretch; gap: 0; padding: 11px 0; }
 .pinout-stage:not(.pinout-qfn-stage) > .pinout-side { grid-template-rows: repeat(var(--pin-rows), var(--pin-row-height)); gap: 0; padding-block: 11px; }
 .pinout-function-block { position: relative; z-index: 1; display: inline-flex; align-items: center; min-height: 15px; padding: 1px 6px; border: 0; box-shadow: none; border-radius: 0; background: var(--surface-raised); color: #c7d0ca; font: 9px var(--mono); white-space: nowrap; }
 .pinout-pin1-marker { position: absolute; right: -5px; display: inline-block; width: 7px; height: 7px; flex: 0 0 7px; border-radius: 50%; background: var(--muted); }

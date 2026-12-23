@@ -1204,7 +1204,6 @@ function renderPinoutDiagram() {
   body.append(chipName, packageName);
 
   const usesFourSides = /^(QFN|LQFP)-/.test(chip.packageName);
-  if (!usesFourSides) body.style.minHeight = '0';
   if (usesFourSides) {
     const perSide = maxPin / 4;
     const topPins = chip.pins.filter((pin) => pin.number > perSide * 3 && pin.number <= perSide * 4).sort((a, b) => b.number - a.number);
@@ -1244,13 +1243,15 @@ function renderPinoutDiagram() {
     const right = document.createElement('div');
     right.className = 'pinout-side pinout-side-right';
     const pinRows = Math.max(leftPins.length, rightPins.length);
-    stage.style.setProperty('--pin-row-height', '30px');
+    stage.style.setProperty('--pin-row-height', '26px');
     body.style.setProperty('--pin-rows', pinRows);
+    body.style.cssText += ';min-height:calc(var(--pin-rows) * var(--pin-row-height) + 22px);grid-template-rows:repeat(var(--pin-rows),var(--pin-row-height));align-content:stretch;justify-items:stretch;gap:0;padding:11px 0';
     const heading = document.createElement('div');
     heading.style.cssText = 'position:absolute;top:-30px;left:50%;z-index:2;display:grid;gap:2px;width:max-content;max-width:168px;transform:translateX(-50%);text-align:center';
     heading.append(chipName.cloneNode(true));
     body.replaceChildren();
     const centerPackageName = packageName.cloneNode(true);
+    centerPackageName.style.cssText += ';position:absolute;top:50%;left:50%;z-index:2;padding:3px 6px;transform:translate(-50%,-50%);background:#1d2b29;font-size:10px';
     body.append(centerPackageName);
     for (let index = 0; index < pinRows; index += 1) {
       const leftPin = leftPins[index];
@@ -1269,7 +1270,6 @@ function renderPinoutDiagram() {
       );
       body.append(interiorRow);
     }
-    body.classList.add('pinout-two-side-body');
     const center = document.createElement('div');
     center.style.cssText = 'position:relative;min-width:0';
     center.append(heading, body);
