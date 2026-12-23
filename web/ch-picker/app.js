@@ -769,15 +769,17 @@ blockChips.forEach((chip) => {
 updateBlockPicker();
 
 const pinColorCodes = {
-  analog: '#e9c46a',
-  timer: '#5db7b0',
-  spi: '#c084fc',
-  i2c: '#7b9cff',
-  uart: '#f4a261',
-  aurt: '#f4a261',
-  other: '#aeb4b9',
-  vdd: '#fa1717',
-  vss: '#8a5b3d'
+  analog: '#d7b85f',
+  timer: '#64b6ac',
+  spi: '#b17ed1',
+  i2c: '#789fda',
+  uart: '#83bd8a',
+  aurt: '#83bd8a',
+  sys: '#dc9a64',
+  other: '#b5c0bc',
+  pinName: '#687571',
+  vdd: '#e16d65',
+  vss: '#af7d5b'
 };
 
 function resolvePinColor(color) {
@@ -800,23 +802,39 @@ function pinLabelTextColor(backgroundColor, fallback) {
 function readPinoutData() {
   const data = document.getElementById('embedded-pinout-data');
   if (!data) return [];
+  const diagramFunctionsByFamily = new Map(['CH32V002/4', 'CH32V003', 'CH32V005/6', 'CH32V007', 'CH32V203', 'CH32V208', 'CH32V4xx'].map((family) => [
+    family,
+    new Map(alternativePinFunctionsByChip[family].map(({ pin, func }) => [pin, func]))
+  ]));
   return JSON.parse(data.textContent).map((part) => ({
     id: `${part.partNumber}:${part.packageId}`,
     name: part.family,
     partNumber: part.partNumber,
     packageName: part.packageId,
-    pins: part.pins.map((pin) => ({
-      ...pin,
-      numberColor: pin.numberColor || '',
-      labels: pin.labels.map((label) => ({ text: label.text, color: label.color || '' }))
-    }))
+    pins: part.pins.map((pin) => {
+      const labels = pin.labels.map((label) => ({ text: label.text, color: label.color || '' }));
+      const pinName = labels[0]?.text;
+      const functions = labels.filter((label) => /^P[A-E]\d+$/.test(label.text)).length === 1
+        ? diagramFunctionsByFamily.get(part.family)?.get(pinName)
+        : undefined;
+      if (functions) {
+        labels.splice(1, Infinity, ...['UART', 'UART_X', 'SPI', 'SPI/I2S', 'I2C', 'I2C/I3C', 'ADC', 'ADC/DAC', 'TIM', 'TIM_X', 'FSMC/SDIO', 'LTDC', 'DVP', 'OPA', 'CAN', 'USB', 'ETH', 'SYS'].flatMap((column) => {
+          const text = functions[column]?.split(',')[0].trim();
+          return text ? [{
+            text,
+            color: column.startsWith('ADC') ? 'analog' : column.startsWith('TIM') ? 'timer' : column.startsWith('UART') ? 'uart' : column.startsWith('I2C') ? 'i2c' : column.startsWith('SPI') ? 'spi' : column === 'SYS' ? 'sys' : ''
+          }] : [];
+        }));
+      }
+      return { ...pin, numberColor: pin.numberColor || '', labels };
+    })
   })).filter((part) => part.name && part.pins.length);
 }
 
 const pinoutChips = readPinoutData();
 const chipPartOrder = [
-  'CH32V002/4', 'CH32V003', 'CH32V005/6', 'CH32x007', 'CH32x103',
-  'CH32V203', 'CH32V208', 'CH32x4xx', 'CH570/2', 'CH582/3', 'CH584/5', 'CH591/2'
+  'CH32V002/4', 'CH32V003', 'CH32V005/6', 'CH32V007', 'CH32x103',
+  'CH32V203', 'CH32V208', 'CH32V4xx', 'CH570/2', 'CH582/3', 'CH584/5', 'CH591/2'
 ];
 const chipPartOptions = [...new Set(pinoutChips.map((chip) => chip.name))]
   .sort((a, b) => chipPartOrder.indexOf(a) - chipPartOrder.indexOf(b))
@@ -938,8 +956,8 @@ function makeAlternatePinLabels(pin, side) {
     const text = document.createElement('span');
     text.style.cssText = 'position:relative;z-index:1;display:inline-flex;align-items:center;justify-content:center;min-width:22px;min-height:15px;padding:1px 6px;border:0;border-radius:0;background:#85888d;color:#fff;font:500 9px var(--mono);white-space:nowrap';
     text.textContent = pinName;
-    text.style.backgroundColor = resolvePinColor(primary.color) || pinColorCodes.other;
-    text.style.color = pinLabelTextColor(primary.color, '#101719');
+    text.style.backgroundColor = resolvePinColor(primary.color) || pinColorCodes.pinName;
+    text.style.color = pinLabelTextColor(primary.color, '#fff');
     row.append(text);
   }
   functions.forEach((label) => {
@@ -1122,10 +1140,10 @@ function makeQfnReferenceDiagram(chip) {
 
     let cursor = mainX;
     const badge = (label, x, width, isPinName) => {
-      const fill = resolvePinColor(label.color) || pinColorCodes.other;
+      const fill = resolvePinColor(label.color) || (isPinName ? pinColorCodes.pinName : pinColorCodes.other);
       const badgeHeight = perSide === 17 ? 22.3 : perSide === 7 || perSide === 8 ? 22.3 : perSide === 12 || perSide === 16 ? 24 : 27;
       add(svg, 'rect', { x, y: y - badgeHeight / 2, width, height: badgeHeight, rx: 0, class: isPinName ? 'qfn-pin-name' : 'qfn-function', fill });
-      add(svg, 'text', { x: x + width / 2, y: y + 1, class: isPinName ? 'qfn-badge-text qfn-pin-name-text' : 'qfn-badge-text', fill: pinLabelTextColor(label.color, '#101719') }, label.text);
+      add(svg, 'text', { x: x + width / 2, y: y + 1, class: isPinName ? 'qfn-badge-text qfn-pin-name-text' : 'qfn-badge-text', fill: pinLabelTextColor(label.color, isPinName ? '#fff' : '#101719') }, label.text);
     };
     if (group.side === 'left') {
       let x = mainX;
