@@ -16,6 +16,7 @@
         <button type="button" role="tab" aria-selected="false" data-dataset="CH32Vxx">CH32Vxx</button>
         <button type="button" role="tab" aria-selected="false" data-dataset="CH32X/L">CH32X/L</button>
         <button type="button" role="tab" aria-selected="false" data-dataset="CH5xx">CH5xx</button>
+        <button type="button" role="tab" aria-selected="false" data-dataset="Reference">Reference</button>
         <button type="button" role="tab" aria-selected="false" data-dataset="Block">Block</button>
         <button type="button" role="tab" aria-selected="false" data-dataset="Diagram">Diagram</button>
         <button type="button" role="tab" aria-selected="false" data-dataset="Alternative">Alternative</button>
@@ -51,6 +52,26 @@
         <div class="result-count" id="result-count" aria-live="polite">Loading chips…</div>
       </div>
     </section>
+    <section class="block-view" id="reference-view" aria-label="Reference" hidden>
+      <div style="display:flex;min-width:0;align-items:center;padding:14px 18px;border-bottom:1px solid var(--line)">
+        <div id="reference-tabs" class="diagram-chip-tabs" role="tablist" aria-label="Reference source">
+          <button type="button" role="tab" aria-selected="true" class="active">Datasheets</button>
+          <button type="button" role="tab" aria-selected="false">Ref. Manual</button>
+        </div>
+      </div>
+      <div class="table-frame">
+        <table id="reference-table" aria-label="Reference part numbers">
+          <thead><tr><th scope="col">Part No.</th></tr></thead>
+          <tbody>
+            <tr><td>CH32V002</td></tr>
+            <tr><td>CH32V003</td></tr>
+            <tr><td>CH32V004</td></tr>
+            <tr><td>CH32V006</td></tr>
+            <tr><td>CH32V007</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
     <section class="block-view" id="block-view" aria-label="Chip block diagram" hidden>
       <div style="display:flex;min-width:0;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line);color:var(--muted);font-size:13px">
         <div id="block-chip-tabs" class="diagram-chip-tabs" role="group" aria-label="Choose blocks to show" style="flex:1 1 auto"></div>
@@ -59,7 +80,6 @@
     </section>
     <section class="diagram-view" id="diagram-view" aria-label="Chip pinout diagram" hidden>
       <div class="diagram-toolbar" style="display:flex;min-width:0;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line);color:var(--muted);font-size:13px">
-        <span>Chip part</span>
         <div id="chip-part-tabs" class="diagram-chip-tabs" role="tablist" aria-label="Chip part"></div>
         <select id="package-select" aria-label="Package"></select>
       </div>
@@ -69,8 +89,7 @@
     </section>
     <section class="diagram-view" id="alternative-view" aria-label="Alternate pin functions" hidden>
       <div class="alternative-chip-toolbar" style="display:flex;min-width:0;align-items:center;gap:12px;padding:10px 18px;border-bottom:1px solid var(--line);color:var(--muted);font-size:14px">
-        <span>Chip</span>
-        <div id="alternative-chip-tabs" class="alternative-chip-tabs" role="tablist" aria-label="Select alternate pin chip" style="display:flex;min-width:0;flex:1 1 auto;gap:8px;overflow-x:auto;padding:2px 2px 8px;scrollbar-width:none">
+        <div id="alternative-chip-tabs" class="diagram-chip-tabs" role="tablist" aria-label="Select alternate pin chip">
           <button type="button" role="tab" aria-selected="true" data-chip="CH32V002/4">CH32V002/4</button>
           <button type="button" role="tab" aria-selected="false" data-chip="CH32V003">CH32V003</button>
           <button type="button" role="tab" aria-selected="false" data-chip="CH32V005/6">CH32V005/6</button>

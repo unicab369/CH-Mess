@@ -18,6 +18,7 @@ const blockDiagram = document.querySelector('#block-diagram');
 const blockChipTabs = document.querySelector('#block-chip-tabs');
 const diagramView = document.querySelector('#diagram-view');
 const alternativeView = document.querySelector('#alternative-view');
+const referenceView = document.querySelector('#reference-view');
 const alternativeTable = document.querySelector('#alternative-table');
 const alternativeTableHead = document.querySelector('#alternative-table-head');
 const alternativeTableBody = document.querySelector('#alternative-table-body');
@@ -39,7 +40,7 @@ const datasets = {
 };
 
 let chips = [];
-const validDatasets = new Set(['CH32V00x', 'CH32Vxx', 'CH32X/L', 'CH5xx', 'Price', 'Block', 'Diagram', 'Alternative']);
+const validDatasets = new Set(['CH32V00x', 'CH32Vxx', 'CH32X/L', 'CH5xx', 'Reference', 'Price', 'Block', 'Diagram', 'Alternative']);
 const initialDataset = new URLSearchParams(window.location.search).get('family');
 let activeDataset = validDatasets.has(initialDataset) ? initialDataset : 'CH32V00x';
 let sortColumn = activeDataset === 'Price' ? 2 : null;
@@ -110,7 +111,7 @@ const alternativePinFunctionsByChip = {
   ],
   'CH32V002/4': [
     { pin: 'PA1', func: { ADC: 'A1', TIM: 'CH2, CH2_1, CH2_9', TIM_X: 'CH2_5, CH2_6', UART: 'RX_8', SYS: 'XI', SPI: 'SCK_5' } },
-    { pin: 'PA2', func: { ADC: 'A0, IETR_1', TIM: 'CH3_9, CH2N, CH2N_1, CH2N_4, CH2N_5, CH2N_6', TIM_X: 'CH3_5, CH3_6, CH3_7', SYS: 'XO', SPI: 'MOSI_5' } },
+    { pin: 'PA2', func: { ADC: 'A0, AETR_1', TIM: 'CH3_9, CH2N, CH2N_1, CH2N_4, CH2N_5, CH2N_6', TIM_X: 'CH3_5, CH3_6, CH3_7', SYS: 'XO', SPI: 'MOSI_5' } },
     { pin: 'PC0', func: { TIM: 'CH3_2, CH1N_7, CH1N_9', TIM_X: 'CH1_ETR_4, CH3, CH3_1', UART: 'TX_3', SPI: 'NSS_1, MOSI_3' } },
     { pin: 'PC1', func: { TIM: 'CH2N_7, CH2N_9, BKIN_2, BKIN_3', TIM_X: 'CH1_ETR_1, CH1_ETR_3, CH2_4, CH4_2', UART: 'RX_3', I2C: 'SDA', SPI: 'NSS, NSS_5' } },
     { pin: 'PC2', func: { ADC: 'RETR_1', TIM: 'CH3N_7, CH3N_9, BKIN, BKIN_1, ETR_3', TIM_X: 'CH2_2', UART: 'RTS, RTS_2', I2C: 'SCL' } },
@@ -120,7 +121,7 @@ const alternativePinFunctionsByChip = {
     { pin: 'PC6', func: { TIM: 'CH1_2, CH3_7, CH3_8, CH3N_3', UART: 'RX_6, CTS_1, CTS_3', I2C: 'SDA_2', SPI: 'MOSI, MOSI_1' } },
     { pin: 'PC7', func: { TIM: 'CH2_2, CH2_3, CH4_7, CH4_8', TIM_X: 'CH2_3', UART: 'CTS_6, CTS_7, RTS_1, RTS_3', SPI: 'MISO, MISO_1, MISO_6' } },
     { pin: 'PD0', func: { TIM: 'CH1N, CH1N_1, CH3N_4, CH3N_5, CH3N_6', UART: 'TX_2', I2C: 'SDA_1' } },
-    { pin: 'PD1', func: { ADC: 'IETR', TIM: 'CH4_4, CH4_5, CH3N, CH3N_1, CH3N_2', UART: 'TX_4, RX_2, RX_5', SYS: 'SWIO, SWDIO', I2C: 'SCL_1, SDA_4' } },
+    { pin: 'PD1', func: { ADC: 'AETR', TIM: 'CH4_4, CH4_5, CH3N, CH3N_1, CH3N_2', UART: 'TX_4, RX_2, RX_5', SYS: 'SWIO, SWDIO', I2C: 'SCL_1, SDA_4' } },
     { pin: 'PD2', func: { ADC: 'A3', TIM: 'CH1, CH1_1, CH2N_3', TIM_X: 'CH3_2', UART: 'CTS_8', SPI: 'SCK_2' } },
     { pin: 'PD3', func: { ADC: 'A4, RETR', TIM: 'CH4_2', TIM_X: 'CH1_ETR_7, CH2, CH2_1', UART: 'CTS, RTS_8', SPI: 'NSS_4, MOSI_2' } },
     { pin: 'PD4', func: { ADC: 'A7', TIM: 'CH4_3, ETR_1, ETR_4, ETR_5, ETR_6', TIM_X: 'CH1_ETR, CH2_7', UART: 'RTS_9', SPI: 'SCK_4' } },
@@ -152,7 +153,7 @@ const alternativePinFunctionsByChip = {
 alternativePinFunctionsByChip['CH32V005/6'] = [
   { pin: 'PA0', func: { TIM: 'CH1_9, CH1N_4, CH1N_5, CH1N_6', TIM_X: 'CH1_ETR_5', UART: 'TX1_8, TX1_9, CTS2_2, CTS2_3' } },
   { pin: 'PA1', func: { ADC: 'A1', TIM: 'CH2, CH2_1, CH2_9', TIM_X: 'CH2_5, CH2_6', UART: 'RX1_8, RTS2_2, RTS2_3, RTS2_4, RTS2_5', SYS: 'XI', SPI: 'SCK_5', OPA: 'OPA_N0' } },
-  { pin: 'PA2', func: { ADC: 'A0, IETR_1', TIM: 'CH3_9, CH2N, CH2N_1, CH2N_4, CH2N_5, CH2N_6', TIM_X: 'CH3_5, CH3_6, CH3_7', UART: 'TX2_2', SYS: 'XO', SPI: 'MOSI_5', OPA: 'OPA_P0' } },
+  { pin: 'PA2', func: { ADC: 'A0, AETR_1', TIM: 'CH3_9, CH2N, CH2N_1, CH2N_4, CH2N_5, CH2N_6', TIM_X: 'CH3_5, CH3_6, CH3_7', UART: 'TX2_2', SYS: 'XO', SPI: 'MOSI_5', OPA: 'OPA_P0' } },
   { pin: 'PA3', func: { TIM: 'CH1_4, CH1_5, CH1_6, CH4_9, CH1N_8', TIM_X: 'CH4_5, CH4_6, CH4_7', UART: 'RX2_2' } },
   { pin: 'PA4', func: { UART: 'TX2_1, CTS2, CTS2_5', OPA: 'OPA_N2' } },
   { pin: 'PA5', func: { UART: 'RTS1_4, RTS1_5, RX2_1, RX2_6, RTS2', OPA: 'OPA_OUT1' } },
@@ -174,7 +175,7 @@ alternativePinFunctionsByChip['CH32V005/6'] = [
   { pin: 'PC6', func: { TIM: 'CH1_2, CH3_7, CH3_8, CH3N_3', UART: 'RX1_6, CTS1_1, CTS1_3', I2C: 'SDA_2', SPI: 'MOSI, MOSI_1' } },
   { pin: 'PC7', func: { TIM: 'CH2_2, CH2_3, CH4_7, CH4_8', TIM_X: 'CH2_3', UART: 'CTS1_6, CTS1_7, RTS1_1, RTS1_3', SPI: 'MISO, MISO_1, MISO_6' } },
   { pin: 'PD0', func: { TIM: 'CH1N, CH1N_1, CH3N_4, CH3N_5, CH3N_6', UART: 'TX1_2', I2C: 'SDA_1', OPA: 'OPA_N1' } },
-  { pin: 'PD1', func: { ADC: 'IETR', TIM: 'CH4_4, CH4_5, CH3N, CH3N_1, CH3N_2', UART: 'TX1_4, RX1_2, RX1_5, RX2_5', SYS: 'SWIO, SWDIO', I2C: 'SCL_1, SDA_4', OPA: 'OPA_P3' } },
+  { pin: 'PD1', func: { ADC: 'AETR', TIM: 'CH4_4, CH4_5, CH3N, CH3N_1, CH3N_2', UART: 'TX1_4, RX1_2, RX1_5, RX2_5', SYS: 'SWIO, SWDIO', I2C: 'SCL_1, SDA_4', OPA: 'OPA_P3' } },
   { pin: 'PD2', func: { ADC: 'A3', TIM: 'CH1, CH1_1, CH2N_3', TIM_X: 'CH3_2', UART: 'CTS1_8, TX2_3', SPI: 'SCK_2' } },
   { pin: 'PD3', func: { ADC: 'A4, RETR', TIM: 'CH4_2', TIM_X: 'CH1_ETR_7, CH2, CH2_1', UART: 'CTS1, RTS1_8, RX2_3', SPI: 'NSS_4, MOSI_2', OPA: 'OPA_P2' } },
   { pin: 'PD4', func: { ADC: 'A7', TIM: 'CH4_3, ETR_1, ETR_4, ETR_5, ETR_6', TIM_X: 'CH1_ETR, CH2_7', UART: 'RTS1_9', SPI: 'SCK_4', OPA: 'OPA_OUT0' } },
@@ -185,7 +186,7 @@ alternativePinFunctionsByChip['CH32V005/6'] = [
 alternativePinFunctionsByChip.CH32V007 = [
   { pin: 'PA0', func: { TIM: 'CH1_9, CH1N_4, CH1N_5, CH1N_6', TIM_X: 'CH1_ETR_5', UART: 'TX1_8, TX1_9, CTS2_2, CTS2_3' } },
   { pin: 'PA1', func: { ADC: 'A1', TIM: 'CH2, CH2_1, CH2_9', TIM_X: 'CH2_5, CH2_6', UART: 'RX1_8, RTS2_2, RTS2_3, RTS2_4, RTS2_5', SYS: 'XI', SPI: 'SCK_5', OPA: 'OPA_N0' } },
-  { pin: 'PA2', func: { ADC: 'A0, IETR_1', TIM: 'CH3_9, CH2N, CH2N_1, CH2N_4, CH2N_5, CH2N_6', TIM_X: 'CH3_5, CH3_6, CH3_7', UART: 'TX2_2', SYS: 'XO', SPI: 'MOSI_5', OPA: 'OPA_P0' } },
+  { pin: 'PA2', func: { ADC: 'A0, AETR_1', TIM: 'CH3_9, CH2N, CH2N_1, CH2N_4, CH2N_5, CH2N_6', TIM_X: 'CH3_5, CH3_6, CH3_7', UART: 'TX2_2', SYS: 'XO', SPI: 'MOSI_5', OPA: 'OPA_P0' } },
   { pin: 'PA3', func: { TIM: 'CH1_4, CH1_5, CH1_6, CH4_9, CH1N_8', TIM_X: 'CH4_5, CH4_6, CH4_7', UART: 'RX2_2' } },
   { pin: 'PA4', func: { UART: 'TX2_1, CTS2, CTS2_5', OPA: 'OPA_N2' } },
   { pin: 'PA5', func: { UART: 'RTS1_4, RTS1_5, RX2_1, RX2_6, RTS2', OPA: 'OPA_OUT1' } },
@@ -207,7 +208,7 @@ alternativePinFunctionsByChip.CH32V007 = [
   { pin: 'PC6', func: { TIM: 'CH1_2, CH3_7, CH3_8, CH3N_3', UART: 'RX1_6, CTS1_1, CTS1_3', I2C: 'SDA_2', SPI: 'MOSI, MOSI_1' } },
   { pin: 'PC7', func: { TIM: 'CH2_2, CH2_3, CH4_7, CH4_8', TIM_X: 'CH2_3', UART: 'CTS1_6, CTS1_7, RTS1_1, RTS1_3', SPI: 'MISO, MISO_1, MISO_6' } },
   { pin: 'PD0', func: { TIM: 'CH1N, CH1N_1, CH3N_4, CH3N_5, CH3N_6', UART: 'TX1_2', I2C: 'SDA_1', OPA: 'OPA_N1' } },
-  { pin: 'PD1', func: { ADC: 'IETR', TIM: 'CH4_4, CH4_5, CH3N, CH3N_1, CH3N_2', UART: 'TX1_4, RX1_2, RX1_5, RX2_5', SYS: 'SWIO, SWDIO', I2C: 'SCL_1, SDA_4', OPA: 'OPA_P3' } },
+  { pin: 'PD1', func: { ADC: 'AETR', TIM: 'CH4_4, CH4_5, CH3N, CH3N_1, CH3N_2', UART: 'TX1_4, RX1_2, RX1_5, RX2_5', SYS: 'SWIO, SWDIO', I2C: 'SCL_1, SDA_4', OPA: 'OPA_P3' } },
   { pin: 'PD2', func: { ADC: 'A3', TIM: 'CH1, CH1_1, CH2N_3', TIM_X: 'CH3_2', UART: 'CTS1_8, TX2_3', SPI: 'SCK_2', CMP: 'CMP1_P2' } },
   { pin: 'PD3', func: { ADC: 'A4, RETR', TIM: 'CH4_2', TIM_X: 'CH1_ETR_7, CH2, CH2_1', UART: 'CTS1, RTS1_8, RX2_3', SPI: 'NSS_4, MOSI_2', OPA: 'OPA_P2' } },
   { pin: 'PD4', func: { ADC: 'A7', TIM: 'CH4_3, ETR_1, ETR_4, ETR_5, ETR_6', TIM_X: 'CH1_ETR, CH2_7', UART: 'RTS1_9', SPI: 'SCK_4', OPA: 'OPA_OUT0' } },
@@ -1333,10 +1334,12 @@ function showDataset(datasetName) {
   const isBlock = datasetName === 'Block';
   const isDiagram = datasetName === 'Diagram';
   const isAlternative = datasetName === 'Alternative';
-  catalog.hidden = isBlock || isDiagram || isAlternative;
+  const isReference = datasetName === 'Reference';
+  catalog.hidden = isBlock || isDiagram || isAlternative || isReference;
   blockView.hidden = !isBlock;
   diagramView.hidden = !isDiagram;
   alternativeView.hidden = !isAlternative;
+  referenceView.hidden = !isReference;
   if (isBlock) renderBlockDiagram();
   if (isDiagram) renderPinoutDiagram();
   if (isAlternative) renderAlternativeFunctions();
@@ -1465,7 +1468,7 @@ function renderAlternativeFunctions() {
     cell.textContent = column;
     alternativeTableHead.append(cell);
   });
-  const tableWidth = Math.max(900, 48 + columnWidths.reduce((total, width) => total + width, 0));
+  const tableWidth = 48 + columnWidths.reduce((total, width) => total + width, 0);
   alternativeTable.style.width = `${tableWidth}px`;
   alternativeTable.style.minWidth = `${tableWidth}px`;
   alternativeNote.textContent = activeAlternativeChip === 'CH32V003' ? 'Note: TIM2_CH1, TIM2_ETR. OPO' : '';
