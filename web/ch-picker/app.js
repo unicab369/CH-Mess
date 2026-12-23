@@ -495,7 +495,7 @@ function renderHeader() {
 function buildColumnPicker() {
   columnMenu.replaceChildren();
   const selectAllLabel = document.createElement('label');
-  selectAllLabel.style.cssText = 'display:flex;min-height:34px;align-items:center;gap:9px;padding:0 8px;border-radius:5px;color:#d5dfd5;font-size:15px;cursor:pointer';
+  selectAllLabel.style.cssText = 'display:flex;min-height:34px;align-items:center;gap:9px;padding:0 8px;border-radius:5px;color:#d5dfd5;font-size:17px;cursor:pointer';
   const selectAll = document.createElement('input');
   selectAll.type = 'checkbox';
   selectAll.style.accentColor = 'var(--accent)';
@@ -505,7 +505,7 @@ function buildColumnPicker() {
   const defaultButton = document.createElement('button');
   defaultButton.type = 'button';
   defaultButton.className = 'menu-action';
-  defaultButton.style.cssText = 'width:100%;padding:7px 8px;border:0;border-radius:5px;background:transparent;color:var(--accent);text-align:left;font:inherit;font-size:15px;cursor:pointer';
+  defaultButton.style.cssText = 'width:100%;padding:7px 8px;border:0;border-radius:5px;background:transparent;color:var(--accent);text-align:left;font:inherit;font-size:17px;cursor:pointer';
   defaultButton.textContent = 'Default';
   defaultButton.addEventListener('click', () => {
     visibleColumns.clear();
@@ -524,7 +524,7 @@ function buildColumnPicker() {
   columns.forEach((column, index) => {
     if (index < 2) return;
     const label = document.createElement('label');
-    label.style.cssText = 'display:flex;min-height:34px;align-items:center;gap:9px;padding:0 8px;border-radius:5px;color:#d5dfd5;font-size:15px;cursor:pointer';
+    label.style.cssText = 'display:flex;min-height:34px;align-items:center;gap:9px;padding:0 8px;border-radius:5px;color:#d5dfd5;font-size:17px;cursor:pointer';
     const checkbox = document.createElement('input');
     checkbox.type = 'checkbox';
     checkbox.style.accentColor = 'var(--accent)';
@@ -922,7 +922,7 @@ function formatPinoutPartNumber(chip) {
 
 function makeAlternatePinLabels(pin, side) {
   const row = document.createElement('div');
-  row.className = `pinout-alt-row pinout-alt-row-${side}`;
+  row.style.cssText = `position:relative;display:flex;flex-wrap:nowrap;width:max-content;align-content:center;align-items:center;gap:12px;${side === 'left' ? 'justify-self:end;flex-direction:row-reverse;text-align:right' : 'justify-self:start;flex-direction:row;text-align:left'}`;
   const wire = document.createElement('div');
   wire.setAttribute('aria-hidden', 'true');
   wire.style.cssText = 'position:absolute;top:calc(50% - .5px);right:0;left:0;z-index:0;height:0;border-top:1px solid var(--pin-wire)';
@@ -936,7 +936,7 @@ function makeAlternatePinLabels(pin, side) {
   ];
   if (primary) {
     const text = document.createElement('span');
-    text.className = 'pinout-pin-name-block';
+    text.style.cssText = 'position:relative;z-index:1;display:inline-flex;align-items:center;justify-content:center;min-width:22px;min-height:15px;padding:1px 6px;border:0;border-radius:0;background:#85888d;color:#fff;font:500 9px var(--mono);white-space:nowrap';
     text.textContent = pinName;
     text.style.backgroundColor = resolvePinColor(primary.color) || pinColorCodes.other;
     text.style.color = pinLabelTextColor(primary.color, '#101719');
@@ -1195,15 +1195,16 @@ function renderPinoutDiagram() {
   const maxPin = Math.max(...chip.pins.map((pin) => pin.number));
   const stage = document.createElement('div');
   const body = document.createElement('div');
-  body.className = 'pinout-chip-body';
+  body.style.cssText = 'position:relative;z-index:1;display:grid;min-height:168px;align-content:center;justify-items:center;gap:6px;padding:13px;border:1px solid #4b6658;border-radius:0;background:linear-gradient(145deg,#243532,#162220);box-shadow:0 11px 24px #0005;color:var(--accent);font:600 10.5px \'Space Grotesk\',sans-serif;text-align:center';
   const chipName = document.createElement('strong');
   chipName.textContent = formatPinoutPartNumber(chip);
   const packageName = document.createElement('span');
-  packageName.className = 'pinout-package-name';
+  packageName.style.cssText = 'color:var(--muted);font:8px var(--mono)';
   packageName.textContent = chip.packageName;
   body.append(chipName, packageName);
 
   const usesFourSides = /^(QFN|LQFP)-/.test(chip.packageName);
+  if (!usesFourSides) body.style.minHeight = '0';
   if (usesFourSides) {
     const perSide = maxPin / 4;
     const topPins = chip.pins.filter((pin) => pin.number > perSide * 3 && pin.number <= perSide * 4).sort((a, b) => b.number - a.number);
