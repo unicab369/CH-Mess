@@ -1,4 +1,5 @@
 #include <stdint.h>
+#include <string.h>
 #include "ch32fun.h"
 
 #include "../../../../Mess-libs/i2c/lib_i2c_bitbang.h"
@@ -19,10 +20,22 @@ int main(void) {
 	i2c_bb_setup(I2C_SCL, I2C_SDA);
 	if (ssd1306_setup(0x8F)) return 1;
 
-	ssd1306_render_str("BIT-BANG I2C 7777", &font_7x5, 10, 12, ROTATE_0);
+	ssd1306_render_str("BIT-BANG I2C", &font_7x5, 28, 12, ROTATE_0);
 	ssd1306_render_rect(8, 8, 112, 32);
-	ssd1306_render_str("CH32V003", &font_7x5, 32, 32, ROTATE_0);
+
+	char count_text[] = "0";
+	uint32_t last_update = funSysTick32();
 	ssd1306_displayPages(0, SSD1306_MAX_PAGE_IDX);
 
-	for (;;) {}
+	for (;;) {
+		uint32_t now = funSysTick32();
+
+		if ((uint32_t)(now - last_update) >= Ticks_from_Ms(1000)) {
+			last_update += Ticks_from_Ms(1000);
+			count_text[0] = (count_text[0] == '9') ? '0' : count_text[0] + 1;
+			memset(frame_buffer[4], 0, SSD1306_W);
+			ssd1306_render_str(count_text, &font_7x5, 38, 32, ROTATE_0);
+			ssd1306_displayPages(4, 4);
+		}
+	}
 }
