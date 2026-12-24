@@ -40,12 +40,12 @@ int main(void) {
 	uint8_t loading_percent = 0;
 	static const char *const items[] = { "START", "SETTINGS", "STATUS", "ABOUT", "EXIT" };
 	menu_t menu = { .items = items, .total_count = 5, .start_page = 1, .position = 2, .visible_count = 5 };
-	T_SSD1306_Plot plot = {
+	SSD1306_Plot plot = {
 		.x_label = "X", .y_label = "PLOT", .origin_x = 8, .origin_y = 8,
 		.x_max = 120, .y_max = 56, .x_tick_interval = 20, .y_tick_interval = 10,
 	};
-	T_Point samples[] = { { 12, 14 }, { 30, 34 }, { 48, 21 }, { 66, 44 }, { 84, 31 }, { 108, 45 } };
-	T_Point triangles[5][3] = {
+	Point_t samples[] = { { 12, 14 }, { 30, 34 }, { 48, 21 }, { 66, 44 }, { 84, 31 }, { 108, 45 } };
+	Point_t triangles[5][3] = {
 		{ { 64, 4 }, { 38, 52 }, { 90, 52 } },
 		{ { 64, 4 }, { 90, 52 }, { 38, 52 } },
 		{ { 90, 12 }, { 50, 58 }, { 30, 12 } },

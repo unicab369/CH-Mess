@@ -43,26 +43,26 @@ uint8_t SSD1306_DATA(uint8_t *data, int length) {
 	return i2c_write_raw(&display, data, (size_t)length);
 }
 
-static const T_Point line_points[] = {
+static const Point_t line_points[] = {
 	{ 4, 4 }, { 123, 4 }, { 4, 10 }, { 4, 59 }, { 4, 16 }, { 123, 32 },
 	{ 4, 59 }, { 45, 4 }, { 4, 59 }, { 123, 59 }, { 64, 4 }, { 91, 59 },
 };
 #define LINE_COUNT (sizeof(line_points) / (2u * sizeof(line_points[0])))
 
-static T_Point star[] = {
+static Point_t star[] = {
 	{ 64, 5 }, { 78, 25 }, { 102, 25 }, { 83, 40 }, { 90, 59 },
 	{ 64, 47 }, { 38, 59 }, { 45, 40 }, { 26, 25 }, { 50, 25 }
 };
 
 static void draw_poly_examples(void) {
-	T_Point zigzag[] = { {60, 8}, {50, 15}, {80, 8}, {70, 0}, {70, 20} };
-	T_Point zigzag_outline[] = { {60, 32}, {50, 39}, {80, 32}, {70, 24}, {70, 44} };
-	T_Point demo_star[] = {
+	Point_t zigzag[] = { {60, 8}, {50, 15}, {80, 8}, {70, 0}, {70, 20} };
+	Point_t zigzag_outline[] = { {60, 32}, {50, 39}, {80, 32}, {70, 24}, {70, 44} };
+	Point_t demo_star[] = {
 		{12, 0}, {16, 8}, {24, 8}, {18, 14}, {22, 22},
 		{12, 16}, {2, 22}, {6, 14}, {0, 8}, {8, 8}
 	};
-	T_Point quad[] = { {6, 24}, {18, 24}, {22, 34}, {2, 34} };
-	T_Point hourglass[] = { {6, 38}, {18, 38}, {6, 52}, {18, 52} };
+	Point_t quad[] = { {6, 24}, {18, 24}, {22, 34}, {2, 34} };
+	Point_t hourglass[] = { {6, 38}, {18, 38}, {6, 52}, {18, 52} };
 
 	ssd1306_render_poly_filled(zigzag, 5);
 	ssd1306_render_poly(zigzag_outline, 5, 1);
@@ -226,7 +226,7 @@ int main(void) {
 		memset(frame_buffer, 0, sizeof(frame_buffer));
 		uint32_t start = funSysTick32();
 		for (uint32_t i = 0; i < BENCH_RUNS; ++i) {
-			T_Point center = { (uint8_t)(12u + ((i * 17u) % 96u)),
+			Point_t center = { (uint8_t)(12u + ((i * 17u) % 96u)),
 			                   (uint8_t)(12u + ((i * 7u) % 40u)) };
 			ssd1306_render_circle(center, CIRCLE_RADIUS, 0);
 		}
@@ -242,7 +242,7 @@ int main(void) {
 		memset(frame_buffer, 0, sizeof(frame_buffer));
 		uint32_t start = funSysTick32();
 		for (uint32_t i = 0; i < BENCH_RUNS; ++i) {
-			T_Point center = { (uint8_t)(12u + ((i * 17u) % 96u)),
+			Point_t center = { (uint8_t)(12u + ((i * 17u) % 96u)),
 			                   (uint8_t)(12u + ((i * 7u) % 40u)) };
 			ssd1306_render_circle(center, CIRCLE_RADIUS, 1);
 		}
@@ -257,7 +257,7 @@ int main(void) {
 		memset(frame_buffer, 0, sizeof(frame_buffer));
 		uint32_t start = funSysTick32();
 		for (uint32_t i = 0; i < BENCH_RUNS; ++i) {
-			T_Point center = { (uint8_t)(12u + ((i * 17u) % 96u)),
+			Point_t center = { (uint8_t)(12u + ((i * 17u) % 96u)),
 			                   (uint8_t)(12u + ((i * 7u) % 40u)) };
 			ssd1306_render_ring(center, CIRCLE_RADIUS, RING_THICKNESS, 0, 360);
 		}
@@ -272,7 +272,7 @@ int main(void) {
 		memset(frame_buffer, 0, sizeof(frame_buffer));
 		uint32_t start = funSysTick32();
 		for (uint32_t i = 0; i < PIE_BENCH_RUNS; ++i) {
-			T_Point center = { (uint8_t)(32u + ((i * 17u) % 64u)), (uint8_t)(28u + ((i * 7u) % 8u)) };
+			Point_t center = { (uint8_t)(32u + ((i * 17u) % 64u)), (uint8_t)(28u + ((i * 7u) % 8u)) };
 			ssd1306_render_pie(center, PIE_RADIUS, PIE_START_ANGLE, PIE_END_ANGLE);
 		}
 		render_ticks += (uint32_t)(funSysTick32() - start);
@@ -286,7 +286,7 @@ int main(void) {
 		memset(frame_buffer, 0, sizeof(frame_buffer));
 		uint32_t start = funSysTick32();
 		for (uint32_t i = 0; i < PIE_BENCH_RUNS; ++i) {
-			T_Point center = { (uint8_t)(32u + ((i * 17u) % 64u)), (uint8_t)(28u + ((i * 7u) % 8u)) };
+			Point_t center = { (uint8_t)(32u + ((i * 17u) % 64u)), (uint8_t)(28u + ((i * 7u) % 8u)) };
 			ssd1306_render_pie_fast(center, PIE_RADIUS, PIE_START_ANGLE, PIE_END_ANGLE);
 		}
 		render_ticks += (uint32_t)(funSysTick32() - start);
@@ -315,7 +315,7 @@ int main(void) {
 		memset(frame_buffer, 0, sizeof(frame_buffer));
 		for (uint8_t line = 0; line < LINE_COUNT; ++line)
 			ssd1306_render_line(line_points[line * 2u], line_points[line * 2u + 1u], 1);
-		ssd1306_render_line((T_Point){8, 42}, (T_Point){120, 58}, THICK_LINE_WIDTH);
+		ssd1306_render_line((Point_t){8, 42}, (Point_t){120, 58}, THICK_LINE_WIDTH);
 		ssd1306_render_horLine_thick(24, 16, 16 + SPAN_LENGTH - 1u, THICK_LINE_WIDTH);
 		ssd1306_render_verLine(112, 8, 8 + SPAN_LENGTH - 1u, THICK_LINE_WIDTH);
 		ssd1306_displayPages(0, SSD1306_MAX_PAGE_IDX);
@@ -343,16 +343,16 @@ int main(void) {
 
 		// Switch to outline, filled, and ring circle samples.
 		memset(frame_buffer, 0, sizeof(frame_buffer));
-		ssd1306_render_circle((T_Point){ 32, 16 }, CIRCLE_RADIUS, 0);
-		ssd1306_render_circle((T_Point){ 96, 16 }, CIRCLE_RADIUS, 1);
-		ssd1306_render_ring((T_Point){ 64, 48 }, CIRCLE_RADIUS, RING_THICKNESS, 0, 360);
+		ssd1306_render_circle((Point_t){ 32, 16 }, CIRCLE_RADIUS, 0);
+		ssd1306_render_circle((Point_t){ 96, 16 }, CIRCLE_RADIUS, 1);
+		ssd1306_render_ring((Point_t){ 64, 48 }, CIRCLE_RADIUS, RING_THICKNESS, 0, 360);
 		ssd1306_displayPages(0, SSD1306_MAX_PAGE_IDX);
 		Delay_Ms(500);
 
 		// Switch to the pie samples.
 		memset(frame_buffer, 0, sizeof(frame_buffer));
-		ssd1306_render_pie_fast((T_Point){ 32, 32 }, PIE_RADIUS, PIE_START_ANGLE, PIE_END_ANGLE);
-		ssd1306_render_pie_fast((T_Point){ 96, 32 }, PIE_RADIUS, PIE_START_ANGLE, PIE_END_ANGLE);
+		ssd1306_render_pie_fast((Point_t){ 32, 32 }, PIE_RADIUS, PIE_START_ANGLE, PIE_END_ANGLE);
+		ssd1306_render_pie_fast((Point_t){ 96, 32 }, PIE_RADIUS, PIE_START_ANGLE, PIE_END_ANGLE);
 		ssd1306_displayPages(0, SSD1306_MAX_PAGE_IDX);
 		Delay_Ms(500);
 

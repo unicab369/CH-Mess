@@ -240,7 +240,7 @@ const uint8_t SIN_LUT[] = {
 typedef struct {
 	uint8_t x;
 	uint8_t y;
-} T_Point;
+} Point_t;
 
 // The SSD1306 frame buffer is divided into pages, each 8 pixels tall.
 // At each x column, one byte stores that page's 8 vertical pixels.
@@ -657,7 +657,7 @@ void ssd1306_render_rect(uint8_t x, uint8_t y, uint8_t width, uint8_t height) {
 // | ssd1306_drawLine() | 300 bytes |
 
 //! (Bresenham's algorithm)
-void ssd1306_render_line(T_Point p0, T_Point p1, uint8_t thickness) {
+void ssd1306_render_line(Point_t p0, Point_t p1, uint8_t thickness) {
 	uint8_t radius = thickness >> 1;
     // Bresenham's line algorithm
     int16_t dx = abs(p1.x - p0.x);
@@ -697,7 +697,7 @@ void ssd1306_render_line(T_Point p0, T_Point p1, uint8_t thickness) {
 //! ***** Polygon Methods *****
 //! %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-void ssd1306_render_poly(T_Point *pts, uint8_t num_pts, uint8_t thickness) {
+void ssd1306_render_poly(Point_t *pts, uint8_t num_pts, uint8_t thickness) {
     if (num_pts < 3) return;  // Need at least 3 points for a polygon
     for (uint8_t i = 0; i < num_pts - 1; i++) {
         ssd1306_render_line(pts[i], pts[i+1], thickness);
@@ -706,7 +706,7 @@ void ssd1306_render_poly(T_Point *pts, uint8_t num_pts, uint8_t thickness) {
 }
 
 //! optimized: compute filled polygon
-void ssd1306_render_poly_filled(T_Point *pts, uint8_t num_pts) {
+void ssd1306_render_poly_filled(Point_t *pts, uint8_t num_pts) {
     // ===== [1] EDGE EXTRACTION =====
     struct Edge {
         uint8_t y_start, y_end;
@@ -788,7 +788,7 @@ void ssd1306_render_poly_filled(T_Point *pts, uint8_t num_pts) {
 
 //! compute circle (Bresenham's algorithm)
 void ssd1306_render_circle(
-	T_Point p0, uint8_t radius, uint8_t fill
+	Point_t p0, uint8_t radius, uint8_t fill
 ) {
 	if (fill) {
 		if (p0.x >= SSD1306_W || p0.y >= SSD1306_H) return;
@@ -849,7 +849,7 @@ void ssd1306_render_circle(
 
 // Helper function to get circle point using SIN_LUT
 static void get_circle_point(
-	T_Point center, uint8_t radius, int16_t angle,
+	Point_t center, uint8_t radius, int16_t angle,
 	int16_t *x, int16_t *y
 ) {
     if (angle == 360) angle = 0;
@@ -876,7 +876,7 @@ static void get_circle_point(
 
 
 void ssd1306_render_ring(
-	T_Point p0, uint8_t radius, uint8_t thickness,
+	Point_t p0, uint8_t radius, uint8_t thickness,
 	int16_t start_angle, int16_t end_angle
 ) {
     // Early exit if center is off-screen or radius is 0
@@ -941,7 +941,7 @@ void ssd1306_render_ring(
 // | ssd1306_render_pie | 636 B | get_circle_point 266 B, SIN_LUT 167 B, ssd1306_render_horLine 100 B | 1,169 B |
 // | ssd1306_render_pie_fast | 740 B | Shared helpers above, _pie_edge_init 168 B, _pie_fast_span 116 B | 1,557 B |
 
-void ssd1306_render_pie(T_Point center, uint8_t radius, int16_t start_angle, int16_t end_angle) {
+void ssd1306_render_pie(Point_t center, uint8_t radius, int16_t start_angle, int16_t end_angle) {
     // Draw center point directly in the framebuffer.
     if (center.x < SSD1306_W && center.y < SSD1306_H) {
         uint8_t page = center.y >> 3;
@@ -974,8 +974,8 @@ void ssd1306_render_pie(T_Point center, uint8_t radius, int16_t start_angle, int
 
         // Adjacent angles can produce the same endpoint and the same line.
 		if (!skip_duplicates || !have_last || x != last_x || y != last_y) {
-			T_Point p0 = { x: center.x, y: center.y };
-			T_Point p1 = { x: x, y: y };
+			Point_t p0 = { x: center.x, y: center.y };
+			Point_t p1 = { x: x, y: y };
 			ssd1306_render_line(p0, p1, 1);
 			last_x = x;
 			last_y = y;
@@ -1082,7 +1082,7 @@ static inline void _pie_fast_span(uint8_t x, uint8_t lo, uint8_t hi) {
     }
 }
 
-void ssd1306_render_pie_fast(T_Point center, uint8_t radius, int16_t start_angle, int16_t end_angle) {
+void ssd1306_render_pie_fast(Point_t center, uint8_t radius, int16_t start_angle, int16_t end_angle) {
     if (radius == 0) return;
     if (start_angle < 0 || start_angle > 360
         || end_angle < 0 || end_angle > 360) return;

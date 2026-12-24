@@ -34,7 +34,7 @@ typedef struct {
 	uint8_t x_tick_interval;
 	uint8_t y_tick_interval;
 	uint8_t swap_axes;
-} T_SSD1306_Plot;
+} SSD1306_Plot;
 
 typedef struct {
 	const char *const *items;
@@ -324,7 +324,7 @@ void ssd1306_render_marker3x3(uint8_t x, uint8_t y) {
 
 // Convert graph values (x from the y-axis, y above the x-axis) to screen pixels.
 uint8_t ssd1306_plot_coordinate_to_screen(
-	const T_SSD1306_Plot *plot, uint8_t x, uint8_t y, uint8_t *screen_x, uint8_t *screen_y
+	const SSD1306_Plot *plot, uint8_t x, uint8_t y, uint8_t *screen_x, uint8_t *screen_y
 ) {
 	if (!plot || !screen_x || !screen_y ||
 		plot->x_max <= plot->origin_x || plot->y_max <= plot->origin_y ||
@@ -348,7 +348,7 @@ uint8_t ssd1306_plot_coordinate_to_screen(
 
 // Render each graph value with a marker selected by dot size.
 void ssd1306_render_graph_markers(
-	const T_SSD1306_Plot *plot, const T_Point *points, uint8_t length, uint8_t dot_size
+	const SSD1306_Plot *plot, const Point_t *points, uint8_t length, uint8_t dot_size
 ) {
 	if (!plot || !points) return;
 	for (uint8_t i = 0; i < length; ++i) {
@@ -366,7 +366,7 @@ void ssd1306_render_graph_markers(
 
 // Render line segments between each consecutive pair of graph points.
 void ssd1306_render_graph_line(
-	const T_SSD1306_Plot *plot, const T_Point *points,
+	const SSD1306_Plot *plot, const Point_t *points,
 	uint8_t length, uint8_t thickness
 ) {
 	if (!plot || !points || length < 2u) return;
@@ -376,14 +376,14 @@ void ssd1306_render_graph_line(
 		if (ssd1306_plot_coordinate_to_screen(plot, points[i - 1u].x, points[i - 1u].y, &x0, &y0) &&
 			ssd1306_plot_coordinate_to_screen(plot, points[i].x, points[i].y, &x1, &y1)
 		) {
-			ssd1306_render_line((T_Point){ x0, y0 }, (T_Point){ x1, y1 }, thickness);
+			ssd1306_render_line((Point_t){ x0, y0 }, (Point_t){ x1, y1 }, thickness);
 		}
 	}
 }
 
 // Draw filled bars from each graph value down to the plot's x-axis.
 void ssd1306_render_graph_bars(
-	const T_SSD1306_Plot *plot, const T_Point *points, uint8_t length, uint8_t bar_width
+	const SSD1306_Plot *plot, const Point_t *points, uint8_t length, uint8_t bar_width
 ) {
 	if (!plot || !points || !bar_width) return;
 
@@ -413,7 +413,7 @@ void ssd1306_render_graph_bars(
 
 // Fill the area between consecutive graph points and the plot's x-axis.
 void ssd1306_render_graph_fill(
-	const T_SSD1306_Plot *plot, const T_Point *points, uint8_t length
+	const SSD1306_Plot *plot, const Point_t *points, uint8_t length
 ) {
 	if (!plot || !points || length < 2u) return;
 	for (uint8_t i = 1; i < length; ++i) {
@@ -422,7 +422,7 @@ void ssd1306_render_graph_fill(
 			!ssd1306_plot_coordinate_to_screen(plot, points[i].x, points[i].y, &x1, &y1)
 		) continue;
 
-		T_Point segment[4] = {
+		Point_t segment[4] = {
 			{ x0, y0 }, { x1, y1 },
 			{ x1, plot->y_max },
 			{ x0, plot->y_max },
@@ -432,7 +432,7 @@ void ssd1306_render_graph_fill(
 }
 
 // Render plot axes and tick marks. x_max and y_max are inclusive endpoint coordinates.
-uint8_t ssd1306_render_plot_layout(T_SSD1306_Plot *plot) {
+uint8_t ssd1306_render_plot_layout(SSD1306_Plot *plot) {
 	if (!plot || plot->x_max <= plot->origin_x || plot->y_max <= plot->origin_y) return 0;
 	const char *h_label, *v_label;
 	uint8_t h_tick, v_tick;

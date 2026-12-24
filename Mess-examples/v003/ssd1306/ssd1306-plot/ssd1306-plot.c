@@ -21,11 +21,11 @@ uint8_t SSD1306_DATA(uint8_t *data, int length) {
 	return i2c_write_raw(&display, data, (size_t)length);
 }
 
-static const T_Point samples[] = {
+static const Point_t samples[] = {
 	{ 11, 12 }, { 25, 21 }, { 39, 17 }, { 53, 34 },
 	{ 67, 28 }, { 81, 42 }, { 95, 38 }, { 109, 50 }
 };
-static const T_Point swapped_samples[] = {
+static const Point_t swapped_samples[] = {
 	{ 10, 8 }, { 15, 22 }, { 20, 35 }, { 25, 48 },
 	{ 30, 60 }, { 35, 76 }, { 40, 92 }, { 55, 90 }
 };
@@ -43,7 +43,7 @@ static uint8_t advance_sample(uint8_t value) {
 	return (uint8_t)(value + sample_step);
 }
 
-static T_SSD1306_Plot plot = {
+static SSD1306_Plot plot = {
 	.x_label = "Sample X",
 	.y_label = "title",
 	.origin_x = 5,

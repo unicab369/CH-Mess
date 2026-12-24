@@ -72,7 +72,7 @@ int main(void) {
 
 	for (;;) {
 		uint32_t render_start = funSysTick32();
-		T_Point projected[8];
+		Point_t projected[8];
 		int16_t sin_x = sin_phase_q8(angle_x);
 		int16_t cos_x = sin_phase_q8(angle_x + 4096u);
 		int16_t sin_y = sin_phase_q8(angle_y);
