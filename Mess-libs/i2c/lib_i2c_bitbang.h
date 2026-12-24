@@ -1,7 +1,7 @@
 /*
  * Single-File-Header for SSD1306 emulated I2C interface
  * 02-12-2025 cnlohr
- * 12-23-2026 unithecat mod
+ * 12-23-2026 unithecat mod - hand written
  */
 
 #ifndef DIGITAL_WRITE
