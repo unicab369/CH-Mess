@@ -1,3 +1,10 @@
+/*
+ * CH32 UART
+ * 12-24-2026 unithecat
+ * Note: this code was handwritten - maybe it should stay that way :)
+ * modification of code found in Ch32fun
+ */
+
 #include "ch32fun.h"
 
 // Set UART baud rate here
@@ -79,7 +86,7 @@ void process_cmd(u8* buf) {
 		printf("Horay!\r\n");
 	} else {
 		printf("Invalid cmd: %s\r\n", buf);
-	}	
+	}
 }
 
 #define RX_BUF_LEN 16 // size of receive circular buffer
@@ -124,11 +131,11 @@ void uart_rx_task() {
 
 	// calculate head position based on DMA counter (modulo when DMA1_Channel5->CNTR = 0)
 	u32 head = (RX_BUF_LEN - DMA1_Channel5->CNTR) % RX_BUF_LEN; // current write position in rx_buf
-	
+
 	// process new bytes in rx_buf. when a newline character is detected, the command is copied to cmd_buf
 	while (tail != head)
 	{
-		if ( rx_buf[tail] == '\n' ) 
+		if ( rx_buf[tail] == '\n' )
 		{
 			cmd_end = tail;
 			u32 cmd_i = 0; // carret position in cmd_buf
@@ -155,7 +162,7 @@ void uart_rx_task() {
 			cmd_st = (cmd_end + 1) % RX_BUF_LEN;
 		}
 
-		// move to next position 
+		// move to next position
 		tail = (tail+1) % RX_BUF_LEN;
 	}
 }

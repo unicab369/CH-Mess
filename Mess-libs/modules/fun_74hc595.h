@@ -1,3 +1,9 @@
+/*
+ * 74hc595 driver
+ * 12-24-2026 unithecat
+ * Note: this code was handwritten - maybe it should stay that way :)
+ */
+
 // 74HC595 Datasheet: https://www.ti.com/lit/ds/symlink/sn74hc595.pdf
 
 #include "ch32fun.h"

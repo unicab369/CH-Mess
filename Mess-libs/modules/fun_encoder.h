@@ -1,3 +1,6 @@
+// 12-24-2026 unithecat
+// Note: This code was originally handwritten, some modifications were AI assisted
+
 #include "ch32fun.h"
 #include <stdio.h>
 
@@ -174,7 +177,7 @@ void fun_encoder_task(encoder_t *model) {
 			// Convert the low byte back into the signed -128..127 range.
 			uint8_t wrapped_pos = next_pos;
 			model->relative_pos = (wrapped_pos < 128) ? wrapped_pos
-													: (int16_t)wrapped_pos - 256;
+									: (int16_t)wrapped_pos - 256;
 		} else {
 			if (next_pos > INT8_MAX) next_pos = INT8_MAX;
 			else if (next_pos < INT8_MIN) next_pos = INT8_MIN;

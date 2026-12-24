@@ -1,5 +1,6 @@
 // MIT License
-// Copyright (c) 2025 UniTheCat
+// 2025 UniTheCat
+// Note: This code was originally handwritten, some modification were AI assisted
 
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -125,8 +126,7 @@ static inline void fun_irSender_timer_send(const u8 *data, u16 length) {
 	timer_bit_idx = 0;
 	// Begin the leader mark by enabling TIM1's carrier output.
 	TIM1->CCER |= TIM_CC1NE;
-	fun_irSender_timer_schedule(sender_config.leader_mark_us,
-		IR_TIMER_LEADER_MARK);
+	fun_irSender_timer_schedule(sender_config.leader_mark_us, IR_TIMER_LEADER_MARK);
 	// Start TIM2 after its first interval and state are ready.
 	TIM2->CTLR1 |= TIM_CEN;
 }

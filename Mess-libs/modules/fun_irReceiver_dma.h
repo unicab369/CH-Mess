@@ -1,3 +1,6 @@
+// 12-24-2026 unithecat
+// Note: This code was originally handwritten, some modifications were AI assisted
+
 #ifndef FUN_IRRECEIVER_DMA_H
 #define FUN_IRRECEIVER_DMA_H
 

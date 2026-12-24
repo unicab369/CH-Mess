@@ -2,6 +2,7 @@
 // 2026 unicab369
 // The original code was code was from E. Brombaugh ssd1306 implementation in ch32fun
 // removed and add methods which speed up the rendering at the cost of more Flash
+// Note: the original modifications were handwritten, then refined with AI under supervision.
 
 // Single-File-Header for using SPI OLED
 // 05-05-2023 E. Brombaugh

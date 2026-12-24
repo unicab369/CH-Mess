@@ -1,3 +1,10 @@
+/*
+ * Utility helpers
+ * 12-24-2026 unithecat
+ * Note: this code was generated
+ */
+
+
 #ifndef FUN_UTILITIES_H
 #define FUN_UTILITIES_H
 

@@ -1,4 +1,9 @@
-// stolen from the optiondata example
+/*
+ * Utility helpers
+ * 12-24-2026 unithecat
+ * Note: this code was handwritten
+ * stolen from the optiondata example
+ */
 
 #include "ch32fun.h"
 #include <stdio.h>

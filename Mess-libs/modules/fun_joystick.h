@@ -1,3 +1,9 @@
+/*
+ * Joystick driver
+ * 12-24-2026 unithecat
+ * Note: this code was handwritten - maybe it should stay that way :)
+ */
+
 #include "ch32fun.h"
 #include <stdio.h>
 

@@ -1,3 +1,9 @@
+/*
+ * Led driver
+ * 12-24-2026 unithecat
+ * Note: this code was generated
+ */
+
 #ifndef FUN_LED_H
 #define FUN_LED_H
 

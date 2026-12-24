@@ -1,11 +1,10 @@
 // Datasheet
 // Ref: https://www.mouser.com/datasheet/2/761/sx1276-1278113.pdf?srsltid=AfmBOorDqVAyhX5J-Lmr_4lud-BnEsvxK5Ckh002gdR3Nj9gTKy8Qciv
 
-// Copyright (c) 2025 UniTheCat
-// This is a large modification of the original code
-
 // MIT License
 // Copyright (c) 2016 Sandeep Mistry
+// 2025 UniTheCat
+// Note: This was handwritten. This is a large modification of the original code
 
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal

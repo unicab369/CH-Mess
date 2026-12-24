@@ -1,6 +1,6 @@
 // MIT License
-
-// Copyright (c) 2025 UniTheCat
+// 2025 UniTheCat
+// Note: This was handwritten - maybe it should stay that way :)
 
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -457,7 +457,7 @@ void fun_sx126x_printIQR_status(u8 chipMode, u8 cmdStatus) {
 	const char *chipModeStr = (chipMode == SX126X_CHIPMODE_RX) ? "RX" : 
 					(chipMode == SX126X_CHIPMODE_TX) ? "TX" : "__";
 	printf("chipMode %s, cmdStatus %d	 ", chipModeStr, cmdStatus);
-	
+
 	for (int i = 7; i >= 1; i--) printf("%d ", (buf[0] >> i) & 1);
 	printf("\n");
 	Delay_Ms(1);
@@ -551,7 +551,7 @@ void fun_sx126x_send(char* message, u8 len, u32 timeoutMs) {
 		printf("sx126x not ok\n");
 		return;
 	}
-	
+
 	//# 0xC0: get Status - ref: 13.5.1 `GetStatus`
 	u8 status;
 	sx126x_read_CMD(0xC0, &status, 1);
@@ -570,7 +570,7 @@ void fun_sx126x_send(char* message, u8 len, u32 timeoutMs) {
 	printf("*******TX: ");
 	fun_sx126x_printIQR_status(chipMode, cmdStatus);
 #endif
-	
+
 	//! packet configuration
 	// (preambleLen, headerType, payloadLen, crcOn, invertIQ)
 	fun_sx126x_setPacketParams(
@@ -601,6 +601,6 @@ void fun_sx126x_send(char* message, u8 len, u32 timeoutMs) {
 	//# 0x02: clear all IRQ status
 	fun_sx126x_clearIQR_status();
 	Delay_Ms(10);
-	
+
 	is_transmiting = 1;
 }

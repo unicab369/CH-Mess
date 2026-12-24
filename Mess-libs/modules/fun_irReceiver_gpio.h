@@ -1,5 +1,6 @@
 // MIT License
-// Copyright (c) 2025 UniTheCat
+// 2025 UniTheCat
+// Note: This code was originally handwritten, some modifications were AI assisted
 
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal

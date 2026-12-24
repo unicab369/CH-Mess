@@ -1,3 +1,9 @@
+/*
+ * LCD1602 driver
+ * 12-24-2026 unithecat
+ * Note: this code was handwritten - maybe it should stay that way :)
+ */
+
 #include "ch32fun.h"
 #include <stdint.h>
 #include <stdio.h>
@@ -6,7 +12,7 @@
 
 //# LCD1602 Pinouts
 //# Note: Use D7-D4 for 4bits mode, D7-D0 for 8bits mode
-// 1 - K (LED Cathode)	
+// 1 - K (LED Cathode)
 // 2 - A (LED Anode - 3.3Vdc)
 // 3 - D7 (MSB)
 // 4 - D6
