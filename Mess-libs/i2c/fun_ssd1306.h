@@ -97,7 +97,7 @@
 uint8_t SSD1306_DATA(uint8_t *data, int sz);
 
 static inline uint8_t SSD1306_CMD(uint8_t cmd) {
-	uint8_t packet[] = { 0x00u, cmd };
+	uint8_t packet[] = { 0x00, cmd };
 	return SSD1306_DATA(packet, sizeof(packet));
 }
 
