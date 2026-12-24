@@ -10,19 +10,30 @@
 #define RIGHT_SDA PC0
 #define DISPLAY_ADDRESS 0x3C
 
-static int display_scl;
-static int display_sda;
+static int selected_scl;
+static int selected_sda;
 
 // The fun_ssd1306 header uses one transport callback and one framebuffer.
 uint8_t SSD1306_DATA(uint8_t *data, int length) {
-	return i2c_bb_send_data(DISPLAY_ADDRESS, display_scl, display_sda, data, length);
+	if (length < 2) return 1;
+	i2c_bb_sendstart(selected_scl, selected_sda);
+	int r = i2c_bb_sendbyte(DISPLAY_ADDRESS << 1, selected_scl, selected_sda);
+	if(r) return r;
+
+	i2c_bb_sendbyte(data[0] == 0x00 ? 0x00 : 0x44, selected_scl, selected_sda);
+	for (int i = 1; i < length; ++i) {
+		if (i2c_bb_sendbyte(data[i], selected_scl, selected_sda)) return 1;
+	}
+
+	i2c_bb_sendstop(selected_scl, selected_sda);
+	return 0;
 }
 
 #include "../../../../Mess-libs/i2c/fun_ssd1306.h"
 
 static void draw_display(int scl, int sda, const char *title, const char *label) {
-	display_scl = scl;
-	display_sda = sda;
+	selected_scl = scl;
+	selected_sda = sda;
 	memset(frame_buffer, 0, sizeof(frame_buffer));
 	ssd1306_render_str(title, &font_7x5, 28, 12, ROTATE_0);
 	ssd1306_render_rect(8, 8, 112, 32);
@@ -34,19 +45,19 @@ int main(void) {
 	SystemInit();
 	funGpioInitAll();
 
-	// display_scl = LEFT_SCL;
-	// display_sda = LEFT_SDA;
+	// selected_scl = LEFT_SCL;
+	// selected_sda = LEFT_SDA;
 	// i2c_bb_setup(LEFT_SCL, LEFT_SDA);
-	// Delay_Us(20);
-	// ssd1306_setup(0x8F);
+	// Delay_Ms(1);
+	// if (ssd1306_setup(0x8F)) return 1;
 
-	display_scl = RIGHT_SCL;
-	display_sda = RIGHT_SDA;
+	selected_scl = RIGHT_SCL;
+	selected_sda = RIGHT_SDA;
 	i2c_bb_setup(RIGHT_SCL, RIGHT_SDA);
-	// Delay_Us(10);
-	ssd1306_setup(0x8F);
+	Delay_Ms(1);
+	if (ssd1306_setup(0x8F)) return 1;
 
-	// draw_display(LEFT_SCL, LEFT_SDA, "DISPLAY ONE", "LEFT 222");
+	// draw_display(LEFT_SCL, LEFT_SDA, "DISPLAY ONE", "LEFT");
 	draw_display(RIGHT_SCL, RIGHT_SDA, "DISPLAY TWO", "RIGHT");
 
 	for (;;) {}
