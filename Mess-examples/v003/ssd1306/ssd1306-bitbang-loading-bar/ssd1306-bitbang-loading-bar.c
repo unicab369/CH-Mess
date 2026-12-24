@@ -43,7 +43,7 @@ int main(void) {
 
 			for (uint8_t percent = 0; percent <= 100u; ++percent) {
 				ssd1306_show_percent(x, y, height, width, percent, 1, &x_progress);
-				Delay_Ms(1);
+				Delay_Us(100);
 			}
 			horizontal_ticks += (uint32_t)(funSysTick32() - start_ticks);
 		}
@@ -58,7 +58,7 @@ int main(void) {
 
 			for (uint8_t percent = 0; percent <= 100u; ++percent) {
 				ssd1306_show_percent(y_bar_x, y_bar_y, y_bar_height, y_bar_width, percent, 0, &y_progress);
-				Delay_Ms(1);
+				Delay_Us(100);
 			}
 
 			vertical_ticks += (uint32_t)(funSysTick32() - start_ticks);
