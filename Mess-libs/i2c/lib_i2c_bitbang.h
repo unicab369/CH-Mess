@@ -24,6 +24,13 @@
 #define I2C_DELAY(x) ADD_N_NOPS(x*1)
 #endif
 
+void i2c_bb_setup(int scl, int sda) {
+	PIN_PUSHPULL_MODE(scl);
+	PIN_PUSHPULL_MODE(sda);
+	DIGITAL_WRITE(scl, 1);
+	DIGITAL_WRITE(sda, 1);
+}
+
 static void i2c_bb_sendstart(int scl, int sda) {
 	I2C_DELAY(1); DIGITAL_WRITE(scl, 1);
 	I2C_DELAY(1); DIGITAL_WRITE(sda, 0);
