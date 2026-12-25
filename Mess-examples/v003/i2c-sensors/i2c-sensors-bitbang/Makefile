@@ -1,5 +1,5 @@
 TARGET_MCU := CH32V003
-TARGET := sensors-i2c-bitbang
+TARGET := i2c-sensors-bitbang
 
 include ../../../../ch32fun/ch32fun/ch32fun.mk
 

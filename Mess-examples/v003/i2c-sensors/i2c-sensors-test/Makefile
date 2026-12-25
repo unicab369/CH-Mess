@@ -1,5 +1,5 @@
 TARGET_MCU := CH32V003
-TARGET := sensors-i2c-test
+TARGET := i2c-sensors-test
 
 ADDITIONAL_C_FILES += ../../../../Mess-libs/i2c/lib_i2c.c
 

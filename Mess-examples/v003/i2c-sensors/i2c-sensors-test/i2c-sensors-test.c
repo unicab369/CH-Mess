@@ -61,6 +61,53 @@ uint16_t hexToDecimal(const uint8_t* hexArray, size_t length) {
 	return result;
 }
 
+struct SensorData;
+void i2c_getReadings(struct SensorData* data) {
+   // uint16_t lux = 0;
+	// uint16_t tempC = 0, tempF = 0, hum = 0;
+	// uint16_t busVoltage = 0, mA = 0;
+
+	//! BH1750 Reading
+	// int check = I2CTest(BH17_ADDR);
+
+	// if (check) data->lux = BH17_Read();
+
+	// char strOut[32];
+	// mini_snprintf(strOut, sizeof(strOut), "\nlux=%lu", lux);
+	// printf(strOut);
+
+	// //! SHT31 Reading
+	// int check2 = I2CTest(SHT3_ADDR);
+
+	// if (check2) {
+	// 	I2CWrite(SHT3_ADDR, SHT_LOWREP_FREE_CMD, sizeof(SHT_LOWREP_FREE_CMD));
+	// 	Delay_Ms(5);
+	// 	uint8_t buff[6];
+	// 	I2CRead(SHT3_ADDR, buff, 6);
+	// 	uint16_t rawTemp = (buff[0]<<8) + buff[1];
+	// 	uint16_t rawHum = (buff[3]<<8) + buff[4];
+
+	// 	// tempC = rawTemp*175/65535 - 45;
+	// 	data->tempF = rawTemp*63/13107 - 49;
+	// 	data->hum = rawHum*100/65535;
+	// }
+
+	// mini_snprintf(strOut, sizeof(strOut), "\nt=%lu, h=%lu", tempF, hum);
+	// printf(strOut);
+
+	// //! INA219 Reading
+	// int check3 = I2CTest(INA219_ADDR);
+
+	// if (check3) data->voltage = INA219_Read();
+
+   // printf("\n\rtemp=%lu, hum=%lu, lux=%lu, v=%lu, mA=%lu", tempC, hum, lux, busVoltage, mA);
+   // mini_snprintf(strOut, sizeof(strOut), "\nV=%lu, mA=%lu", busVoltage, mA);
+   // printf(strOut);
+
+   // uint8_t allValues[] = { 0xB1, 0xCA, 0xFF, 0xFF, 0xFF, 0xFF, 0xAA, 0xBB, 0xCC, 0xDD, 0xEE, 0x00, 0x0D, 0x0A };
+   // uint16_t allValues[] = { 0xCAB1, 0xFFFF, 0xFFFF, tempF, hum, lux, busVoltage, 0x0A0D };
+}
+
 i2c_err_t ret;
 uint8_t buff[8];
 
@@ -177,6 +224,7 @@ void test_bmp280() {
 	ret = i2c_read_reg(&dev_sensor, 0xF7, buff, 6);			// read sensors
 
 	uint32_t raw_pressure = (uint32_t)(buff[0]*4096 + buff[1]*16 + (buff[2]/16));
+	(void)raw_pressure;
 	uint32_t raw_temp = (uint32_t)(buff[3]*4096 + buff[4]*16 + (buff[5]/16));
 
 	uint32_t var1 = (raw_temp/16384 - bmp280_calib.dig_T1/1024) * bmp280_calib.dig_T2;
@@ -688,17 +736,19 @@ void test_ina219() {
 
 	ret = i2c_read_reg(&dev_sensor, 0x02, buff, 2);		// Read bus voltage
 	uint16_t bus_raw = (buff[1] << 8) | buff[0];
-	uint16_t bus = (bus_raw >> 3) * 4;				// in mV
+	(void)bus_raw;
+	uint16_t bus = (shunt_raw >> 3) * 4;				// in mV
 
 	ret = i2c_read_reg(&dev_sensor, 0x03, buff, 2);		// Read power
 	uint16_t power_raw = (buff[1] << 8) | buff[0];
 	uint16_t power = power_raw * powerLSB;				// in uW
+	(void)power;
 
 	ret = i2c_read_reg(&dev_sensor, 0x04, buff, 2);		// Read current
 	uint16_t current_raw = (buff[1] << 8) | buff[0];
 	uint16_t current = current_raw;						// in mA
 
-	printf("INA219 Shunt: %duV, Bus: %duV, Power: %duW, Current: %duA\n\n", shunt, bus, power, current);
+	printf("INA219 Shunt: %duV, Bus: %duV, Current: %duA\n\n", shunt, bus, current);
 }
 
 
