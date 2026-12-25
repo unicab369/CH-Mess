@@ -6,8 +6,6 @@
  */
 
 #include "ch32fun.h"
-#include <stdio.h>
-#include <string.h>
 
 // DMA transfer completion interrupt. It will fire when the DMA transfer is
 // complete.
@@ -85,22 +83,17 @@ static void uart_tx_blocking(const void *data, uint32_t len) {
 	while (!(USART1->STATR & USART_STATR_TC)) {}
 }
 
-//# UART RECEIVE
-void process_cmd(u8* buf) {
-	if (strncmp((char*)buf, "toggle\r\n", 9) == 0) {
-		GPIOC->OUTDR ^= (1<<7);
-		printf("Horay!\r\n");
-	} else {
-		printf("Invalid cmd: %s\r\n", buf);
-	}
-}
-
 #define RX_BUF_LEN 16 // size of receive circular buffer
 
 u8 rx_buf[RX_BUF_LEN] = {0}; // DMA receive buffer for incoming data
 u8 cmd_buf[RX_BUF_LEN] = {0}; // buffer for complete command strings
 
-void uart_rx_setup() {
+// Application callback receives each line's bytes and length, including newline.
+void UART_RX_ON_RECEIVE(const u8 *buf, u32 len);
+
+void uart_dma_rx_setup(void) {
+	// USART1 RX input on PD6.
+	funPinMode(PD6, GPIO_CNF_IN_FLOATING);
 	// enable rx pin
 	USART1->CTLR1 |= USART_CTLR1_RE;
 	// enable usart's dma rx requests
@@ -127,7 +120,7 @@ void uart_rx_setup() {
 	DMA1_Channel5->CFGR = DMA_CFGR1_CIRC | DMA_CFGR1_MINC | DMA_CFGR1_EN;
 }
 
-void uart_rx_task() {
+void uart_dma_rx_task(void) {
 	static u32 tail = 0; // current read position in rx_buf
 	static u32 cmd_end = 0; // end index of current command in rx_buf
 	static u32 cmd_st = 0; // start index of current command in rx_buf
@@ -138,25 +131,15 @@ void uart_rx_task() {
 	while (tail != head) {
 		if ( rx_buf[tail] == '\n' ) {
 			cmd_end = tail;
-			u32 cmd_i = 0; // carret position in cmd_buf
+			u32 cmd_len = (cmd_end + RX_BUF_LEN - cmd_st) % RX_BUF_LEN + 1;
+			u32 rx_i = cmd_st;
 
-			if (cmd_end > cmd_st) {
-				for (u32 rx_i = cmd_st; rx_i < cmd_end + 1; rx_i++, cmd_i++) {
-					cmd_buf[cmd_i] = rx_buf[rx_i];
-				}
-			}
-			else if (cmd_st > cmd_end) { // handle wrap around
-				for (u32 rx_i = cmd_st; rx_i < RX_BUF_LEN; rx_i++, cmd_i++) {
-					cmd_buf[cmd_i] = rx_buf[rx_i];
-				}
-				for (u32 rx_i = 0; rx_i < cmd_end + 1; rx_i++, cmd_i++) {
-					cmd_buf[cmd_i] = rx_buf[rx_i];
-				}
+			for (u32 cmd_i = 0; cmd_i < cmd_len; cmd_i++) {
+				cmd_buf[cmd_i] = rx_buf[rx_i];
+				rx_i = (rx_i + 1) % RX_BUF_LEN;
 			}
 
-			// null terminate
-			cmd_buf[cmd_i] = '\0';
-			process_cmd(cmd_buf);
+			UART_RX_ON_RECEIVE(cmd_buf, cmd_len);
 			// update start position for next command
 			cmd_st = (cmd_end + 1) % RX_BUF_LEN;
 		}

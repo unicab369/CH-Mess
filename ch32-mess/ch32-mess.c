@@ -34,6 +34,19 @@ uint32_t WS2812BLEDCallback(int ledIdx) {
 
 #ifdef UART_ENABLED
 	#include "../Mess-libs/modules/fun_uart.h"				// 168 Bytes? + RAM 48 Bytes
+	void uart_process_command(const u8 *buf, u32 len) {
+		static const char toggle_command[] = "TOGGLE\r\n";
+		if (len == sizeof(toggle_command) - 1 &&
+				memcmp(buf, toggle_command, sizeof(toggle_command) - 1) == 0) {
+			GPIOC->OUTDR ^= (1 << 7);
+			printf("PC7 TOGGLED\r\n");
+		} else {
+			printf("UNKNOWN COMMAND\r\n");
+		}
+	}
+	void UART_RX_ON_RECEIVE(const u8 *buf, u32 len) {
+		uart_process_command(buf, len);
+	}
 #endif
 
 #ifdef I2C_ENABLED
@@ -213,7 +226,7 @@ int main1() {
 	#ifdef UART_ENABLED
 		uart_setup();
 		dma_uart_setup();
-		uart_rx_setup();
+		uart_dma_rx_setup();
 	#endif
 	
 	// //# TIM1: uses PD0(CH1)
@@ -285,7 +298,7 @@ int main1() {
 		// fun_timPWM_task(now, &pwm_CH1c);
 
 		#ifdef UART_ENABLED
-			uart_rx_task();
+			uart_dma_rx_task();
 		#endif
 		
 		#ifdef SX127X_ENABLED
