@@ -7,26 +7,26 @@
 * Alt 1:	SCL = PD1		SDA = PD0
 * Alt 2:	SCL = PC5		SDA = PC6
 *
-* See GitHub Repo for more information: 
+* See GitHub Repo for more information:
 * https://github.com/ADBeta/CH32V003_lib_i2c
 * Released under the MIT Licence
 * Copyright ADBeta (c) 2024 - 2025
 *
 * Permission is hereby granted, free of charge, to any person obtaining a copy
 * of this software and associated documentation files (the "Software"), to
-* deal in the Software without restriction, including without limitation the 
-* rights to use, copy, modify, merge, publish, distribute, sublicense, and/or 
-* sell copies of the Software, and to permit persons to whom the Software is 
+* deal in the Software without restriction, including without limitation the
+* rights to use, copy, modify, merge, publish, distribute, sublicense, and/or
+* sell copies of the Software, and to permit persons to whom the Software is
 * furnished to do so, subject to the following conditions:
-* The above copyright notice and this permission notice shall be included in 
+* The above copyright notice and this permission notice shall be included in
 * all copies or substantial portions of the Software.
 *
-* THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, 
-* EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF 
+* THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+* EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
 * MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
 * IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
-* DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR 
-* OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE 
+* DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+* OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE
 * USE OR OTHER DEALINGS IN THE SOFTWARE.
 ******************************************************************************/
 #include "lib_i2c.h"
@@ -209,7 +209,7 @@ i2c_err_t i2c_init(i2c_device_t *dev)
 
 	// Clear, then set the GPIO Settings for SCL and SDA, on the selected port
 	I2C_PORT->CFGLR &= ~(0x0F << (4 * I2C_PIN_SDA));
-	I2C_PORT->CFGLR |= (GPIO_Speed_10MHz | GPIO_CNF_OUT_OD_AF) << (4 * I2C_PIN_SDA);	
+	I2C_PORT->CFGLR |= (GPIO_Speed_10MHz | GPIO_CNF_OUT_OD_AF) << (4 * I2C_PIN_SDA);
 	I2C_PORT->CFGLR &= ~(0x0F << (4 * I2C_PIN_SCL));
 	I2C_PORT->CFGLR |= (GPIO_Speed_10MHz | GPIO_CNF_OUT_OD_AF) << (4 * I2C_PIN_SCL);
 
@@ -240,7 +240,7 @@ i2c_err_t i2c_ping(const uint8_t addr)
 {
 	// Create a temporary i2c device using passed addr
 	i2c_device_t tmp_dev = {.type = I2C_ADDR_7BIT, .addr = addr};
-	
+
 	// Wait for the bus to become free
 	i2c_err_t i2c_ret = i2c_wait();
 
@@ -272,7 +272,7 @@ i2c_err_t i2c_read_raw(const i2c_device_t *dev,     uint8_t *buf,
 {
 	// Wait for the I2C Bus to be Available
 	i2c_err_t i2c_ret = i2c_wait();
-	
+
 	// Start the I2C Bus and send the Write Address byte
 	if(i2c_ret == I2C_OK) { i2c_start(); i2c_ret = i2c_send_addr_write(dev); }
 

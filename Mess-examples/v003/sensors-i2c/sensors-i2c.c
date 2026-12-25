@@ -1,9 +1,9 @@
 #include "ch32fun.h"
 #include <stdio.h>
 
-#include "../lib_i2c.h"
-#include "../fun_ssd1306.h"
-#include "../../modules/systick_irq.h"
+#include "../../../Mess-libs/i2c/lib_i2c.h"
+#include "../../../Mess-libs/i2c/fun_ssd1306.h"
+#include "../../../Mess-libs/modules/systick_irq.h"
 
 #ifndef PACKED
 #define PACKED __attribute__((packed))
@@ -15,14 +15,6 @@ i2c_device_t dev_ssd1306 = {
 	.addr = 0x3C,				// Default address for SSD1306
 	.regb = 1,
 };
-
-/* send OLED command byte */
-uint8_t SSD1306_CMD(uint8_t cmd) {
-	uint8_t pkt[2];
-	pkt[0] = 0;
-	pkt[1] = cmd;
-	return i2c_write_raw(&dev_ssd1306, pkt, 2);
-}
 
 /* send OLED data packet (up to 32 bytes) */
 uint8_t SSD1306_DATA(uint8_t *data, int sz) {
@@ -61,11 +53,11 @@ i2c_device_t dev_sensor = {
 
 uint16_t hexToDecimal(const uint8_t* hexArray, size_t length) {
 	uint16_t result = 0;
-	
+
 	for (size_t i = 0; i < length; i++) {
 		result = (result << 8) | hexArray[i];
 	}
-	
+
 	return result;
 }
 
@@ -77,8 +69,8 @@ void i2c_getReadings(struct SensorData* data) {
 	//! BH1750 Reading
 	// int check = I2CTest(BH17_ADDR);
 
-	// if (check) { 
-	// 	data->lux = BH17_Read(); 
+	// if (check) {
+	// 	data->lux = BH17_Read();
 	// }
 
 	// char strOut[32];
@@ -115,7 +107,7 @@ void i2c_getReadings(struct SensorData* data) {
 
    // printf("\n\rtemp=%lu, hum=%lu, lux=%lu, v=%lu, mA=%lu", tempC, hum, lux, busVoltage, mA);
    // mini_snprintf(strOut, sizeof(strOut), "\nV=%lu, mA=%lu", busVoltage, mA);
-   // printf(strOut);		
+   // printf(strOut);
 
    // uint8_t allValues[] = { 0xB1, 0xCA, 0xFF, 0xFF, 0xFF, 0xFF, 0xAA, 0xBB, 0xCC, 0xDD, 0xEE, 0x00, 0x0D, 0x0A };
    // uint16_t allValues[] = { 0xCAB1, 0xFFFF, 0xFFFF, tempF, hum, lux, busVoltage, 0x0A0D };
@@ -356,7 +348,7 @@ void test_vl53l0x() {
 	ret = i2c_read_reg(&dev_sensor, 0xC0, &status, 1);		// Read system status register
 	printf("Error0: %d\n", ret);
 	printf("status: %02X\n", status);						// expect 0xEE
-	
+
 	// ret = i2c_write_reg(&dev_sensor, 0x88, (uint8_t[]){0x00}, 1);		// Start initialization
 
 	// ret = i2c_write_reg(&dev_sensor, 0x80, (uint8_t[]){0x01}, 1);
@@ -381,7 +373,7 @@ void test_vl53l0x() {
 	printf("Error0: %d\n", ret);
 	printf("VL53L0X Read reg 0x13: %02X\n", buff[0]);
 
-	Delay_Ms(100);	
+	Delay_Ms(100);
 	ret = i2c_read_reg(&dev_sensor, 0x14 + 10, buff, 2);				// Read distance register
 	printf("Error1: %d\n", ret);
 
@@ -405,11 +397,11 @@ void test_ens160() {
 
 	// get Air Quality Index (AQI)
 	// value: 1 - excelent, 2 - good, 3 - fair, 4 - poor, 5 - very poor
-	ret = i2c_read_reg(&dev_sensor, 0x21, buff, 5);		
+	ret = i2c_read_reg(&dev_sensor, 0x21, buff, 5);
 	printf("ENS160 AQI: %d\n", buff[0]);
 
 	// get Total Volatile Organic Compounds (TVOC)
-	// value range: 0 - 65000 ppb	
+	// value range: 0 - 65000 ppb
 	uint16_t tvoc = (buff[2] << 8) | buff[1];
 	printf("ENS160 TVOC: %d\n", tvoc);
 
@@ -432,11 +424,11 @@ void test_sgp30() {
 	printf("Error0: %d\n", ret);					// Initialize SGP30
 	ret = i2c_read_raw(&dev_sensor, buff, 3);		// Read ID
 	printf("Error1: %d\n", ret);
-	uint32_t id = (buff[0] << 16) | (buff[1] << 8) | buff[2];		// Get ID	
+	uint32_t id = (buff[0] << 16) | (buff[1] << 8) | buff[2];		// Get ID
 	printf("SGP30 ID: %04X\n", id);
 
 	ret = i2c_write_raw(&dev_sensor, (uint8_t[]){0x20, 0x03}, 2);
-	printf("Error2: %d\n", ret);		// Initialize SGP30	
+	printf("Error2: %d\n", ret);		// Initialize SGP30
 
 	ret = i2c_write_raw(&dev_sensor, (uint8_t[]){0x20, 0x08}, 2);
 	printf("Error0: %d\n", ret);		// Start measurement
@@ -476,12 +468,12 @@ void test_scd40() {
 
 	ret = i2c_write_raw(&dev_sensor, (uint8_t[]){0xEC, 0x05}, 2);	// read measurement
 	printf("Error1: %d\n", ret);
-	
+
 	ret = i2c_read_raw(&dev_sensor, buff, 8);		// Read sensor data
 	printf("Error2: %d\n", ret);
 
 	uint16_t co2 = (buff[0] << 8) | buff[1];		// CO2 in ppm
-	uint16_t temp_raw = (buff[3] << 8) | buff[4];	
+	uint16_t temp_raw = (buff[3] << 8) | buff[4];
 	uint16_t temp = (temp_raw * 175) >> 16;			// >> 16 is equivalent to / 65536
 	uint16_t hum_raw = (buff[6] << 8) | buff[6];
 	uint16_t hum = (hum_raw * 100) >> 16;			// >> 16 is equivalent to / 65536
@@ -496,7 +488,7 @@ void test_mpu6050() {
 		printf("MPU6050 not found\n");
 		return;
 	}
-    
+
 	ret = i2c_write_reg(&dev_sensor, 0x6B, (uint8_t[]){0x00}, 1);	// Reset MPU6050
 
 	ret = i2c_read_reg(&dev_sensor, 0x3B, buff, 6);
@@ -681,7 +673,7 @@ void test_sht3x() {
 	ret = i2c_write_reg(&dev_sensor, 0x30, (uint8_t[]){0xA2}, 1);
 	// ret = i2c_write_raw(&dev_sensor, (uint8_t[]){0x30, 0xA2}, 2);
 	Delay_Ms(20);	//! REQUIRED
-	
+
 	// High repeatability, 1 update per second
 	ret = i2c_write_raw(&dev_sensor, (uint8_t[]){0x21, 0x30}, 2);
 	Delay_Ms(20);	//! REQUIRED
@@ -787,7 +779,7 @@ void test_ds3231() {
 	printf("Error1: %d\n", ret);
 
 	// print date and time
-	printf("%d/%d/%lu %d:%d:%d\n", 
+	printf("%d/%d/%lu %d:%d:%d\n",
 		bcd_to_decimal(buff[4]), bcd_to_decimal(buff[5]), bcd_to_decimal(buff[6]) + 2000,
 		bcd_to_decimal(buff[2]), bcd_to_decimal(buff[1]), bcd_to_decimal(buff[0]));
 }
@@ -838,7 +830,7 @@ char str_output[SSD1306_STR_SIZE];
 
 void i2c_scan_callback(const uint8_t addr) {
 	if (addr == 0x00 || addr == 0x7F) return; // Skip reserved addresses
-	
+
 	static int line = 1;
 	sprintf(str_output, "I2C: 0x%02X", addr);
 	printf("%s\n", str_output);
@@ -866,7 +858,7 @@ void i2c_device_tests() {
 	// test_max30102();
 	// test_amg88xx();
 	// test_apds9960();
-	test_ina219();
+	// test_ina219();
     test_bh1750();
 	test_sht3x();
 }
@@ -881,7 +873,7 @@ int main() {
 
 	if(i2c_init(&dev_ssd1306) != I2C_OK) {
 		printf("Failed to init I2C\n");
-	} 
+	}
 	else {
 		if (i2c_ping(0x3C) == I2C_OK) {
 			ssd1306_setup(0x8F);
