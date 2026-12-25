@@ -14,6 +14,7 @@ int main(void) {
 	funGpioInitAll();
 
 	// Configure USART1 at 115200 baud, then enable circular DMA reception on PD6.
+	// test to work with 250000 baud
 	uart_setup(115200);
 	uart_dma_rx_setup();
 
