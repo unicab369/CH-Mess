@@ -638,7 +638,7 @@ void test_amg88xx() {
 
 	// print out each line
 	for (int i=0; i<8; i++) {
-		printf("%lu, %lu, %lu, %lu, %lu, %lu, %lu, %lu\n", 
+		printf("%lu, %lu, %lu, %lu, %lu, %lu, %lu, %lu\n",
 		pixels[i*8], pixels[i*8+1], pixels[i*8+2], pixels[i*8+3], pixels[i*8+4], pixels[i*8+5], pixels[i*8+6], pixels[i*8+7]);
 	}
 }

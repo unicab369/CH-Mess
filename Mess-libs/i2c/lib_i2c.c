@@ -346,9 +346,6 @@ i2c_err_t i2c_write_raw(const i2c_device_t *dev,    const uint8_t *buf,
 	i2c_stop();
 
 	return i2c_ret;
-
-
-
 }
 
 
