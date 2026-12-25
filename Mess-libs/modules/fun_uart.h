@@ -9,10 +9,6 @@
 #include <stdio.h>
 #include <string.h>
 
-// Set UART baud rate here
-#define UART_BR 115200
-
-
 // DMA transfer completion interrupt. It will fire when the DMA transfer is
 // complete.
 __attribute__((interrupt)) __attribute__((section(".srodata")))
@@ -21,7 +17,9 @@ void DMA1_Channel4_IRQHandler(void) {
 	DMA1->INTFCR |= DMA_CTCIF4;
 }
 
-static void uart_setup(void) {
+static void uart_setup(uint32_t baudrate) {
+	if (baudrate == 0) return;
+
 	// Enable UART and GPIOD
 	RCC->APB2PCENR |= RCC_APB2Periph_GPIOD | RCC_APB2Periph_USART1;
 
@@ -36,21 +34,11 @@ static void uart_setup(void) {
 	USART1->CTLR3 = 0;
 
 	// Set baud rate and enable UART
-	USART1->BRR = ((FUNCONF_SYSTEM_CORE_CLOCK) + (UART_BR)/2) / (UART_BR);
+	USART1->BRR = (FUNCONF_SYSTEM_CORE_CLOCK + baudrate / 2) / baudrate;
 	USART1->CTLR1 |= CTLR1_UE_Set;
 }
 
-// Blocking UART transmit for short messages that do not need DMA.
-static void uart_tx_polling(const void *data, uint32_t len) {
-	const uint8_t *bytes = (const uint8_t *)data;
-	for (uint32_t i = 0; i < len; i++) {
-		while (!(USART1->STATR & USART_STATR_TXE)) {}
-		USART1->DATAR = bytes[i];
-	}
-	while (!(USART1->STATR & USART_STATR_TC)) {}
-}
-
-static void dma_uart_setup(void) {
+static void uart_dma_setup(void) {
 	// Enable DMA peripheral
 	RCC->AHBPCENR = RCC_AHBPeriph_SRAM | RCC_AHBPeriph_DMA1;
 	// Enable USART1 TX DMA requests.
@@ -77,7 +65,7 @@ static void dma_uart_setup(void) {
 	NVIC_EnableIRQ(DMA1_Channel4_IRQn);
 }
 
-static void dma_uart_tx(const void *data, uint32_t len) {
+static void uart_dma_tx(const void *data, uint32_t len) {
 	// Disable DMA channel (just in case a transfer is pending)
 	DMA1_Channel4->CFGR &= ~DMA_CFGR1_EN;
 	// Set transfer length and source address
@@ -87,6 +75,15 @@ static void dma_uart_tx(const void *data, uint32_t len) {
 	DMA1_Channel4->CFGR |= DMA_CFGR1_EN;
 }
 
+// Blocking UART transmit for short messages that do not need DMA.
+static void uart_tx_blocking(const void *data, uint32_t len) {
+	const uint8_t *bytes = (const uint8_t *)data;
+	for (uint32_t i = 0; i < len; i++) {
+		while (!(USART1->STATR & USART_STATR_TXE)) {}
+		USART1->DATAR = bytes[i];
+	}
+	while (!(USART1->STATR & USART_STATR_TC)) {}
+}
 
 //# UART RECEIVE
 void process_cmd(u8* buf) {
