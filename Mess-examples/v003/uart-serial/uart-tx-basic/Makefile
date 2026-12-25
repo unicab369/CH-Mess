@@ -1,5 +1,5 @@
 TARGET_MCU := CH32V003
-TARGET := uart-dma-basic
+TARGET := uart-tx-basic
 
 include ../../../../ch32fun/ch32fun/ch32fun.mk
 

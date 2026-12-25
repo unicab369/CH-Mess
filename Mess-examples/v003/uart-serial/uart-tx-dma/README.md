@@ -1,4 +1,4 @@
-# UART DMA basic
+# UART TX DMA
 
 This example sends `Hello from CH32V003 UART1 via fun_uart!` about once per
 second using `Mess-libs/modules/fun_uart.h`. It measures from DMA start until

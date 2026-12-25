@@ -2,7 +2,7 @@
 #include "../../../../Mess-libs/modules/fun_uart.h"
 #include <stdio.h>
 
-static const char message[] = "Hello from CH32V003 UART1 via fun_uart!\r\n";
+static const char message[] = "Hello from CH32V003 UART1 dma\r\n";
 volatile uint32_t tx_dma_ticks;
 
 int main(void) {

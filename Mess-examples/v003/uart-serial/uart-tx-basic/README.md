@@ -1,4 +1,4 @@
-# UART basic
+# UART TX basic
 
 This example sends a message about once per second using USART1 polling,
 without DMA. Like `encoder-basic`, it schedules sends by checking elapsed
