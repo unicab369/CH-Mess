@@ -3,8 +3,7 @@
 #include <stdio.h>
 
 #define UART_TX_PIN PD5
-// #define UART_BAUD 115200
-#define UART_BAUD 9600
+#define UART_BAUD 115200
 
 int main(void) {
 	static const char message[] = "Hello from CH32V003 bitbang UART!\r\n";
