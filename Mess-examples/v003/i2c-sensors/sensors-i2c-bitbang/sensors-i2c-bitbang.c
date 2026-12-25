@@ -3,7 +3,7 @@
 #include "ch32fun.h"
 
 #define I2C_DELAY(x) ADD_N_NOPS(x*10)
-#include "../../../Mess-libs/i2c/lib_i2c_bitbang.h"
+#include "../../../../Mess-libs/i2c/lib_i2c_bitbang.h"
 
 #define I2C_SCL PC2
 #define I2C_SDA PC1

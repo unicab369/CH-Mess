@@ -61,59 +61,6 @@ uint16_t hexToDecimal(const uint8_t* hexArray, size_t length) {
 	return result;
 }
 
-void i2c_getReadings(struct SensorData* data) {
-   // uint16_t lux = 0;
-	// uint16_t tempC = 0, tempF = 0, hum = 0;
-	// uint16_t busVoltage = 0, mA = 0;
-
-	//! BH1750 Reading
-	// int check = I2CTest(BH17_ADDR);
-
-	// if (check) {
-	// 	data->lux = BH17_Read();
-	// }
-
-	// char strOut[32];
-	// mini_snprintf(strOut, sizeof(strOut), "\nlux=%lu", lux);
-	// printf(strOut);
-
-	// //! SHT31 Reading
-	// int check2 = I2CTest(SHT3_ADDR);
-
-	// if (check2) {
-	// 	I2CWrite(SHT3_ADDR, SHT_LOWREP_FREE_CMD, sizeof(SHT_LOWREP_FREE_CMD));
-	// 	Delay_Ms(5);
-	// 	uint8_t buff[6];
-	// 	I2CRead(SHT3_ADDR, buff, 6);
-
-	// 	uint16_t rawTemp = 0, rawHum = 0;
-	// 	rawTemp = (buff[0]<<8) + buff[1];
-	// 	rawHum = (buff[3]<<8) + buff[4];
-
-	// 	// tempC = rawTemp*175/65535 - 45;
-	// 	data->tempF = rawTemp*63/13107 - 49;
-	// 	data->hum = rawHum*100/65535;
-	// }
-
-	// mini_snprintf(strOut, sizeof(strOut), "\nt=%lu, h=%lu", tempF, hum);
-	// printf(strOut);
-
-	// //! INA219 Reading
-	// int check3 = I2CTest(INA219_ADDR);
-
-	// if (check3) {
-	// 	data->voltage = INA219_Read();
-	// }
-
-   // printf("\n\rtemp=%lu, hum=%lu, lux=%lu, v=%lu, mA=%lu", tempC, hum, lux, busVoltage, mA);
-   // mini_snprintf(strOut, sizeof(strOut), "\nV=%lu, mA=%lu", busVoltage, mA);
-   // printf(strOut);
-
-   // uint8_t allValues[] = { 0xB1, 0xCA, 0xFF, 0xFF, 0xFF, 0xFF, 0xAA, 0xBB, 0xCC, 0xDD, 0xEE, 0x00, 0x0D, 0x0A };
-   // uint16_t allValues[] = { 0xCAB1, 0xFFFF, 0xFFFF, tempF, hum, lux, busVoltage, 0x0A0D };
-}
-
-
 i2c_err_t ret;
 uint8_t buff[8];
 
@@ -221,9 +168,9 @@ void test_bmp280() {
 	ret = i2c_read_reg(&dev_sensor, 0x8C, buff, 2);
 	bmp280_calib.dig_T3 =  (int16_t)(buff[1] << 8) | buff[0];
 
-	printf("dig_T1: %lu\n", bmp280_calib.dig_T1);
-	printf("dig_T2: %lu\n", bmp280_calib.dig_T2);
-	printf("dig_T3: %ld\n", bmp280_calib.dig_T3);
+	printf("dig_T1: %d\n", bmp280_calib.dig_T1);
+	printf("dig_T2: %d\n", bmp280_calib.dig_T2);
+	printf("dig_T3: %d\n", bmp280_calib.dig_T3);
 
 	ret = i2c_write_reg(&dev_sensor, 0xF4, (uint8_t[]){0x5D}, 1);
 	printf("Error1: %d\n", ret);
@@ -309,7 +256,7 @@ void test_max44009() {
 
 	uint16_t lux = (1 << exponent) * mantissa * 45;
 	printf("Max44009: %02X %02X\n", buff[0], buff[1]);
-	printf("lux*1000: %lu\n", lux);
+	printf("lux*1000: %u\n", (unsigned)lux);
 }
 
 void test_ap3216() {
@@ -425,7 +372,7 @@ void test_sgp30() {
 	ret = i2c_read_raw(&dev_sensor, buff, 3);		// Read ID
 	printf("Error1: %d\n", ret);
 	uint32_t id = (buff[0] << 16) | (buff[1] << 8) | buff[2];		// Get ID
-	printf("SGP30 ID: %04X\n", id);
+	printf("SGP30 ID: %04lX\n", id);
 
 	ret = i2c_write_raw(&dev_sensor, (uint8_t[]){0x20, 0x03}, 2);
 	printf("Error2: %d\n", ret);		// Initialize SGP30
@@ -628,18 +575,20 @@ void test_amg88xx() {
 	}
 
 	uint16_t pixels[64];
-	ret = i2c_read_reg(&dev_sensor, 0x80, buff, 128);
+	uint8_t pixel_bytes[128];
+	ret = i2c_read_reg(&dev_sensor, 0x80, pixel_bytes, sizeof(pixel_bytes));
 	printf("Error0: %d\n", ret);
 
 	for (int i=0; i<64; i++) {
-		uint16_t raw = (buff[i*2] << 8) | buff[i*2+1];
+		uint16_t raw = (pixel_bytes[i*2] << 8) | pixel_bytes[i*2+1];
 		pixels[i] = raw * .25;
 	}
 
 	// print out each line
 	for (int i=0; i<8; i++) {
-		printf("%lu, %lu, %lu, %lu, %lu, %lu, %lu, %lu\n",
-		pixels[i*8], pixels[i*8+1], pixels[i*8+2], pixels[i*8+3], pixels[i*8+4], pixels[i*8+5], pixels[i*8+6], pixels[i*8+7]);
+		printf("%u, %u, %u, %u, %u, %u, %u, %u\n",
+		(unsigned)pixels[i*8], (unsigned)pixels[i*8+1], (unsigned)pixels[i*8+2], (unsigned)pixels[i*8+3],
+		(unsigned)pixels[i*8+4], (unsigned)pixels[i*8+5], (unsigned)pixels[i*8+6], (unsigned)pixels[i*8+7]);
 	}
 }
 
@@ -739,7 +688,7 @@ void test_ina219() {
 
 	ret = i2c_read_reg(&dev_sensor, 0x02, buff, 2);		// Read bus voltage
 	uint16_t bus_raw = (buff[1] << 8) | buff[0];
-	uint16_t bus = (shunt_raw >> 3) * 4;				// in mV
+	uint16_t bus = (bus_raw >> 3) * 4;				// in mV
 
 	ret = i2c_read_reg(&dev_sensor, 0x03, buff, 2);		// Read power
 	uint16_t power_raw = (buff[1] << 8) | buff[0];
@@ -749,7 +698,7 @@ void test_ina219() {
 	uint16_t current_raw = (buff[1] << 8) | buff[0];
 	uint16_t current = current_raw;						// in mA
 
-	printf("INA219 Shunt: %duV, Bus: %duV, Current: %duA\n\n", shunt, bus, current);
+	printf("INA219 Shunt: %duV, Bus: %duV, Power: %duW, Current: %duA\n\n", shunt, bus, power, current);
 }
 
 
@@ -779,8 +728,8 @@ void test_ds3231() {
 	printf("Error1: %d\n", ret);
 
 	// print date and time
-	printf("%d/%d/%lu %d:%d:%d\n",
-		bcd_to_decimal(buff[4]), bcd_to_decimal(buff[5]), bcd_to_decimal(buff[6]) + 2000,
+	printf("%d/%d/%u %d:%d:%d\n",
+		bcd_to_decimal(buff[4]), bcd_to_decimal(buff[5]), (unsigned)(bcd_to_decimal(buff[6]) + 2000),
 		bcd_to_decimal(buff[2]), bcd_to_decimal(buff[1]), bcd_to_decimal(buff[0]));
 }
 
