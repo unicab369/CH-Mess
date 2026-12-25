@@ -15,7 +15,7 @@
 #define DIGITAL_READ(pin) funDigitalRead((pin))
 #endif
 
-static void uart_bitbang_tx(int pin, uint32_t bit_ticks, const char *text) {
+static void uart_bb_tx(int pin, uint32_t bit_ticks, const char *text) {
 	if (bit_ticks == 0) return;
 
 	while (*text) {
@@ -39,7 +39,7 @@ static void uart_bitbang_tx(int pin, uint32_t bit_ticks, const char *text) {
 }
 
 // Wait for one 8N1 byte. Returns 1 for a valid frame, 0 for a bad start/stop bit.
-static int uart_bitbang_rx_byte(int pin, uint32_t bit_ticks, uint8_t *data) {
+static int uart_bb_rx_byte(int pin, uint32_t bit_ticks, uint8_t *data) {
 	if (bit_ticks == 0 || data == 0) return 0;
 
 	while (DIGITAL_READ(pin)) {} // wait for start bit
@@ -65,13 +65,13 @@ static int uart_bitbang_rx_byte(int pin, uint32_t bit_ticks, uint8_t *data) {
 
 // Blocks until a newline is received. Returns the stored line length,
 // including the newline, and always NUL-terminates when line_size is nonzero.
-static uint32_t uart_bitbang_rx_line(int pin, uint32_t bit_ticks, char *line, uint32_t line_size) {
+static uint32_t uart_bb_rx_line(int pin, uint32_t bit_ticks, char *line, uint32_t line_size) {
 	if (line == 0 || line_size == 0 || bit_ticks == 0) return 0;
 
 	uint32_t line_len = 0;
 	uint8_t received;
 	for (;;) {
-		if (!uart_bitbang_rx_byte(pin, bit_ticks, &received)) continue;
+		if (!uart_bb_rx_byte(pin, bit_ticks, &received)) continue;
 
 		if (line_len < line_size - 1) {
 			line[line_len++] = (char)received;

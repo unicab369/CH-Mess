@@ -22,7 +22,7 @@ int main(void) {
 		if (now - last_send_ticks >= DELAY_MS_TIME * 1000u) {
 			last_send_ticks = now;
 			uint32_t start_ticks = funSysTick32();
-			uart_bitbang_tx(UART_TX_PIN, bit_ticks, message);
+			uart_bb_tx(UART_TX_PIN, bit_ticks, message);
 			uint32_t tx_ticks = funSysTick32() - start_ticks;
 
 			// ~ 1750k ticks - 9600

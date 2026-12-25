@@ -16,7 +16,7 @@ int main(void) {
 	printf("bit_ticks: %lu\n", bit_ticks);
 
 	for (;;) {
-		uint32_t line_len = uart_bitbang_rx_line(UART_RX_PIN, bit_ticks, line, sizeof(line));
+		uint32_t line_len = uart_bb_rx_line(UART_RX_PIN, bit_ticks, line, sizeof(line));
 		if (line_len) printf("%s", line);
 	}
 }

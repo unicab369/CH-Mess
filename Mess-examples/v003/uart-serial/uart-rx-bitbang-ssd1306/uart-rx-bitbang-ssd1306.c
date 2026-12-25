@@ -32,7 +32,7 @@ int main(void) {
 	ssd1306_displayPages(0, SSD1306_MAX_PAGE_IDX);
 
 	for (;;) {
-		uint32_t line_len = uart_bitbang_rx_line(UART_RX_PIN, bit_ticks, line, sizeof(line));
+		uint32_t line_len = uart_bb_rx_line(UART_RX_PIN, bit_ticks, line, sizeof(line));
 		while (line_len && (line[line_len - 1] == '\n' || line[line_len - 1] == '\r')) {
 			line[--line_len] = '\0';
 		}
