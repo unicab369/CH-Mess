@@ -60,7 +60,7 @@ int main(void) {
 		next_update += Ticks_from_Ms(100);
 
 		select_display(SDA_LOADING);
-		loading_percent = (loading_percent >= 100u) ? 0u : loading_percent + 10u;
+		loading_percent = (loading_percent >= 100) ? 0 : loading_percent + 10;
 		uint8_t progress_pixels = 0;
 		ssd1306_render_str("LOADING BAR", &font_7x5, 26, 0, ROTATE_0);
 		ssd1306_show_percent(12, 24, 16, 104, loading_percent, 1, &progress_pixels);
@@ -73,7 +73,7 @@ int main(void) {
 
 		select_display(SDA_PLOT);
 		for (uint8_t i = 0; i < sizeof(samples) / sizeof(samples[0]); ++i)
-			samples[i].y = (uint8_t)(1u + ((samples[i].y + 7u) % 48u));
+			samples[i].y = (uint8_t)(1 + ((samples[i].y + 7) % 48));
 		ssd1306_render_plot_layout(&plot);
 		ssd1306_render_graph_line(&plot, samples, sizeof(samples) / sizeof(samples[0]), 1);
 		ssd1306_render_graph_markers(&plot, samples, sizeof(samples) / sizeof(samples[0]), 2);
@@ -82,6 +82,6 @@ int main(void) {
 		select_display(SDA_POLY);
 		ssd1306_render_poly_filled(triangles[poly_step], 3);
 		ssd1306_displayPages(0, SSD1306_MAX_PAGE_IDX);
-		poly_step = (poly_step + 1u) % 5u;
+		poly_step = (poly_step + 1) % 5;
 	}
 }

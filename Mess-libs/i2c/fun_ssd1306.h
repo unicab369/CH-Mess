@@ -39,6 +39,7 @@
 #ifndef MAX
 #define MAX(a, b) (((a) > (b)) ? (a) : (b))
 #endif
+
 #ifndef SUB_IF_GREATER
 #define SUB_IF_GREATER(value_a, value_b, fallback) \
 	(((value_a) > (value_b)) ? ((value_a) - (value_b)) : (fallback))

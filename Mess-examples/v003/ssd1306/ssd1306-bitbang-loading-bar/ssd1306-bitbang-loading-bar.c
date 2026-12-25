@@ -6,8 +6,8 @@
 
 #define I2C_SCL PC2
 #define I2C_SDA PC1
-#define SSD1306_ADDRESS 0x3Cu
-#define BENCH_ROUNDS 3u
+#define SSD1306_ADDRESS 0x3C
+#define BENCH_ROUNDS 3
 
 #include "../../../../Mess-libs/i2c/fun_ssd1306_graphic.h"
 
@@ -41,7 +41,7 @@ int main(void) {
 			ssd1306_reset_progress(x, y, width, height, 1, &x_progress);
 			uint32_t start_ticks = funSysTick32();
 
-			for (uint8_t percent = 0; percent <= 100u; ++percent) {
+			for (uint8_t percent = 0; percent <= 100; ++percent) {
 				ssd1306_show_percent(x, y, height, width, percent, 1, &x_progress);
 				Delay_Us(100);
 			}
@@ -56,7 +56,7 @@ int main(void) {
 			ssd1306_reset_progress(y_bar_x, y_bar_y, y_bar_width, y_bar_height, 0, &y_progress);
 			uint32_t start_ticks = funSysTick32();
 
-			for (uint8_t percent = 0; percent <= 100u; ++percent) {
+			for (uint8_t percent = 0; percent <= 100; ++percent) {
 				ssd1306_show_percent(y_bar_x, y_bar_y, y_bar_height, y_bar_width, percent, 0, &y_progress);
 				Delay_Us(100);
 			}
