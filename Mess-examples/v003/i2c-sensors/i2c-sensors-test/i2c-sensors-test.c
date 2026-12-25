@@ -5,10 +5,9 @@
 #include "../../../../Mess-libs/i2c/fun_ssd1306.h"
 #include "../../../../Mess-libs/modules/systick_irq.h"
 
-#ifndef PACKED
-#define PACKED __attribute__((packed))
-#endif
+#define I2C_SENSORS_USE_SSD1306 1
 
+#if I2C_SENSORS_USE_SSD1306
 i2c_device_t dev_ssd1306 = {
 	.clkr = I2C_CLK_100KHZ,
 	.type = I2C_ADDR_7BIT,
@@ -20,6 +19,9 @@ i2c_device_t dev_ssd1306 = {
 uint8_t SSD1306_DATA(uint8_t *data, int sz) {
 	return i2c_write_raw(&dev_ssd1306, data, (size_t)sz);
 }
+
+char str_output[SSD1306_STR_SIZE];
+#endif
 
 
 //! BH1750
@@ -818,22 +820,22 @@ void test_v003Slave() {
 	printf("v003Slave: %02X, %02X, %02X\n", buff[0], buff[1], buff[2]);
 }
 
-void modI2C_display(const char *str, uint8_t line) {
-	//! validate device before print
-	if (i2c_ping(0x3C) != I2C_OK) return;
-	ssd1306_render_str_line(str, line, 0, 0);
-	ssd1306_displayArea(line, line, 0, SSD1306_STR_SIZE * 5u);
-}
-
-char str_output[SSD1306_STR_SIZE];
 
 void i2c_scan_callback(const uint8_t addr) {
 	if (addr == 0x00 || addr == 0x7F) return; // Skip reserved addresses
+	printf("I2C: 0x%02X\n", addr);
 
+#if I2C_SENSORS_USE_SSD1306
 	static int line = 1;
 	sprintf(str_output, "I2C: 0x%02X", addr);
 	printf("%s\n", str_output);
-	modI2C_display(str_output, line++);
+
+	if (i2c_ping(0x3C) == I2C_OK) {
+		ssd1306_render_str_line(str_output, line, 0, 0);
+		ssd1306_displayArea(line, line, 0, SSD1306_STR_SIZE * 5u);
+	}
+	line++;
+#endif
 }
 
 void i2c_device_tests() {
@@ -870,10 +872,11 @@ int main() {
     funGpioInitAll();
     Delay_Ms(100);
 
-	if(i2c_init(&dev_ssd1306) != I2C_OK) {
+	if(i2c_init(&dev_sensor) != I2C_OK) {
 		printf("Failed to init I2C\n");
 	}
 	else {
+#if I2C_SENSORS_USE_SSD1306
 		if (i2c_ping(0x3C) == I2C_OK) {
 			ssd1306_setup(0x8F);
 
@@ -881,6 +884,7 @@ int main() {
 			ssd1306_render_str_line(str_output, 0, 0, 0);
 			ssd1306_displayArea(0, 0, 0, SSD1306_STR_SIZE * 5u);
 		}
+#endif
 
 		// Scan the I2C Bus, prints any devices that respond
 		printf("----Scanning I2C Bus for Devices---\n");
