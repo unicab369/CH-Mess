@@ -16,18 +16,7 @@ static int selected_sda;
 
 // The fun_ssd1306 header uses one transport callback and one framebuffer.
 uint8_t SSD1306_DATA(uint8_t *data, int length) {
-	if (length < 2) return 1;
-	i2c_bb_sendstart(SHARED_SCL, selected_sda);
-	int r = i2c_bb_sendbyte(DISPLAY_ADDRESS << 1, SHARED_SCL, selected_sda);
-	if(r) return r;
-
-	i2c_bb_sendbyte(data[0] == 0x00 ? 0x00 : 0x44, SHARED_SCL, selected_sda);
-	for (int i = 1; i < length; ++i) {
-		if (i2c_bb_sendbyte(data[i], SHARED_SCL, selected_sda)) return 1;
-	}
-
-	i2c_bb_sendstop(SHARED_SCL, selected_sda);
-	return 0;
+	return i2c_bb_write(DISPLAY_ADDRESS, data, length, SHARED_SCL, selected_sda);
 }
 
 #include "../../../../Mess-libs/i2c/fun_ssd1306.h"

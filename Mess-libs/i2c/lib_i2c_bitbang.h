@@ -93,19 +93,24 @@ unsigned char i2c_bb_probe(unsigned char address, int scl, int sda) {
 	return !failed;
 }
 
+// Returns 0 when every byte is acknowledged, or nonzero on a NACK.
 unsigned char i2c_bb_write(unsigned char address, const unsigned char *data, unsigned char length, int scl, int sda) {
 	i2c_bb_sendstart(scl, sda);
+	// Shift the 7-bit address left and send a write bit (0).
 	if (i2c_bb_sendbyte(address << 1, scl, sda)) {
+		// Stop the transaction if the device does not acknowledge its address.
 		i2c_bb_sendstop(scl, sda);
 		return 1;
 	}
 
+	// Send each payload byte; stop early if the device NACKs one.
 	for (unsigned char i = 0; i < length; ++i) {
 		if (i2c_bb_sendbyte(data[i], scl, sda)) {
 			i2c_bb_sendstop(scl, sda);
 			return 1;
 		}
 	}
+
 	i2c_bb_sendstop(scl, sda);
 	return 0;
 }

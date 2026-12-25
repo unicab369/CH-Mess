@@ -98,7 +98,7 @@
 
 uint8_t SSD1306_DATA(uint8_t *data, int sz);
 
-static inline uint8_t SSD1306_CMD(uint8_t cmd) {
+static inline uint8_t ssd1306_cmd(uint8_t cmd) {
 	uint8_t packet[] = { 0x00, cmd };
 	return SSD1306_DATA(packet, sizeof(packet));
 }
@@ -251,13 +251,13 @@ void ssd1306_setwindow(
 	uint8_t start_page, uint8_t end_page,
 	uint8_t start_column, uint8_t end_column
 ) {
-	SSD1306_CMD(SSD1306_COLUMNADDR);
-	SSD1306_CMD(start_column);   				// Column start address (0 = reset)
-	SSD1306_CMD(end_column); 	// Column end address (127 = reset)
+	ssd1306_cmd(SSD1306_COLUMNADDR);
+	ssd1306_cmd(start_column);   				// Column start address (0 = reset)
+	ssd1306_cmd(end_column); 	// Column end address (127 = reset)
 
-	SSD1306_CMD(SSD1306_PAGEADDR);
-	SSD1306_CMD(start_page); 	// Page start address (0 = reset)
-	SSD1306_CMD(end_page); 		// Page end address
+	ssd1306_cmd(SSD1306_PAGEADDR);
+	ssd1306_cmd(start_page); 	// Page start address (0 = reset)
+	ssd1306_cmd(end_page); 		// Page end address
 }
 
 //# display by pages
@@ -520,11 +520,11 @@ uint8_t ssd1306_setup(uint8_t contrast) {
 	#if !defined(SSD1306_CUSTOM_INIT_ARRAY) || !SSD1306_CUSTOM_INIT_ARRAY
 	uint8_t *cmd_list = (uint8_t *)ssd1306_init_array;
 	while (*cmd_list != SSD1306_TERMINATE_CMDS) {
-		if (SSD1306_CMD(*cmd_list++)) return 1;
+		if (ssd1306_cmd(*cmd_list++)) return 1;
 	}
 	#endif
-	if (SSD1306_CMD(SSD1306_SETCONTRAST)) return 1;
-	if (SSD1306_CMD(contrast)) return 1;
+	if (ssd1306_cmd(SSD1306_SETCONTRAST)) return 1;
+	if (ssd1306_cmd(contrast)) return 1;
 
 	ssd1306_displayPages(0, SSD1306_MAX_PAGE_IDX);
 	return 0;

@@ -12,13 +12,7 @@
 #include "../../../../Mess-libs/i2c/fun_ssd1306_graphic.h"
 
 uint8_t SSD1306_DATA(uint8_t *data, int length) {
-	if (length < 1) return 1;
-	i2c_bb_sendstart(I2C_SCL, I2C_SDA);
-	if (i2c_bb_sendbyte(SSD1306_ADDRESS << 1, I2C_SCL, I2C_SDA)) return 1;
-	for (int i = 0; i < length; ++i)
-		if (i2c_bb_sendbyte(data[i], I2C_SCL, I2C_SDA)) return 1;
-	i2c_bb_sendstop(I2C_SCL, I2C_SDA);
-	return 0;
+	return i2c_bb_write(SSD1306_ADDRESS, data, length, I2C_SCL, I2C_SDA);
 }
 
 int main(void) {
@@ -43,7 +37,7 @@ int main(void) {
 
 			for (uint8_t percent = 0; percent <= 100; ++percent) {
 				ssd1306_show_percent(x, y, height, width, percent, 1, &x_progress);
-				Delay_Us(100);
+				Delay_Us(2000);
 			}
 			horizontal_ticks += (uint32_t)(funSysTick32() - start_ticks);
 		}
@@ -58,7 +52,7 @@ int main(void) {
 
 			for (uint8_t percent = 0; percent <= 100; ++percent) {
 				ssd1306_show_percent(y_bar_x, y_bar_y, y_bar_height, y_bar_width, percent, 0, &y_progress);
-				Delay_Us(100);
+				Delay_Us(2000);
 			}
 
 			vertical_ticks += (uint32_t)(funSysTick32() - start_ticks);

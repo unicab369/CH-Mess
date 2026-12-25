@@ -90,10 +90,10 @@ void ssd1306_display_menu(menu_t *menu) {
 	menu->scroll_page = 0;
 	_render_menu_window(menu, first_item, 0, menu->visible_count);
 	// Restrict start-line scrolling to the menu; rows above and below stay fixed.
-	SSD1306_CMD(0xA3u);
-	SSD1306_CMD(menu->start_page << 3);
-	SSD1306_CMD(menu->visible_count << 3);
-	SSD1306_CMD(0x40u);
+	ssd1306_cmd(0xA3u);
+	ssd1306_cmd(menu->start_page << 3);
+	ssd1306_cmd(menu->visible_count << 3);
+	ssd1306_cmd(0x40u);
 	ssd1306_displayPages(menu->start_page, menu->start_page + menu->visible_count - 1u);
 }
 
@@ -131,7 +131,7 @@ void ssd1306_menu_move(menu_t *menu, int8_t offset) {
 		if (window_step > 1 || window_step < -1) {
 			menu->scroll_page = 0;
 			_render_menu_window(menu, first_item, 0, visible_count);
-			SSD1306_CMD(0x40u);
+			ssd1306_cmd(0x40u);
 			ssd1306_displayPages(start_page, start_page + last_visible_index);
 			return;
 		}
@@ -146,7 +146,7 @@ void ssd1306_menu_move(menu_t *menu, int8_t offset) {
 		if (exposed_page >= visible_count) exposed_page -= visible_count;
 		exposed_page += start_page;
 		_render_menu_window(menu, first_item + exposed_row, exposed_row, 1);
-		SSD1306_CMD(0x40u | (scroll_page << 3));
+		ssd1306_cmd(0x40u | (scroll_page << 3));
 	}
 
 	// Mark the selected item on its physical display page.

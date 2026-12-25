@@ -15,13 +15,7 @@
 static int selected_sda;
 
 uint8_t SSD1306_DATA(uint8_t *data, int length) {
-	if (length < 1) return 1;
-	i2c_bb_sendstart(SHARED_SCL, selected_sda);
-	if (i2c_bb_sendbyte(DISPLAY_ADDRESS << 1, SHARED_SCL, selected_sda)) return 1;
-	for (int i = 0; i < length; ++i)
-		if (i2c_bb_sendbyte(data[i], SHARED_SCL, selected_sda)) return 1;
-	i2c_bb_sendstop(SHARED_SCL, selected_sda);
-	return 0;
+	return i2c_bb_write(DISPLAY_ADDRESS, data, length, SHARED_SCL, selected_sda);
 }
 
 #include "../../../../Mess-libs/i2c/fun_ssd1306_graphic.h"
