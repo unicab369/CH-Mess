@@ -153,6 +153,18 @@ i2c_err_t i2c_write_raw(const i2c_device_t *dev,    const uint8_t *buf,
                                                     const size_t len);
 
 
+/// @brief Writes a raw command, then reads raw bytes using a repeated START
+/// @param dev, I2C Device to access
+/// @param write_buf, Command bytes to write
+/// @param write_len, Number of command bytes
+/// @param read_buf, Buffer to receive data
+/// @param read_len, Number of bytes to read
+/// @return i2c_err_t. I2C_OK on success.
+i2c_err_t i2c_write_read_raw(const i2c_device_t *dev,
+                             const uint8_t *write_buf, const size_t write_len,
+                             uint8_t *read_buf, const size_t read_len);
+
+
 /// @brief reads [len] bytes from [addr]s [reg] register into [buf]
 /// @param dev, I2C Device to Read from
 /// @param reg, register to read from - up to 4 bytes

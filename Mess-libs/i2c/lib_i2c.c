@@ -349,6 +349,47 @@ i2c_err_t i2c_write_raw(const i2c_device_t *dev,    const uint8_t *buf,
 }
 
 
+i2c_err_t i2c_write_read_raw(const i2c_device_t *dev,
+                             const uint8_t *write_buf, const size_t write_len,
+                             uint8_t *read_buf, const size_t read_len)
+{
+	i2c_err_t i2c_ret = i2c_wait();
+
+	if(i2c_ret == I2C_OK) { i2c_start(); i2c_ret = i2c_send_addr_write(dev); }
+
+	for(size_t i = 0; i < write_len && i2c_ret == I2C_OK; ++i)
+	{
+		I2C_TIMEOUT_WAIT_FOR(!(I2C1->STAR1 & I2C_STAR1_TXE), i2c_ret);
+		if(i2c_ret != I2C_OK) break;
+		I2C1->DATAR = write_buf[i];
+		if((i2c_ret = i2c_error()) != I2C_OK) break;
+	}
+
+	if(i2c_ret == I2C_OK && read_len > 0)
+	{
+		I2C_TIMEOUT_WAIT_FOR(!i2c_status(I2C_EVENT_MASTER_BYTE_TRANSMITTED), i2c_ret);
+		if(i2c_ret == I2C_OK)
+		{
+			if(read_len > 1) I2C1->CTLR1 |= I2C_CTLR1_ACK;
+			i2c_start();
+			i2c_ret = i2c_send_addr_read(dev);
+		}
+
+		for(size_t i = 0; i < read_len && i2c_ret == I2C_OK; ++i)
+		{
+			if(i == read_len - 1) I2C1->CTLR1 &= ~I2C_CTLR1_ACK;
+			I2C_TIMEOUT_WAIT_FOR(!(I2C1->STAR1 & I2C_STAR1_RXNE), i2c_ret);
+			if(i2c_ret != I2C_OK) break;
+			read_buf[i] = I2C1->DATAR;
+			if((i2c_ret = i2c_error()) != I2C_OK) break;
+		}
+	}
+
+	i2c_stop();
+	return i2c_ret;
+}
+
+
 i2c_err_t i2c_read_reg(const i2c_device_t *dev,     const uint32_t reg,
                                                     uint8_t *buf,
                                                     const size_t len)

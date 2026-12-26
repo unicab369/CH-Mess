@@ -29,7 +29,7 @@ uint32_t WS2812BLEDCallback(int ledIdx) {
 #include "../Mess-libs/usb/fun_usb.h"
 
 #ifdef I2C_SLAVE_ENABLED
-	#include "../Mess-libs/i2c/i2c_slave.h"					// 908 Bytes? + RAM 76 Bytes
+	#include "../Mess-libs/i2c/lib_i2c_slave.h"					// 908 Bytes? + RAM 76 Bytes
 #endif
 
 #ifdef UART_ENABLED
@@ -155,9 +155,6 @@ typedef struct {
 #define LORA_CS_PIN		PC4
 #define ST7735_CS_PIN	PD0
 
-volatile uint8_t i2c_registers[32] = {0xaa};
-
-
 int main() {
 	SystemInit();
 	Delay_Ms(1);
@@ -210,7 +207,7 @@ int main1() {
 		// Enable Low
 		if (master_mode == 0) {
 			printf("I2C Slave mode\n");
-			// SetupI2CSlave(0x77, i2c_registers, sizeof(i2c_registers), onI2C_SlaveWrite, onI2C_SlaveRead, 0);
+			// lib_i2c_slave_init(0x77);
 		}
 	#endif
 
