@@ -3,6 +3,10 @@
 
 #define CS_PIN PC4
 
+// Tested with a CH32V003 hardware SPI slave: /4 works; /2 does not.
+// With the bitbang slave, /256 works; /128 does not.
+#define SPI_PRESCALER SPI_BaudRatePrescaler_256
+
 static uint8_t spi_transfer(uint8_t value) {
     while (!(SPI1->STATR & SPI_STATR_TXE)) {}
     SPI1->DATAR = value;
@@ -23,7 +27,7 @@ int main(void) {
     funPinMode(PC6, GPIO_Speed_10MHz | GPIO_CNF_OUT_PP_AF); // MOSI
     funPinMode(PC7, GPIO_CFGLR_IN_FLOAT);                   // MISO
 
-    SPI1->CTLR1 = SPI_Mode_Master | SPI_BaudRatePrescaler_256 | SPI_NSS_Soft;
+    SPI1->CTLR1 = SPI_Mode_Master | SPI_PRESCALER | SPI_NSS_Soft;
     SPI1->CTLR2 = 0;
     SPI1->CTLR1 |= SPI_CTLR1_SPE;
 
