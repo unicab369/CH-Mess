@@ -29,8 +29,10 @@ static uint8_t spi_bb_tx;
 // Optional application handler, called after each complete MOSI byte.
 void ON_SPI_RECEIVE(uint8_t received) __attribute__((weak));
 
-static inline void slave_bb_init(uint32_t mosi_pin, uint32_t miso_pin,
-                                 uint32_t sck_pin, uint32_t cs_pin) {
+static inline void slave_bb_init(
+    uint32_t mosi_pin, uint32_t miso_pin,
+    uint32_t sck_pin, uint32_t cs_pin
+) {
     // Use GPIO only; leave MISO floating until the master selects us.
     RCC->APB2PCENR |= RCC_APB2Periph_GPIOA | RCC_APB2Periph_GPIOC | RCC_APB2Periph_GPIOD;
     PIN_IN_FLOAT(mosi_pin);
@@ -45,8 +47,10 @@ static inline void slave_bb_init(uint32_t mosi_pin, uint32_t miso_pin,
     spi_bb_tx = 0;
 }
 
-static inline void slave_bb_poll(uint32_t mosi_pin, uint32_t miso_pin,
-                                 uint32_t sck_pin, uint32_t cs_pin) {
+static inline void slave_bb_poll(
+    uint32_t mosi_pin, uint32_t miso_pin,
+    uint32_t sck_pin, uint32_t cs_pin
+) {
     // CS high ends the transfer and releases MISO for other devices.
     if (DIGITAL_READ(cs_pin)) {
         if (spi_bb_selected) {
