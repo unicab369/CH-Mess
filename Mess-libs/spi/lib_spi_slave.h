@@ -9,6 +9,10 @@
 
 static uint8_t spi_slave_selected;
 
+// Define this in the application to handle each received MOSI byte.
+// It runs in the SPI interrupt when interrupt mode is enabled.
+void ON_SPI_RECEIVE(uint8_t received) __attribute__((weak));
+
 void EXTI7_0_IRQHandler(void) INTERRUPT_DECORATOR;
 void EXTI7_0_IRQHandler(void) {
     // EXTI7_0 serves lines 0-7; handle only the PC4 CS interrupt.
@@ -37,7 +41,8 @@ void SPI1_IRQHandler(void) {
     if (SPI1->STATR & SPI_STATR_RXNE) {
         uint8_t received = SPI1->DATAR;
         // SPI shifts both directions at once. Send this on the next clock.
-        SPI1->DATAR = received;
+        SPI1->DATAR = received; // comment out if dont want to shift back the data
+        if (ON_SPI_RECEIVE) ON_SPI_RECEIVE(received);
     }
 }
 
@@ -87,6 +92,7 @@ static inline void lib_spi_slave_poll(void) {
         uint8_t received = SPI1->DATAR;
         // The received byte goes out on the next clock.
         SPI1->DATAR = received;
+        if (ON_SPI_RECEIVE) ON_SPI_RECEIVE(received);
     }
 }
 
