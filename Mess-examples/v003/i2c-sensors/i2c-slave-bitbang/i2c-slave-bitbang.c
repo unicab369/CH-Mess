@@ -1,5 +1,5 @@
 #include "ch32fun.h"
-#include "../../../../Mess-libs/i2c/lib_i2c_slave-bitbang.h"
+#include "../../../../Mess-libs/i2c/lib_i2c_slave_bitbang.h"
 
 #define SDA_PIN PC1
 #define SCL_PIN PC2
