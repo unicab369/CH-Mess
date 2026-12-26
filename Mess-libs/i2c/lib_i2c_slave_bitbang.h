@@ -1,6 +1,8 @@
 #ifndef LIB_I2C_SLAVE_BITBANG_H
 #define LIB_I2C_SLAVE_BITBANG_H
 
+// Works with a 100 kHz I2C master; does not work at 400 kHz.
+
 #include "ch32fun.h"
 #include <stdint.h>
 
