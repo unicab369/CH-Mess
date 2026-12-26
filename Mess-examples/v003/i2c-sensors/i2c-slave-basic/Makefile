@@ -1,5 +1,5 @@
 TARGET_MCU := CH32V003
-TARGET := i2c-slave
+TARGET := i2c-slave-basic
 
 include ../../../../ch32fun/ch32fun/ch32fun.mk
 

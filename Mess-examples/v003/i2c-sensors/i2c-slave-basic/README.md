@@ -1,4 +1,4 @@
-# I2C slave example
+# I2C slave basic example
 
 This example uses `Mess-libs/i2c/lib_i2c_slave.h` to configure the CH32V003
 I2C1 peripheral as a register-based slave at 7-bit address `0x09`. A write transaction sends
